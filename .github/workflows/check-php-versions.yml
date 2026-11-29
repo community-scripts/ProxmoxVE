@@ -555,7 +555,7 @@ jobs:
 
             # Labels go on at creation: they exempt the PR from the template check,
             # which runs on "opened". "keep-open" rather than "automated pr", which
-            # changelog-pr.yml drops.
+            # daily-release.yml drops.
             if url=$(gh pr create \
               --title "${slug}: bump PHP from ${our} to ${upstream}" \
               --body "$body" \
