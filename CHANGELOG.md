@@ -594,7 +594,9 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
 ### 🆕 New Scripts
 
-  - Organizr [@MickLesk](https://github.com/MickLesk) ([#19178](https://github.com/community-scripts/ProxmoxVE/pull/19178))
+  - Hindsight [@andy-vdg](https://github.com/andy-vdg) ([#19179](https://github.com/community-scripts/ProxmoxVE/pull/19179))
+- CloudPanel [@TaiKamilla](https://github.com/TaiKamilla) ([#19176](https://github.com/community-scripts/ProxmoxVE/pull/19176))
+- Organizr [@MickLesk](https://github.com/MickLesk) ([#19178](https://github.com/community-scripts/ProxmoxVE/pull/19178))
 - NocoBase [@MickLesk](https://github.com/MickLesk) ([#19177](https://github.com/community-scripts/ProxmoxVE/pull/19177))
 
 ### 💾 Core
