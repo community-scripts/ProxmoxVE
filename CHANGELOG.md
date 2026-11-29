@@ -592,6 +592,10 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
 ## 2026-11-29
 
+### 🆕 New Scripts
+
+  - NocoBase [@MickLesk](https://github.com/MickLesk) ([#19177](https://github.com/community-scripts/ProxmoxVE/pull/19177))
+
 ### 💾 Core
 
   - Let an early base_settings pass on Incus [@MickLesk](https://github.com/MickLesk) ([core#325](https://github.com/community-scripts/core/pull/325))
