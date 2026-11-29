@@ -594,7 +594,8 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
 ### 💾 Core
 
-  - incus: find an Incus VM's address on a LAN bridge without its agent [@MickLesk](https://github.com/MickLesk) ([core#324](https://github.com/community-scripts/core/pull/324))
+  - Give a tool's bare exit 1 the code the table has for it [@MickLesk](https://github.com/MickLesk) ([core#320](https://github.com/community-scripts/core/pull/320))
+- incus: find an Incus VM's address on a LAN bridge without its agent [@MickLesk](https://github.com/MickLesk) ([core#324](https://github.com/community-scripts/core/pull/324))
 - Base packages: mirror fallback for deb822 Ubuntu and security-less mirrors [@MickLesk](https://github.com/MickLesk) ([core#323](https://github.com/community-scripts/core/pull/323))
 - setup_nodejs: network timeouts for every yarn, retries for npm and pnpm [@MickLesk](https://github.com/MickLesk) ([core#321](https://github.com/community-scripts/core/pull/321))
 
