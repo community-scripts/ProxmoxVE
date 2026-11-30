@@ -604,6 +604,7 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
   - #### 🐞 Bug Fixes
 
+    - Mealie: set backend __version__ on bare-metal install/update [@rtreichl](https://github.com/rtreichl) ([#19229](https://github.com/community-scripts/ProxmoxVE/pull/19229))
     - Kan: build and run the API service [@michelroegl-brunner](https://github.com/michelroegl-brunner) ([#19207](https://github.com/community-scripts/ProxmoxVE/pull/19207))
     - speedtest-tracker: install cron for the scheduler [@michelroegl-brunner](https://github.com/michelroegl-brunner) ([#19209](https://github.com/community-scripts/ProxmoxVE/pull/19209))
     - VMs: allocate the EFI disk through vm_alloc_efi_disk [@MickLesk](https://github.com/MickLesk) ([#19206](https://github.com/community-scripts/ProxmoxVE/pull/19206))
