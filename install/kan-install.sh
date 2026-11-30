@@ -34,9 +34,11 @@ BETTER_AUTH_TRUSTED_ORIGINS=http://${LOCAL_IP}:3000
 POSTGRES_URL=postgres://${PG_DB_USER}:${PG_DB_PASS}@localhost:5432/${PG_DB_NAME}
 NEXT_PUBLIC_ALLOW_CREDENTIALS=true
 TRELLO_APP_API_KEY=
-TRELLO_APP_API_SECRET=
+TRELLO_APP_SECRET=
 HOSTNAME=0.0.0.0
 PORT=3000
+API_PORT=4000
+KAN_API_URL=http://127.0.0.1:4000
 NODE_ENV=production
 EOF
 msg_ok "Configured Application"
@@ -49,6 +51,8 @@ $STD pnpm install --ignore-scripts --prod=false
 export CI=true
 find /opt/kan/packages /opt/kan/apps -name 'tsconfig.json' -exec sed -i 's|"@kan/tsconfig/|"../../tooling/typescript/|g' {} +
 $STD pnpm build --filter=@kan/web
+cd /opt/kan/apps/api
+$STD node build.mjs
 unset NEXT_PUBLIC_USE_STANDALONE_OUTPUT CI
 msg_ok "Built Application"
 
@@ -63,12 +67,31 @@ cd /opt/kan/packages/db
 POSTGRES_URL="postgres://${PG_DB_USER}:${PG_DB_PASS}@localhost:5432/${PG_DB_NAME}" $STD pnpm exec drizzle-kit migrate
 msg_ok "Ran Database Migrations"
 
-msg_info "Creating Service"
+msg_info "Creating Services"
+cat <<EOF >/etc/systemd/system/kan-api.service
+[Unit]
+Description=Kan API
+After=network.target postgresql.service
+Requires=postgresql.service
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/kan/apps/api/dist
+EnvironmentFile=/opt/kan/.env
+ExecStart=/usr/bin/node main.mjs
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+EOF
 cat <<EOF >/etc/systemd/system/kan.service
 [Unit]
 Description=Kan Board
-After=network.target postgresql.service
+After=network.target postgresql.service kan-api.service
 Requires=postgresql.service
+Wants=kan-api.service
 
 [Service]
 Type=simple
@@ -82,8 +105,8 @@ RestartSec=5
 [Install]
 WantedBy=multi-user.target
 EOF
-systemctl enable -q --now kan
-msg_ok "Created Service"
+systemctl enable -q --now kan-api kan
+msg_ok "Created Services"
 
 motd_ssh
 customize
