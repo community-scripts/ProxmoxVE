@@ -48,6 +48,7 @@ function update_script() {
 
     $STD corepack prepare "pnpm@${PNPM_VERSION}" --activate
     $STD pnpm install --frozen-lockfile
+    $STD pnpm --filter @bookorbit/types run build
     # vite's bundler (rolldown) crashes at random on some builds, rolldown#10860.
     for attempt in 1 2 3; do
       $STD pnpm --filter client run build-only && break
