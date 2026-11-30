@@ -592,6 +592,10 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
 ## 2026-11-30
 
+### 🆕 New Scripts
+
+  - Langfuse [@steveonjava](https://github.com/steveonjava) ([#19144](https://github.com/community-scripts/ProxmoxVE/pull/19144))
+
 ### 🚀 Updated Scripts
 
   - #### 🐞 Bug Fixes
