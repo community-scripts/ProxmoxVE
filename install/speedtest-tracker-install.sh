@@ -15,6 +15,7 @@ update_os
 
 msg_info "Installing Dependencies"
 $STD apt install -y \
+  cron \
   nginx \
   sqlite3
 setcap cap_net_raw+ep /bin/ping

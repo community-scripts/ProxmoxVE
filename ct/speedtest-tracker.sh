@@ -31,6 +31,8 @@ function update_script() {
     exit
   fi
 
+  ensure_dependencies cron
+
   if check_for_gh_release "speedtest-tracker" "alexjustesen/speedtest-tracker"; then
     PHP_VERSION="8.4" PHP_FPM="YES" setup_php
     setup_composer
