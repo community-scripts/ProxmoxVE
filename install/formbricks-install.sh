@@ -26,7 +26,7 @@ PG_DB_NAME="spicedb" PG_DB_USER="spicedb" setup_postgresql_db
 
 fetch_and_deploy_gh_release "spicedb" "authzed/spicedb" "binary"
 fetch_and_deploy_gh_release "formbricks" "formbricks/formbricks" "tarball"
-NODE_VERSION="24" NODE_MODULE="pnpm@$(jq -r '.packageManager | split("@")[1]' /opt/formbricks/package.json)" setup_nodejs
+NODE_VERSION="26" NODE_MODULE="pnpm@$(jq -r '.packageManager | split("@")[1]' /opt/formbricks/package.json)" setup_nodejs
 
 msg_info "Building Formbricks (Patience)"
 cd /opt/formbricks
