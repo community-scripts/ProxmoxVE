@@ -19,6 +19,11 @@ on:
         required: false
         type: boolean
         default: false
+      dry_run:
+        description: "Build the notes and show the changelog diff, but create no release, push nothing and open no pull request"
+        required: false
+        type: boolean
+        default: false
 
 concurrency:
   group: daily-release
@@ -38,6 +43,7 @@ jobs:
     steps:
       - name: Generate a token
         id: generate-token
+        if: ${{ !inputs.dry_run }}
         uses: actions/create-github-app-token@v3
         with:
           app-id: ${{ vars.GHAPP_PR_ID }}
@@ -45,6 +51,7 @@ jobs:
 
       - name: Generate a token for PR approval and merge
         id: generate-token-merge
+        if: ${{ !inputs.dry_run }}
         uses: actions/create-github-app-token@v3
         with:
           app-id: ${{ vars.GHAPP_MERGEBOT_ID }}
@@ -59,8 +66,13 @@ jobs:
         env:
           INPUT_DATE: ${{ inputs.date }}
           INPUT_ARCHIVE: ${{ inputs.archive }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          if [[ "$INPUT_DRY_RUN" == "true" ]]; then
+            echo "DRY_RUN=true" >> $GITHUB_ENV
+          fi
+
           if [[ -n "$INPUT_DATE" ]]; then
             RELEASE_DATE=$(date -u -d "$INPUT_DATE" +%Y-%m-%d) || exit 1
           else
@@ -460,7 +472,11 @@ jobs:
           fi
 
           cat release_notes.md
-          gh release create "$RELEASE_DATE" -t "$RELEASE_DATE" -F release_notes.md
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "Dry run: not creating the release $RELEASE_DATE"
+          else
+            gh release create "$RELEASE_DATE" -t "$RELEASE_DATE" -F release_notes.md
+          fi
 
       - name: Archive old changelog entries
         if: env.RUN_ARCHIVE == 'true'
@@ -740,7 +756,14 @@ jobs:
       - name: Check for changes
         run: |
           if [ -n "$(git status --porcelain CHANGELOG.md .github/changelogs)" ]; then
-            echo "changed=true" >> $GITHUB_ENV
+            if [ "$DRY_RUN" = "true" ]; then
+              echo "Dry run: not committing. Pending changes:"
+              git status --short CHANGELOG.md .github/changelogs
+              git --no-pager diff --stat
+              git --no-pager diff -- CHANGELOG.md | head -n 200
+            else
+              echo "changed=true" >> $GITHUB_ENV
+            fi
           fi
 
       - name: Commit and push changes
