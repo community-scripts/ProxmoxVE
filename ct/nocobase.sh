@@ -45,7 +45,7 @@ function update_script() {
     exit
   fi
 
-  NODE_VERSION="22" NODE_MODULE="yarn" setup_nodejs
+  NODE_VERSION="24" NODE_MODULE="yarn" setup_nodejs
 
   msg_info "Stopping NocoBase"
   systemctl stop nocobase
