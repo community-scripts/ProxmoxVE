@@ -15,7 +15,7 @@ update_os
 
 NODE_VERSION="26" NODE_MODULE="yarn" setup_nodejs
 PG_VERSION="16" setup_postgresql
-PHP_VERSION="8.5" PHP_APACHE="YES" setup_php
+PHP_VERSION="8.6" PHP_APACHE="YES" setup_php
 setup_composer
 PG_DB_NAME="koillection" PG_DB_USER="koillection" setup_postgresql_db
 
