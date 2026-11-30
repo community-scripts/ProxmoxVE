@@ -54,6 +54,7 @@ SITE_SETTINGS=$(find /opt/mealie/frontend -name "site-settings.vue" -path "*/adm
 $STD sed -i "s|https://github.com/mealie-recipes/mealie/commit/|https://github.com/mealie-recipes/mealie/releases/tag/|g" "$SITE_SETTINGS"
 $STD sed -i "s|value: data.buildId,|value: \"v${MEALIE_VERSION}\",|g" "$SITE_SETTINGS"
 $STD sed -i "s|value: data.production ? i18n.t(\"about.production\") : i18n.t(\"about.development\"),|value: \"bare-metal\",|g" "$SITE_SETTINGS"
+$STD sed -i "s|^__version__ = .*|__version__ = \"${MEALIE_VERSION}\"|" /opt/mealie/mealie/__init__.py
 if [[ "${FRONTEND_PKG}" == "pnpm" ]]; then
   $STD pnpm install --prefer-offline --frozen-lockfile
   $STD pnpm generate
