@@ -34,7 +34,7 @@ function update_script() {
     systemctl stop apache2
     msg_ok "Stopped Service"
 
-    PHP_VERSION="8.5" PHP_APACHE="YES" setup_php
+    PHP_VERSION="8.6" PHP_APACHE="YES" setup_php
     setup_composer
 
     msg_info "Creating a backup"
