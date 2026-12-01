@@ -117,9 +117,52 @@ EOF
     msg_ok "Compiled and Installed Comskip"
   fi
 
+  if ! grep -qs -- "-Q celery,plugins" /opt/dispatcharr/start-celery.sh; then
+    msg_info "Migrating Celery Workers"
+    cat <<'EOF' >/opt/dispatcharr/start-celery.sh
+#!/usr/bin/env bash
+cd /opt/dispatcharr
+set -a
+source .env
+set +a
+exec uv run celery -A dispatcharr worker -l info -Q celery,plugins -n default@%h --autoscale="${CELERY_MAX_WORKERS:-6},${CELERY_MIN_WORKERS:-1}"
+EOF
+    cat <<'EOF' >/opt/dispatcharr/start-celery-dvr.sh
+#!/usr/bin/env bash
+cd /opt/dispatcharr
+set -a
+source .env
+set +a
+exec uv run celery -A dispatcharr worker -l info -Q dvr -n dvr@%h --pool=threads --concurrency=20
+EOF
+    chmod +x /opt/dispatcharr/start-celery.sh /opt/dispatcharr/start-celery-dvr.sh
+    cat <<EOF >/etc/systemd/system/dispatcharr-celery-dvr.service
+[Unit]
+Description=Dispatcharr Celery DVR Worker
+After=network.target redis-server.service
+Requires=dispatcharr.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/dispatcharr
+ExecStart=/opt/dispatcharr/start-celery-dvr.sh
+Restart=on-failure
+RestartSec=10
+User=root
+
+[Install]
+WantedBy=multi-user.target
+EOF
+    systemctl daemon-reload
+    systemctl enable -q --now dispatcharr-celery-dvr
+    systemctl restart dispatcharr-celery
+    msg_ok "Migrated Celery Workers"
+  fi
+
   if check_for_gh_release "Dispatcharr" "Dispatcharr/Dispatcharr"; then
     msg_info "Stopping Services"
     systemctl stop dispatcharr-celery
+    systemctl stop dispatcharr-celery-dvr
     systemctl stop dispatcharr-celerybeat
     systemctl stop dispatcharr-daphne
     systemctl stop dispatcharr
@@ -130,7 +173,7 @@ EOF
     if [[ -f /opt/dispatcharr/start-gunicorn.sh ]]; then
       rm -f /opt/dispatcharr/start-gunicorn.sh
     fi
-    create_backup /opt/dispatcharr/.env /opt/dispatcharr/start-celery.sh /opt/dispatcharr/start-celerybeat.sh /opt/dispatcharr/start-daphne.sh
+    create_backup /opt/dispatcharr/.env /opt/dispatcharr/start-celery.sh /opt/dispatcharr/start-celery-dvr.sh /opt/dispatcharr/start-celerybeat.sh /opt/dispatcharr/start-daphne.sh
     if [[ -f /opt/dispatcharr/.env ]]; then
       set -o allexport
       source /opt/dispatcharr/.env
@@ -213,6 +256,7 @@ EOF
     msg_info "Starting Services"
     systemctl start dispatcharr
     systemctl start dispatcharr-celery
+    systemctl start dispatcharr-celery-dvr
     systemctl start dispatcharr-celerybeat
     systemctl start dispatcharr-daphne
     msg_ok "Started Services"

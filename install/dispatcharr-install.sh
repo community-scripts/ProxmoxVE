@@ -185,15 +185,25 @@ exec .venv/bin/uwsgi \\
 EOF
 chmod +x /opt/dispatcharr/start-uwsgi.sh
 
-cat <<EOF >/opt/dispatcharr/start-celery.sh
+cat <<'EOF' >/opt/dispatcharr/start-celery.sh
 #!/usr/bin/env bash
 cd /opt/dispatcharr
 set -a
 source .env
 set +a
-exec uv run celery -A dispatcharr worker -l info -c 4 -Q celery,recordings,dvr,default
+exec uv run celery -A dispatcharr worker -l info -Q celery,plugins -n default@%h --autoscale="${CELERY_MAX_WORKERS:-6},${CELERY_MIN_WORKERS:-1}"
 EOF
 chmod +x /opt/dispatcharr/start-celery.sh
+
+cat <<'EOF' >/opt/dispatcharr/start-celery-dvr.sh
+#!/usr/bin/env bash
+cd /opt/dispatcharr
+set -a
+source .env
+set +a
+exec uv run celery -A dispatcharr worker -l info -Q dvr -n dvr@%h --pool=threads --concurrency=20
+EOF
+chmod +x /opt/dispatcharr/start-celery-dvr.sh
 
 cat <<EOF >/opt/dispatcharr/start-celerybeat.sh
 #!/usr/bin/env bash
@@ -250,6 +260,24 @@ User=root
 WantedBy=multi-user.target
 EOF
 
+cat <<EOF >/etc/systemd/system/dispatcharr-celery-dvr.service
+[Unit]
+Description=Dispatcharr Celery DVR Worker
+After=network.target redis-server.service
+Requires=dispatcharr.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/dispatcharr
+ExecStart=/opt/dispatcharr/start-celery-dvr.sh
+Restart=on-failure
+RestartSec=10
+User=root
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
 cat <<EOF >/etc/systemd/system/dispatcharr-celerybeat.service
 [Unit]
 Description=Dispatcharr Celery Beat Scheduler
@@ -285,7 +313,7 @@ User=root
 [Install]
 WantedBy=multi-user.target
 EOF
-systemctl enable -q --now dispatcharr dispatcharr-celery dispatcharr-celerybeat dispatcharr-daphne
+systemctl enable -q --now dispatcharr dispatcharr-celery dispatcharr-celery-dvr dispatcharr-celerybeat dispatcharr-daphne
 msg_ok "Created Services"
 
 motd_ssh
