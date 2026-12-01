@@ -592,11 +592,19 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
 ## 2026-12-01
 
+### 🆕 New Scripts
+
+  - NetBird Server VM ([#19215](https://github.com/community-scripts/ProxmoxVE/pull/19215))
+
 ### 🚀 Updated Scripts
 
   - #### 💥 Breaking Changes
 
     - DroppedNeedle: build and update the Rust v3 [@MickLesk](https://github.com/MickLesk) ([#18735](https://github.com/community-scripts/ProxmoxVE/pull/18735))
+
+### 💾 Core
+
+  - VM's: let a Cloud-Init VM be reached by SSH key only [@MickLesk](https://github.com/MickLesk) ([core#328](https://github.com/community-scripts/core/pull/328))
 
 ## 2026-11-30
 
