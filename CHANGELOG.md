@@ -590,6 +590,14 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
 </details>
 
+## 2026-12-01
+
+### 🚀 Updated Scripts
+
+  - #### 💥 Breaking Changes
+
+    - DroppedNeedle: build and update the Rust v3 [@MickLesk](https://github.com/MickLesk) ([#18735](https://github.com/community-scripts/ProxmoxVE/pull/18735))
+
 ## 2026-11-30
 
 ### 🆕 New Scripts
