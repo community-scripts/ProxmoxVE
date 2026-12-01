@@ -594,7 +594,8 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
 ### 🆕 New Scripts
 
-  - OpenWA [@MickLesk](https://github.com/MickLesk) ([#19236](https://github.com/community-scripts/ProxmoxVE/pull/19236))
+  - XWiki [@freakms](https://github.com/freakms) ([#19239](https://github.com/community-scripts/ProxmoxVE/pull/19239))
+- OpenWA [@MickLesk](https://github.com/MickLesk) ([#19236](https://github.com/community-scripts/ProxmoxVE/pull/19236))
 - Alexandrie [@MickLesk](https://github.com/MickLesk) ([#19240](https://github.com/community-scripts/ProxmoxVE/pull/19240))
 - NetBird Server VM ([#19215](https://github.com/community-scripts/ProxmoxVE/pull/19215))
 
