@@ -594,7 +594,8 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
 ### 🆕 New Scripts
 
-  - NetBird Server VM ([#19215](https://github.com/community-scripts/ProxmoxVE/pull/19215))
+  - Alexandrie [@MickLesk](https://github.com/MickLesk) ([#19240](https://github.com/community-scripts/ProxmoxVE/pull/19240))
+- NetBird Server VM ([#19215](https://github.com/community-scripts/ProxmoxVE/pull/19215))
 
 ### 🚀 Updated Scripts
 
