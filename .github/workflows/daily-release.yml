@@ -1,17 +1,39 @@
 name: Daily Changelog and Release
 
-# Once a day, shortly after midnight UTC: collect the pull requests merged
-# during the previous day, add them to CHANGELOG.md through one pull request,
-# and publish the same notes as a GitHub release. On Sundays the entries older
-# than 30 days are archived into .github/changelogs/ in the same pull request.
+# One CHANGELOG.md pull request per day.
+#
+# While the day is running, every merge to main (and every merged core pull
+# request) rebuilds the entry for the current UTC day on the changelog branch
+# and keeps that one pull request up to date, so the entries are visible and a
+# bad title can be fixed by renaming the pull request it comes from.
+#
+# At 00:01 UTC the previous day is finished: the pull request is rebuilt with
+# the whole day, merged automatically, and the GitHub release is created from
+# the same notes. On Sundays the entries older than 30 days are archived into
+# .github/changelogs/ in that pull request.
+#
+# The range to build starts at the newest entry in CHANGELOG.md, so a day that
+# failed is picked up by the next run.
 
 on:
+  push:
+    branches: ["main"]
+  # Fired by community-scripts/core when an engine pull request is merged, so a
+  # change there shows up in the open pull request without waiting for the next
+  # push here.
+  repository_dispatch:
+    types: [core-pr-merged]
   schedule:
-    - cron: '1 0 * * *'  # Runs daily at 00:01 UTC
+    - cron: '1 0 * * *'  # Finishes the previous day at 00:01 UTC
   workflow_dispatch:
     inputs:
-      date:
-        description: "Day to release (YYYY-MM-DD, UTC). Defaults to yesterday."
+      finalize:
+        description: "Finish the previous day: merge the pull request and create the release"
+        required: false
+        type: boolean
+        default: false
+      since:
+        description: "Rebuild from this day on (YYYY-MM-DD, UTC). Defaults to the newest entry in CHANGELOG.md."
         required: false
         type: string
       archive:
@@ -62,32 +84,55 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Resolve the day to release
+      - name: Resolve the range to build
         env:
-          INPUT_DATE: ${{ inputs.date }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_FINALIZE: ${{ inputs.finalize }}
+          INPUT_SINCE: ${{ inputs.since }}
           INPUT_ARCHIVE: ${{ inputs.archive }}
           INPUT_DRY_RUN: ${{ inputs.dry_run }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [[ "$INPUT_DRY_RUN" == "true" ]]; then
             echo "DRY_RUN=true" >> $GITHUB_ENV
           fi
 
-          if [[ -n "$INPUT_DATE" ]]; then
-            RELEASE_DATE=$(date -u -d "$INPUT_DATE" +%Y-%m-%d) || exit 1
+          MODE=update
+          if [[ "$EVENT_NAME" == "schedule" || "$INPUT_FINALIZE" == "true" ]]; then
+            MODE=finalize
+          fi
+          echo "MODE=$MODE" >> $GITHUB_ENV
+
+          TODAY=$(date -u +%Y-%m-%d)
+          YESTERDAY=$(date -u -d yesterday +%Y-%m-%d)
+          TOMORROW=$(date -u -d tomorrow +%Y-%m-%d)
+          LATEST=$(grep -m1 -E '^## [0-9]{4}-[0-9]{2}-[0-9]{2}' CHANGELOG.md | awk '{print $2}')
+
+          # The newest entry is built again when it is recent: it may have been merged
+          # while its day was still running and be missing the pull requests after that.
+          if [[ -n "$INPUT_SINCE" ]]; then
+            START=$(date -u -d "$INPUT_SINCE" +%Y-%m-%d) || exit 1
+          elif [[ -z "$LATEST" ]]; then
+            START=$YESTERDAY
+          elif [[ "$LATEST" > "$YESTERDAY" || "$LATEST" == "$YESTERDAY" ]]; then
+            START=$LATEST
           else
-            RELEASE_DATE=$(date -u -d yesterday +%Y-%m-%d)
+            START=$(date -u -d "$LATEST +1 day" +%Y-%m-%d)
           fi
-          echo "RELEASE_DATE=$RELEASE_DATE" >> $GITHUB_ENV
-          echo "DAY_START=${RELEASE_DATE}T00:00:00Z" >> $GITHUB_ENV
-          echo "DAY_END=$(date -u -d "$RELEASE_DATE +1 day" +%Y-%m-%d)T00:00:00Z" >> $GITHUB_ENV
 
-          if [[ "$(date -u +%u)" == "7" || "$INPUT_ARCHIVE" == "true" ]]; then
+          # Finishing a day only builds complete days; the day under way is left for
+          # the next one so that its entry is never merged half done.
+          if [[ "$MODE" == "finalize" ]]; then
+            END=$TODAY
+          else
+            END=$TOMORROW
+          fi
+          echo "TODAY=$TODAY" >> $GITHUB_ENV
+          echo "RANGE_START=${START}T00:00:00Z" >> $GITHUB_ENV
+          echo "RANGE_END=${END}T00:00:00Z" >> $GITHUB_ENV
+          echo "Mode: $MODE, building $START up to (not including) $END"
+
+          if [[ "$INPUT_ARCHIVE" == "true" || ( "$MODE" == "finalize" && "$(date -u +%u)" == "7" ) ]]; then
             echo "RUN_ARCHIVE=true" >> $GITHUB_ENV
-          fi
-
-          if gh release view "$RELEASE_DATE" >/dev/null 2>&1; then
-            echo "RELEASE_EXISTS=true" >> $GITHUB_ENV
           fi
 
       - name: Get categorized pull requests
@@ -103,7 +148,7 @@ jobs:
               const fileContent = await fs.readFile(configPath, 'utf-8');
               const changelogConfig = JSON.parse(fileContent);
 
-              const categorizedPRs = changelogConfig.map(obj => ({
+              const newCategories = () => changelogConfig.map(obj => ({
                 ...obj,
                 notes: [],
                 subCategories: obj.subCategories ?? (
@@ -131,12 +176,16 @@ jobs:
                 )
               }));
 
-              const dayStart = new Date(process.env.DAY_START);
-              const dayEnd = new Date(process.env.DAY_END);
+              // One set of categories per UTC day, keyed YYYY-MM-DD
+              const days = {};
+              const categoriesFor = mergedAt => days[mergedAt.slice(0, 10)] ??= newCategories();
+
+              const rangeStart = new Date(process.env.RANGE_START);
+              const rangeEnd = new Date(process.env.RANGE_END);
 
               // Closed pull requests come newest-update first, and a pull request merged
-              // during the day was updated at or after its merge. So once a page ends with
-              // one last updated before the day began, nothing further can belong to it.
+              // in the range was updated at or after its merge. So once a page ends with
+              // one last updated before the range began, nothing further can belong to it.
               async function listMergedPRs(repo) {
                 const merged = [];
                 for (let page = 1; ; page++) {
@@ -153,9 +202,12 @@ jobs:
                   for (const pr of data) {
                     if (!pr.merged_at) continue;
                     const mergedAt = new Date(pr.merged_at);
-                    if (mergedAt >= dayStart && mergedAt < dayEnd) merged.push(pr);
+                    if (mergedAt >= rangeStart && mergedAt < rangeEnd) merged.push(pr);
                   }
-                  if (data.length < 100 || new Date(data[data.length - 1].updated_at) < dayStart) return merged;
+                  if (data.length < 100 || new Date(data[data.length - 1].updated_at) < rangeStart) {
+                    // Newest merge first, so the notes do not reshuffle between runs
+                    return merged.sort((a, b) => b.merged_at.localeCompare(a.merged_at) || b.number - a.number);
+                  }
                 }
               }
 
@@ -217,6 +269,7 @@ jobs:
               }
 
               for (const pr of filteredPRs) {
+                const categorizedPRs = categoriesFor(pr.merged_at);
                 const prLabels = pr.labels.map(label => label.name.toLowerCase());
                 const scriptAuthors = prLabels.includes("new script") ? await getScriptAuthors(pr) : "";
                 if (scriptAuthors) {
@@ -334,9 +387,8 @@ jobs:
                 try {
                   const externalPulls = await listMergedPRs(repo);
 
-                  const category = categorizedPRs.find(c => c.title === categoryTitle);
-
                   for (const pr of externalPulls) {
+                    const category = categoriesFor(pr.merged_at).find(c => c.title === categoryTitle);
                     const rawLabels = pr.labels.map(label => label.name.toLowerCase());
                     if (rawLabels.some(l => ["invalid", "wontdo", "wontfix", "duplicate", process.env.AUTOMATED_PR_LABEL].includes(l))) continue;
 
@@ -369,12 +421,12 @@ jobs:
                 }
               }
 
-              return categorizedPRs;
+              return days;
             }
 
             return await main();
 
-      - name: Build the changelog entry
+      - name: Build the changelog entries
         id: notes
         uses: actions/github-script@v9
         with:
@@ -382,101 +434,120 @@ jobs:
             const fs = require('fs').promises;
             const path = require('path');
 
-            const releaseDate = process.env.RELEASE_DATE;
             const changelogPath = path.resolve('CHANGELOG.md');
-            const categorizedPRs = ${{ steps.get-categorized-prs.outputs.result }};
+            const daysByDate = ${{ steps.get-categorized-prs.outputs.result }};
 
-            console.log(JSON.stringify(categorizedPRs, null, 2));
+            console.log(JSON.stringify(daysByDate, null, 2));
 
-            let hasNotes = false;
-            let newReleaseNotes = `## ${releaseDate}\n\n`;
-            for (const { title, notes, subCategories } of categorizedPRs) {
-              const hasSubcategories = subCategories && subCategories.length > 0;
-              const hasMainNotes = notes.length > 0;
-              const hasSubNotes = hasSubcategories && subCategories.some(sub => sub.notes && sub.notes.length > 0);
+            function renderDay(date, categorizedPRs) {
+              let hasNotes = false;
+              let text = `## ${date}\n\n`;
+              for (const { title, notes, subCategories } of categorizedPRs) {
+                const hasSubcategories = subCategories && subCategories.length > 0;
+                const hasMainNotes = notes.length > 0;
+                const hasSubNotes = hasSubcategories && subCategories.some(sub => sub.notes && sub.notes.length > 0);
 
-              if (hasMainNotes || hasSubNotes) {
-                hasNotes = true;
-                newReleaseNotes += `### ${title}\n\n`;
-              }
+                if (hasMainNotes || hasSubNotes) {
+                  hasNotes = true;
+                  text += `### ${title}\n\n`;
+                }
 
-              if (hasMainNotes) {
-                newReleaseNotes += `  ${notes.join("\n")}\n\n`;
-              }
-              if (hasSubcategories) {
-                for (const { title: subTitle, notes: subNotes } of subCategories) {
-                  if (subNotes && subNotes.length > 0) {
-                    newReleaseNotes += `  - #### ${subTitle}\n\n`;
-                    newReleaseNotes += `    ${subNotes.join("\n    ")}\n\n`;
+                if (hasMainNotes) {
+                  text += `  ${notes.join("\n")}\n\n`;
+                }
+                if (hasSubcategories) {
+                  for (const { title: subTitle, notes: subNotes } of subCategories) {
+                    if (subNotes && subNotes.length > 0) {
+                      text += `  - #### ${subTitle}\n\n`;
+                      text += `    ${subNotes.join("\n    ")}\n\n`;
+                    }
                   }
                 }
               }
+              return hasNotes ? text.trimEnd() + '\n' : null;
             }
 
-            if (!hasNotes) {
-              console.log(`No pull requests were merged on ${releaseDate}.`);
-              core.setOutput('empty', 'true');
-              return;
-            }
-            core.setOutput('empty', 'false');
-            await fs.writeFile(path.join(process.env.RUNNER_TEMP, 'release_section.md'), newReleaseNotes.trimEnd() + '\n');
-
-            const changelogContent = await fs.readFile(changelogPath, 'utf-8');
-            if (new RegExp(`^## ${releaseDate}$`, 'm').test(changelogContent)) {
-              console.log(`CHANGELOG.md already has an entry for ${releaseDate}.`);
-              return;
-            }
-
-            // Newest first: go in above the first entry that is older than this one
-            let insertAt = changelogContent.length;
-            for (const match of changelogContent.matchAll(/^## (\d{4}-\d{2}-\d{2})/gm)) {
-              if (match[1] < releaseDate) {
-                insertAt = match.index;
-                break;
+            // Days without a merged pull request get no entry
+            const sections = {};
+            for (const [date, categorizedPRs] of Object.entries(daysByDate)) {
+              const text = renderDay(date, categorizedPRs);
+              if (text) {
+                sections[date] = text;
+                await fs.writeFile(path.join(process.env.RUNNER_TEMP, `section_${date}.md`), text);
               }
             }
-            const updated = insertAt === changelogContent.length
-              ? `${changelogContent.trimEnd()}\n\n${newReleaseNotes}`
-              : changelogContent.slice(0, insertAt) + newReleaseNotes + changelogContent.slice(insertAt);
-            await fs.writeFile(changelogPath, updated);
+            const dates = Object.keys(sections).sort();
+            console.log(`Entries built: ${dates.join(", ") || "none"}`);
 
-      - name: Create GitHub release
-        if: steps.notes.outputs.empty != 'true' && env.RELEASE_EXISTS != 'true'
+            // Every finished day gets a release, unless it already has one. The pull
+            // request for the day under way is only an entry in CHANGELOG.md.
+            const releaseDays = process.env.MODE === "finalize" ? dates : [];
+            core.setOutput('release_days', releaseDays.join(" "));
+
+            // CHANGELOG.md is a preamble followed by one entry per day, newest first.
+            // An entry that is built again replaces the old one, a new one goes in order.
+            const original = await fs.readFile(changelogPath, 'utf-8');
+            const parts = original.split(/^(?=## \d{4}-\d{2}-\d{2}$)/m);
+            const preamble = /^## \d{4}-\d{2}-\d{2}$/m.test(parts[0]) ? "" : parts.shift();
+            const entries = new Map(parts.map(part => [part.slice(3, 13), part]));
+            for (const date of dates) {
+              entries.set(date, sections[date]);
+            }
+            const body = [...entries.keys()].sort().reverse()
+              .map(date => entries.get(date).trimEnd())
+              .join("\n\n");
+            const updated = `${preamble}${body}${original.endsWith('\n') ? '\n' : ''}`;
+
+            if (updated !== original) {
+              await fs.writeFile(changelogPath, updated);
+            }
+
+      - name: Create GitHub releases
+        if: steps.notes.outputs.release_days != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_DAYS: ${{ steps.notes.outputs.release_days }}
         run: |
-          cd "$RUNNER_TEMP"
-
-          # GitHub fills a release's Contributors only from bare @login mentions
-          sed -E 's#\[@([A-Za-z0-9-]+)\]\(https://github\.com/\1\)#@\1#g' release_section.md > release_full.md
-
-          # Keep whole lines up to 120000 characters (GitHub allows 125000)
-          export LC_ALL=C.UTF-8
-          SIZE=0
-          TRUNCATED=false
-          while IFS= read -r line || [ -n "$line" ]; do
-            SIZE=$((SIZE + ${#line} + 1))
-            if [ "$SIZE" -gt 120000 ]; then
-              TRUNCATED=true
-              break
+          for DAY in $RELEASE_DAYS; do
+            if gh release view "$DAY" >/dev/null 2>&1; then
+              echo "Release $DAY already exists, skipping"
+              continue
             fi
-            printf '%s\n' "$line"
-          done < release_full.md > release_notes.md
-          if [ "$TRUNCATED" = true ]; then
-            printf '\nCut to fit the release size limit. The full list is in [CHANGELOG.md](https://github.com/community-scripts/ProxmoxVE/blob/main/CHANGELOG.md).\n' >> release_notes.md
-          fi
 
-          PREVIOUS=$(gh release view --json tagName --jq .tagName 2>/dev/null || true)
-          if [ -n "$PREVIOUS" ]; then
-            printf '\n**Full Changelog**: https://github.com/community-scripts/ProxmoxVE/compare/%s...%s\n' "$PREVIOUS" "$RELEASE_DATE" >> release_notes.md
-          fi
+            cd "$RUNNER_TEMP"
 
-          cat release_notes.md
-          if [ "$DRY_RUN" = "true" ]; then
-            echo "Dry run: not creating the release $RELEASE_DATE"
-          else
-            gh release create "$RELEASE_DATE" -t "$RELEASE_DATE" -F release_notes.md
-          fi
+            # GitHub fills a release's Contributors only from bare @login mentions
+            sed -E 's#\[@([A-Za-z0-9-]+)\]\(https://github\.com/\1\)#@\1#g' "section_$DAY.md" > release_full.md
+
+            # Keep whole lines up to 120000 characters (GitHub allows 125000)
+            export LC_ALL=C.UTF-8
+            SIZE=0
+            TRUNCATED=false
+            while IFS= read -r line || [ -n "$line" ]; do
+              SIZE=$((SIZE + ${#line} + 1))
+              if [ "$SIZE" -gt 120000 ]; then
+                TRUNCATED=true
+                break
+              fi
+              printf '%s\n' "$line"
+            done < release_full.md > release_notes.md
+            if [ "$TRUNCATED" = true ]; then
+              printf '\nCut to fit the release size limit. The full list is in [CHANGELOG.md](https://github.com/community-scripts/ProxmoxVE/blob/main/CHANGELOG.md).\n' >> release_notes.md
+            fi
+
+            PREVIOUS=$(gh release view --json tagName --jq .tagName 2>/dev/null || true)
+            if [ -n "$PREVIOUS" ]; then
+              printf '\n**Full Changelog**: https://github.com/community-scripts/ProxmoxVE/compare/%s...%s\n' "$PREVIOUS" "$DAY" >> release_notes.md
+            fi
+
+            cat release_notes.md
+            if [ "$DRY_RUN" = "true" ]; then
+              echo "Dry run: not creating the release $DAY"
+            else
+              gh release create "$DAY" -t "$DAY" -F release_notes.md
+            fi
+            cd - >/dev/null
+          done
 
       - name: Archive old changelog entries
         if: env.RUN_ARCHIVE == 'true'
@@ -785,14 +856,14 @@ jobs:
           PR_EXISTS=$(gh pr list --head "${BRANCH_NAME}" --state open --json number,isCrossRepository --jq '[.[] | select(.isCrossRepository == false)][0].number // empty')
           if [ -z "$PR_EXISTS" ]; then
             gh pr create --title "[Github Action] Update CHANGELOG.md" \
-                         --body "This PR is auto-generated by a Github Action to update the CHANGELOG.md file." \
+                         --body "This PR is auto-generated by a Github Action to update the CHANGELOG.md file. It is updated on every merge to main and merged automatically at 00:01 UTC together with the day's release. To fix an entry, rename the pull request it comes from; edits to this branch are overwritten." \
                          --head $BRANCH_NAME \
                          --base main \
                          --label "$AUTOMATED_PR_LABEL"
           fi
 
       - name: Approve pull request
-        if: env.changed == 'true'
+        if: env.changed == 'true' && env.MODE == 'finalize'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -802,7 +873,7 @@ jobs:
           fi
 
       - name: Approve pull request and merge
-        if: env.changed == 'true'
+        if: env.changed == 'true' && env.MODE == 'finalize'
         env:
           GH_TOKEN: ${{ steps.generate-token-merge.outputs.token }}
         run: |
