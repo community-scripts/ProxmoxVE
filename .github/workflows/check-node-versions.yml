@@ -579,7 +579,7 @@ jobs:
             # "opened" — a label added a moment later can arrive too late.
             #
             # "keep-open" rather than "automated pr" for that exemption: both
-            # skip the template check, but changelog-pr.yml drops every PR
+            # skip the template check, but daily-release.yml drops every PR
             # carrying "automated pr" (it marks its own PR with it), so that
             # label would keep these bumps out of the changelog entirely.
             # "update script" and "bugfix" place them under Updated Scripts →
