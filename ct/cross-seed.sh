@@ -30,13 +30,18 @@ function update_script() {
   ensure_dependencies build-essential
 
   if command -v cross-seed &>/dev/null; then
-    current_version=$(cross-seed --version)
+    current_version=$(node -p "require('$(npm root -g)/cross-seed/package.json').version")
     latest_version=$(npm show cross-seed version)
     if [ "$current_version" != "$latest_version" ]; then
       msg_info "Updating cross-seed from version v${current_version} to v${latest_version}"
       $STD npm install -g cross-seed@latest
       systemctl restart cross-seed
       msg_ok "Updated successfully!"
+    elif ! cross-seed --version &>/dev/null; then
+      msg_info "Reinstalling cross-seed v${current_version} for Node.js $(node -v)"
+      $STD npm install -g "cross-seed@${current_version}"
+      systemctl restart cross-seed
+      msg_ok "Reinstalled cross-seed"
     else
       msg_ok "cross-seed is already at v${current_version}"
     fi
