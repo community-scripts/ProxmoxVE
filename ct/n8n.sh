@@ -49,7 +49,7 @@ EOF
   # n8n-nodes-base 2.46.0 pins both @napi-rs/canvas musl binaries as hard
   # dependencies, which no os/cpu/libc combination can satisfy. Drop --force
   # once upstream makes them optional again.
-  # npm unpacking n8n from a warm cache peaks at 3.9 GB, from an empty one at 1.4 GB.
+  # prevent excessive ram use by clearing cache
   systemctl stop n8n
   $STD npm cache clean --force
   $STD npm install -g n8n@latest --force
