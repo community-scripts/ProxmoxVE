@@ -612,6 +612,7 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
   - #### 🔧 Refactor
 
+    - Martin: Refactor - use the legacycpu build on CPUs below x86-64-v3 [@MickLesk](https://github.com/MickLesk) ([#19264](https://github.com/community-scripts/ProxmoxVE/pull/19264))
     - Sure: set SECRET_KEY_BASE whatever the example holds [@MickLesk](https://github.com/MickLesk) ([#19258](https://github.com/community-scripts/ProxmoxVE/pull/19258))
 
 ### 🧰 Tools
