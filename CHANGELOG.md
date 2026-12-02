@@ -590,6 +590,12 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
 </details>
 
+## 2026-12-02
+
+### 🆕 New Scripts
+
+  - Kopia [@MickLesk](https://github.com/MickLesk) ([#19238](https://github.com/community-scripts/ProxmoxVE/pull/19238))
+
 ## 2026-12-01
 
 ### 🆕 New Scripts
