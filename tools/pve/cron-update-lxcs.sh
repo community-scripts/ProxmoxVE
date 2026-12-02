@@ -119,6 +119,11 @@ EXCLUDE=
 
 # Healthchecks.io Ping URL (optional)
 # PING_URL=
+
+# Remove downloaded packages after each successful update (optional).
+# Without it, apt and the other package managers keep every package they
+# download, and the cache grows on each run until the container's disk fills.
+# CLEAN_CACHE=yes
 CONF
     ok "Created config ${CONF_FILE}"
   fi
