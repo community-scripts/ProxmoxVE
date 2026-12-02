@@ -31,6 +31,18 @@ function update_script() {
     exit
   fi
 
+  if check_for_gh_release "frankenphp" "php/frankenphp"; then
+    msg_info "Stopping Service"
+    systemctl stop dreeve
+    msg_ok "Stopped Service"
+
+    fetch_and_deploy_gh_release "frankenphp" "php/frankenphp" "singlefile" "latest" "/opt/frankenphp" "frankenphp-linux-$(arch_resolve x86_64 aarch64)-gnu"
+
+    msg_info "Starting Service"
+    systemctl start dreeve
+    msg_ok "Started Service"
+  fi
+
   if check_for_gh_release "dreeve" "dreeveapp/dreeve"; then
     msg_info "Stopping Service"
     systemctl stop dreeve
