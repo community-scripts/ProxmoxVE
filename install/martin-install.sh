@@ -13,7 +13,12 @@ setting_up_container
 network_check
 update_os
 
-fetch_and_deploy_gh_release "martin" "maplibre/martin" "prebuild" "latest" "/opt/martin" "martin-$(arch_resolve "x86_64" "aarch64")-unknown-linux-musl.tar.gz"
+# Martin 2.x builds for x86_64 need an x86-64-v3 CPU; older ones get the legacycpu build.
+MARTIN_ASSET="martin-$(arch_resolve "x86_64" "aarch64")-unknown-linux-musl.tar.gz"
+if [[ "$(arch_resolve)" == "amd64" ]] && ! { grep -qw avx2 /proc/cpuinfo && grep -qw bmi2 /proc/cpuinfo && grep -qw fma /proc/cpuinfo && grep -qw movbe /proc/cpuinfo; }; then
+  MARTIN_ASSET="martin-x86_64-unknown-linux-musl-legacycpu.tar.gz"
+fi
+fetch_and_deploy_gh_release "martin" "maplibre/martin" "prebuild" "latest" "/opt/martin" "$MARTIN_ASSET"
 
 msg_info "Configuring Martin"
 mkdir -p /opt/martin_data/tiles

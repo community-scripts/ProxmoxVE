@@ -36,7 +36,14 @@ function update_script() {
     systemctl stop martin
     msg_ok "Stopped Martin"
 
-    CLEAN_INSTALL=1 fetch_and_deploy_gh_release "martin" "maplibre/martin" "prebuild" "latest" "/opt/martin" "martin-$(arch_resolve "x86_64" "aarch64")-unknown-linux-musl.tar.gz"
+    if [[ "$(cat ~/.martin 2>/dev/null)" =~ (^|[^0-9])1\.[0-9] ]]; then
+      msg_warn "Martin 2.0 drops settings 1.x deprecated and needs PostgreSQL 15 and PostGIS 3.5 for database sources: https://maplibre.org/martin/migration-guide/"
+    fi
+    MARTIN_ASSET="martin-$(arch_resolve "x86_64" "aarch64")-unknown-linux-musl.tar.gz"
+    if [[ "$(arch_resolve)" == "amd64" ]] && ! { grep -qw avx2 /proc/cpuinfo && grep -qw bmi2 /proc/cpuinfo && grep -qw fma /proc/cpuinfo && grep -qw movbe /proc/cpuinfo; }; then
+      MARTIN_ASSET="martin-x86_64-unknown-linux-musl-legacycpu.tar.gz"
+    fi
+    CLEAN_INSTALL=1 fetch_and_deploy_gh_release "martin" "maplibre/martin" "prebuild" "latest" "/opt/martin" "$MARTIN_ASSET"
 
     msg_info "Starting Martin"
     systemctl start martin
