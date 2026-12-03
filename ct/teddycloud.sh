@@ -41,7 +41,8 @@ function update_script() {
     /opt/teddycloud/data/content \
     /opt/teddycloud/data/library \
     /opt/teddycloud/data/firmware \
-    /opt/teddycloud/data/cache
+    /opt/teddycloud/data/cache \
+    /opt/teddycloud/data/www/custom_img
 
     CLEAN_INSTALL=1 fetch_and_deploy_gh_release "teddycloud" "toniebox-reverse-engineering/teddycloud" "prebuild" "latest" "/opt/teddycloud" "teddycloud.amd64.release*.zip"
 
