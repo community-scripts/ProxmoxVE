@@ -21,15 +21,9 @@ $STD apk add \
 msg_ok "Installed Dependencies"
 
 msg_info "Installing Docker & Compose"
-$STD apk add docker
+$STD apk add docker docker-cli-compose
 $STD rc-service docker start
 $STD rc-update add docker default
-
-DOCKER_COMPOSE_LATEST_VERSION=$(get_latest_github_release "docker/compose" false)
-DOCKER_CONFIG=${DOCKER_CONFIG:-$HOME/.docker}
-mkdir -p $DOCKER_CONFIG/cli-plugins
-curl -fsSL https://github.com/docker/compose/releases/download/$DOCKER_COMPOSE_LATEST_VERSION/docker-compose-linux-$(arch_resolve "x86_64" "aarch64") -o ~/.docker/cli-plugins/docker-compose
-chmod +x $DOCKER_CONFIG/cli-plugins/docker-compose
 msg_ok "Installed Docker & Compose"
 
 msg_info "Fetching NPMplus"
