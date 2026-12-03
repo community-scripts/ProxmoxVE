@@ -151,7 +151,8 @@ jobs:
               const newCategories = () => changelogConfig.map(obj => ({
                 ...obj,
                 notes: [],
-                subCategories: obj.subCategories ?? (
+                // Copied per day, so a day never shares notes with another one
+                subCategories: (obj.subCategories ?? (
                   obj.labels.includes("update script") ? [
                     { title: "🐞 Bug Fixes", labels: ["bugfix"], notes: [] },
                     { title: "✨ New Features", labels: ["feature"], notes: [] },
@@ -173,7 +174,7 @@ jobs:
                     { title: "💥 Breaking Changes", labels: ["breaking change"], notes: [] },
                     { title: "Script Information", labels: ["json"], notes: [] }
                   ] : []
-                )
+                )).map(sub => ({ ...sub, notes: [] }))
               }));
 
               // One set of categories per UTC day, keyed YYYY-MM-DD
@@ -371,7 +372,6 @@ jobs:
               const externalRepos = [
                 { repo: "core", category: "💾 Core", prefix: "core" },
                 { repo: "services", category: "🛰️ Services", prefix: "services" },
-                { repo: "ProxmoxVE-Frontend", category: "🌐 Website", prefix: "website" },
               ];
               const externalLabelAliases = {
                 bug: "bugfix",
