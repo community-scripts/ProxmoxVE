@@ -32,28 +32,9 @@ variables
 color
 catch_errors
 
-update_deb_based() {
-  if [[ ! -d /opt/AdGuardHome ]]; then
-    msg_error "No ${APP} Installation Found!"
-    exit
-  fi
-  msg_error "Adguard Home can only be updated via the user interface."
-}
-
-update_alpine() {
-  msg_info "Updating Alpine Packages"
-  $STD apk -U upgrade
-  msg_ok "Updated Alpine Packages"
-
-  msg_info "Updating AdGuard Home"
-  $STD /opt/AdGuardHome/AdGuardHome --update
-  msg_ok "Updated AdGuard Home"
-
-  msg_info "Restarting AdGuard Home"
-  $STD rc-service adguardhome restart
-  msg_ok "Restarted AdGuard Home"
-  msg_ok "Updated successfully!"
-}
+msg_info "Updating AdGuard Home"
+$STD /opt/AdGuardHome/AdGuardHome --update
+msg_ok "Updated AdGuard Home"
 
 function update_script() {
   header_info
