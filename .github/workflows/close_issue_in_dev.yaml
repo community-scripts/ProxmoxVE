@@ -1,6 +1,8 @@
 name: Close Matching Issue on PR Merge
+# pull_request_target so merged fork PRs get the secrets too. No PR code runs:
+# the checkout is the merge commit on main.
 on:
-  pull_request:
+  pull_request_target:
     types:
       - closed
 
