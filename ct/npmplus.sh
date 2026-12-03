@@ -26,6 +26,16 @@ function update_script() {
   $STD apk -U upgrade
   msg_ok "System updated"
 
+  if [[ -f /root/.docker/cli-plugins/docker-compose ]]; then
+    msg_info "Migrating Docker Compose to the Alpine package"
+    if apk info -e docker-cli-compose &>/dev/null || $STD apk add docker-cli-compose; then
+      rm -f /root/.docker/cli-plugins/docker-compose
+      msg_ok "Migrated Docker Compose to the Alpine package"
+    else
+      msg_warn "Could not install docker-cli-compose, keeping the old Compose binary"
+    fi
+  fi
+
   msg_info "Pulling latest NPMplus container image"
   cd /opt
   $STD docker compose pull

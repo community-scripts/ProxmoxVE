@@ -60,6 +60,15 @@ update_deb_based() {
 
 update_alpine() {
   $STD apk -U upgrade
+  if [[ -f /root/.docker/cli-plugins/docker-compose ]]; then
+    msg_info "Migrating Docker Compose to the Alpine package"
+    if apk info -e docker-cli-compose &>/dev/null || $STD apk add docker-cli-compose; then
+      rm -f /root/.docker/cli-plugins/docker-compose
+      msg_ok "Migrated Docker Compose to the Alpine package ($(docker compose version --short))"
+    else
+      msg_warn "Could not install docker-cli-compose, keeping the old Compose binary"
+    fi
+  fi
   msg_ok "Updated successfully!"
 }
 
