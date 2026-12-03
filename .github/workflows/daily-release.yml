@@ -506,6 +506,7 @@ jobs:
         if: steps.notes.outputs.release_days != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
           RELEASE_DAYS: ${{ steps.notes.outputs.release_days }}
         run: |
           for DAY in $RELEASE_DAYS; do
