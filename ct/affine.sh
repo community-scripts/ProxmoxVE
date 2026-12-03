@@ -31,7 +31,6 @@ function update_script() {
     exit
   fi
 
-  # affine-worker started a second full server that fought affine-web for port 3010
   if [[ -f /etc/systemd/system/affine-worker.service ]]; then
     msg_info "Removing affine-worker Service"
     systemctl disable -q --now affine-worker
