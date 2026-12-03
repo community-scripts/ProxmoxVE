@@ -70,8 +70,8 @@ jobs:
               
               page++;
               
-              // GitHub search API limit: max 10000 results (100 pages * 100) - temporarily increased
-              if (page > 100) break;
+              // Search returns at most 1000 results; the rest is locked on the next runs
+              if (page > 10) break;
             }
             
             console.log(`Total locked: ${totalLocked} issues/PRs`);

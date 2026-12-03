@@ -1,6 +1,6 @@
-name: Record closed Python drift PR
+name: Record closed drift PR
 
-# The drift check opens one PR per script and treats a closed one as a verdict:
+# The drift checks open one PR per script and treat a closed one as a verdict:
 # that bump is not proposed again. Record it on the report so the decision is
 # visible there.
 
@@ -13,7 +13,9 @@ jobs:
     if: >
       github.repository == 'community-scripts/ProxmoxVE' &&
       github.event.pull_request.merged == false &&
-      startsWith(github.event.pull_request.head.ref, 'python-drift/')
+      (startsWith(github.event.pull_request.head.ref, 'node-drift/') ||
+       startsWith(github.event.pull_request.head.ref, 'php-drift/') ||
+       startsWith(github.event.pull_request.head.ref, 'python-drift/'))
     runs-on: ubuntu-latest
     permissions:
       issues: write
@@ -25,10 +27,15 @@ jobs:
             const owner = context.repo.owner;
             const repo = context.repo.repo;
 
-            // python-drift/<slug>-<from>-to-<to>
-            const m = pr.head.ref.match(/^python-drift\/(.+)-(\d+\.\d+)-to-(\d+\.\d+)$/);
+            // <kind>-drift/<slug>-<from>-to-<to>
+            const m = pr.head.ref.match(/^(node|php|python)-drift\/(.+)-(\d+(?:\.\d+)?)-to-(\d+(?:\.\d+)?)$/);
             if (!m) return;
-            const [, slug, from, to] = m;
+            const [, kind, slug, from, to] = m;
+            const [report, runtime] = {
+              node: ['Node.js', 'Node'],
+              php: ['PHP', 'PHP'],
+              python: ['Python', 'Python'],
+            }[kind];
 
             // A close by the stale bot is a lapsed review, not a decision on
             // the bump, and the drift check reopens those.
@@ -38,15 +45,15 @@ jobs:
               owner, repo, state: 'open', labels: 'automated,dependencies', per_page: 100,
             });
             const issue = issues.data.find(
-              (i) => !i.pull_request && i.title === '[Automated] Python Version Drift Report',
+              (i) => !i.pull_request && i.title === `[Automated] ${report} Version Drift Report`,
             );
             if (!issue) return;
 
             const body = stale
-              ? `\`${slug}\` — PR #${pr.number} (Python ${from} → ${to}) was closed as stale. `
+              ? `\`${slug}\` — PR #${pr.number} (${runtime} ${from} → ${to}) was closed as stale. `
                 + `No decision was recorded, so the next drift check opens it again.`
-              : `\`${slug}\` — PR #${pr.number} (Python ${from} → ${to}) was closed without merging. `
-                + `The script keeps Python ${from} and this bump will not be proposed again. `
+              : `\`${slug}\` — PR #${pr.number} (${runtime} ${from} → ${to}) was closed without merging. `
+                + `The script keeps ${runtime} ${from} and this bump will not be proposed again. `
                 + `If it was closed by mistake, reopen the PR.`;
 
             await github.rest.issues.createComment({
