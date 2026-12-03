@@ -371,7 +371,6 @@ jobs:
               const externalRepos = [
                 { repo: "core", category: "💾 Core", prefix: "core" },
                 { repo: "services", category: "🛰️ Services", prefix: "services" },
-                { repo: "ProxmoxVE-Frontend", category: "🌐 Website", prefix: "website" },
               ];
               const externalLabelAliases = {
                 bug: "bugfix",
