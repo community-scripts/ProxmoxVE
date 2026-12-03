@@ -31,7 +31,7 @@ PG_DB_NAME="affine" PG_DB_USER="affine" setup_postgresql_db
 NODE_VERSION="22" setup_nodejs
 setup_rust
 
-fetch_and_deploy_gh_release "affine_app" "toeverything/AFFiNE" "tarball" "v0.27.3" "/opt/affine"
+fetch_and_deploy_gh_release "affine_app" "toeverything/AFFiNE" "tarball" "v0.27.4" "/opt/affine"
 
 msg_info "Setting up Directories"
 rm -rf /root/.affine
@@ -59,7 +59,7 @@ source /root/.profile
 export PATH="/root/.cargo/bin:$PATH"
 export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 export VITE_CORE_COMMIT_SHA=$(cat ~/.affine_app)
-# # Initialize git repo (required for build process)
+# The build needs a git repository
 export HUSKY=0
 $STD git init -q
 $STD git config user.email "build@local"
@@ -73,10 +73,8 @@ cat <<TURBO >/opt/affine/.turbo/config.json
 }
 TURBO
 $STD corepack enable
-$STD corepack prepare yarn@4.13.0 --activate
 $STD yarn config set enableTelemetry 0
 export NODE_OPTIONS="--max-old-space-size=4096"
-export TSC_COMPILE_ON_ERROR=true
 $STD yarn install
 $STD bash ./scripts/set-version.sh "$(cat ~/.affine_app)"
 export BUILD_TYPE=stable
@@ -95,7 +93,6 @@ ln -sf /opt/affine/packages/backend/native/server-native.node \
 $STD yarn affine init
 $STD yarn affine build -p @affine/reader
 $STD yarn affine build -p @affine/server
-export NODE_OPTIONS="--max-old-space-size=4096"
 $STD yarn affine build -p @affine/web
 $STD yarn affine build -p @affine/admin
 mkdir -p /opt/affine/packages/backend/server/static
@@ -135,28 +132,7 @@ RestartSec=10
 [Install]
 WantedBy=multi-user.target
 EOF
-
-cat <<EOF >/etc/systemd/system/affine-worker.service
-[Unit]
-Description=AFFiNE Background Worker
-After=network.target postgresql.service redis-server.service
-Requires=postgresql.service redis-server.service
-
-[Service]
-Type=simple
-WorkingDirectory=/opt/affine/packages/backend/server
-EnvironmentFile=/opt/affine/.env
-Environment=LD_PRELOAD=libjemalloc.so.2
-Environment=NODE_OPTIONS=--max-old-space-size=1024
-ExecStart=/usr/bin/node ./dist/main.js --worker
-Restart=always
-RestartSec=10
-
-[Install]
-WantedBy=multi-user.target
-EOF
-
-systemctl enable -q --now redis-server affine-web affine-worker
+systemctl enable -q --now redis-server affine-web
 msg_ok "Created Services"
 
 msg_info "Creating Admin User"

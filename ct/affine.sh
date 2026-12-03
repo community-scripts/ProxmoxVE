@@ -31,17 +31,27 @@ function update_script() {
     exit
   fi
 
-  RELEASE="v0.27.3"
+  # affine-worker started a second full server that fought affine-web for port 3010
+  if [[ -f /etc/systemd/system/affine-worker.service ]]; then
+    msg_info "Removing affine-worker Service"
+    systemctl disable -q --now affine-worker
+    rm -f /etc/systemd/system/affine-worker.service
+    systemctl daemon-reload
+    systemctl restart affine-web
+    msg_ok "Removed affine-worker Service"
+  fi
+
+  RELEASE="v0.27.4"
   if check_for_gh_release "affine_app" "toeverything/AFFiNE" "${RELEASE}" "each release is tested individually before the version is updated. Please do not open issues for this"; then
     NODE_VERSION="22" setup_nodejs
 
-    msg_info "Stopping Services"
-    systemctl stop affine-web affine-worker
-    msg_ok "Stopped Services"
+    msg_info "Stopping Service"
+    systemctl stop affine-web
+    msg_ok "Stopped Service"
 
     ensure_dependencies cmake
 
-    create_backup /opt/affine/.env /root/.affine/config /root/.affine/storage
+    create_backup /opt/affine/.env
 
     CLEAN_INSTALL=1 fetch_and_deploy_gh_release "affine_app" "toeverything/AFFiNE" "tarball" "${RELEASE}" "/opt/affine"
 
@@ -55,14 +65,14 @@ function update_script() {
     msg_info "Rebuilding Application (Patience ~25 mins, don't close the console!)"
     cd /opt/affine
     source /root/.profile
-    export PATH="/root/.cargo/bin:/root/.rbenv/shims:$PATH"
+    export PATH="/root/.cargo/bin:$PATH"
 
     set -a && source /opt/affine/.env && set +a
 
     export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
     export VITE_CORE_COMMIT_SHA=$(cat ~/.affine_app)
 
-    # Initialize git repo (required for build process)
+    # The build needs a git repository
     export HUSKY=0
     $STD git init -q
     $STD git config user.email "build@local"
@@ -70,7 +80,6 @@ function update_script() {
     $STD git add -A
     $STD git commit -q -m "update" --no-verify --allow-empty
 
-    # Force Turbo to run sequentially
     mkdir -p /opt/affine/.turbo
     cat <<TURBO >/opt/affine/.turbo/config.json
 {
@@ -79,10 +88,9 @@ function update_script() {
 TURBO
 
     $STD corepack enable
-    $STD corepack prepare yarn@4.13.0 --activate
     $STD yarn config set enableTelemetry 0
 
-    export NODE_OPTIONS="--max-old-space-size=2048"
+    export NODE_OPTIONS="--max-old-space-size=4096"
     $STD yarn install
     $STD bash ./scripts/set-version.sh "$(cat ~/.affine_app)"
     export BUILD_TYPE=stable
@@ -102,8 +110,6 @@ TURBO
     $STD yarn affine init
     $STD yarn affine build -p @affine/reader
     $STD yarn affine build -p @affine/server
-
-    export NODE_OPTIONS="--max-old-space-size=4096"
     $STD yarn affine build -p @affine/web
     $STD yarn affine build -p @affine/admin
 
@@ -117,15 +123,16 @@ TURBO
     mkdir -p /opt/affine/packages/backend/server/static/mobile
     echo '{"publicPath":"/","js":[],"css":[],"gitHash":"","description":""}' \
       >/opt/affine/packages/backend/server/static/mobile/assets-manifest.json
+    msg_ok "Rebuilt Application"
 
-    # Run migrations
+    msg_info "Running Migrations"
     cd /opt/affine/packages/backend/server
-    set -a && source /opt/affine/.env && set +a
     $STD node ./scripts/self-host-predeploy.js
+    msg_ok "Ran Migrations"
 
-    msg_info "Starting Services"
-    systemctl start affine-web affine-worker
-    msg_ok "Started Services"
+    msg_info "Starting Service"
+    systemctl start affine-web
+    msg_ok "Started Service"
     msg_ok "Updated Successfully!"
   fi
   exit
