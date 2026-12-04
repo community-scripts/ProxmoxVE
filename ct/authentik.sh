@@ -47,7 +47,12 @@ function update_script() {
   RUST_PROFILE="minimal" RUST_TOOLCHAIN="stable" setup_rust
   setup_yq
 
-  AUTHENTIK_VERSION="version/2026.8.7"
+  AUTHENTIK_VERSION="version/2026.11.0"
+  # authentik only updates from the previous major release
+  if [[ $MAJOR == 2026 && $MINOR -lt 8 ]]; then
+    AUTHENTIK_VERSION="version/2026.8.7"
+    msg_warn "Updating to 2026.8.7 first. Run the update again afterwards to reach 2026.11."
+  fi
   # Source: https://github.com/goauthentik/fips/blob/main/Makefile#L28
   XMLSEC_VERSION="1.3.13"
 
@@ -69,6 +74,15 @@ function update_script() {
   fi
 
   if check_for_gh_release "authentik" "goauthentik/authentik" "${AUTHENTIK_VERSION}"; then
+    if [[ $MINOR == 8 ]]; then
+      BASE_URL="$(yq '.web.base_url // ""' /etc/authentik/config.yml)$(grep -s '^AUTHENTIK_WEB__BASE_URL=.' /etc/default/authentik-server || true)"
+      BASE_URL+="$(runuser -u postgres -- psql -d authentik -tAc "SELECT base_url FROM authentik_tenants_tenant UNION ALL SELECT _config->>'authentik_host' FROM authentik_outposts_outpost WHERE managed = 'goauthentik.io/outposts/embedded'" 2>/dev/null | tr -d '[:space:]' || true)"
+      if [[ -z $BASE_URL ]]; then
+        msg_error "authentik 2026.11 does not start without a base URL. Set it in the Admin interface under System > Settings > Base URL, then run the update again."
+        exit
+      fi
+    fi
+
     msg_info "Stopping Services"
     systemctl stop authentik-server authentik-worker
     if [[ $(systemctl is-active authentik-ldap) == active ]]; then
