@@ -43,6 +43,30 @@ trap 'post_update_to_api "failed" "129"; exit 129' SIGHUP
 TEMP_DIR=$(mktemp -d)
 pushd $TEMP_DIR >/dev/null
 
+# Pick the highest portable CPU model the host supports instead of host: a
+# named model keeps live migration safe and avoids passing through flags of
+# unusual CPUs. x86-64-v3 exposes AVX2, which some add-ons need. x86-64-v4
+# (AVX-512) is left out: nothing in Home Assistant needs it and it narrows the
+# nodes a VM can migrate to. Falls back to kvm64 (empty) on pre-v2 CPUs.
+function detect_cpu_model() {
+  local flags f
+  flags=" $(grep -m1 '^flags' /proc/cpuinfo | cut -d: -f2) "
+  for f in cx16 lahf_lm popcnt sse4_1 sse4_2 ssse3; do
+    [[ "$flags" == *" $f "* ]] || return 0
+  done
+  local v3=1
+  for f in avx avx2 bmi1 bmi2 f16c fma abm movbe xsave; do
+    [[ "$flags" == *" $f "* ]] || v3=0
+  done
+  if ((v3)); then
+    echo "x86-64-v3"
+  elif [[ "$flags" == *" aes "* ]]; then
+    echo "x86-64-v2-AES"
+  else
+    echo "x86-64-v2"
+  fi
+}
+
 function default_settings() {
   BRANCH="$stable"
   var_version="${BRANCH}"
@@ -51,7 +75,8 @@ function default_settings() {
   DISK_SIZE="32G"
   DISK_CACHE=""
   HN="homeassistant"
-  CPU_TYPE=" -cpu host"
+  CPU_MODEL="$(detect_cpu_model)"
+  CPU_TYPE="${CPU_MODEL:+ -cpu $CPU_MODEL}"
   CORE_COUNT="2"
   RAM_SIZE="4096"
   BRG="vmbr0"
@@ -81,7 +106,7 @@ function advanced_settings() {
   vm_prompt_disk_size "$DISK_SIZE" "Set Disk Size in GiB (e.g., 10, 20)"
   vm_prompt_disk_cache "writethrough"
   vm_prompt_hostname "homeassistant"
-  vm_prompt_cpu_model "host"
+  vm_prompt_cpu_model "$(detect_cpu_model)"
   vm_prompt_cpu_cores "2"
   vm_prompt_ram "4096"
   vm_prompt_bridge "vmbr0"
@@ -102,8 +127,8 @@ function advanced_settings() {
 
 # HAOS runs without AVX2, but some add-ons (Music Assistant, for example)
 # require it. A guest only sees AVX2 when the host CPU has it and the VM CPU
-# model passes it through (host, x86-64-v3 or x86-64-v4; kvm64 and
-# x86-64-v2-AES hide it).
+# model passes it through (host, x86-64-v3 or x86-64-v4; kvm64 and the
+# x86-64-v2 models hide it).
 function check_avx2() {
   [[ "$(vm_arch)" == "amd64" ]] || return 0
   local reason
@@ -112,7 +137,7 @@ function check_avx2() {
   else
     case "${CPU_TYPE# -cpu }" in
     host | x86-64-v3 | x86-64-v4) return 0 ;;
-    *) reason="The CPU model $(vm_cpu_model_label) hides AVX2 from the VM. Use host or x86-64-v3 to pass it through." ;;
+    *) reason="The CPU model $(vm_cpu_model_label) hides AVX2 from the VM. Select host (or x86-64-v3 if the host supports it) to pass it through." ;;
     esac
   fi
   msg_warn "${reason} Home Assistant OS works without AVX2, but some add-ons (e.g. Music Assistant) require it and will not run."
