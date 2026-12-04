@@ -21,6 +21,13 @@ variables
 color
 catch_errors
 
+# Home Assistant requires AVX2. This runs on the host before a container is
+# created, and inside the container when the update runs this script.
+if [[ "$(arch_resolve)" == "amd64" ]] && ! grep -qw avx2 /proc/cpuinfo; then
+  msg_error "The host CPU does not support AVX2, which Home Assistant requires."
+  exit 106
+fi
+
 function update_script() {
   header_info
   check_container_storage
@@ -36,14 +43,6 @@ function update_script() {
     "4" "Install FileBrowser")
 
   if [ "$UPD" == "1" ]; then
-    if [[ "$(arch_resolve)" == "amd64" ]] && ! grep -qw avx2 /proc/cpuinfo; then
-      msg_warn "The host CPU does not support AVX2. Home Assistant releases that require AVX2 will fail to start after this update."
-      read -r -p "Update anyway? (y/N): " CONFIRM
-      if [[ ! "${CONFIRM,,}" =~ ^(y|yes)$ ]]; then
-        msg_error "Update aborted: no AVX2 support"
-        exit
-      fi
-    fi
     msg_info "Updating All Containers"
     CONTAINER_LIST="${1:-$(docker ps -q)}"
     for container in ${CONTAINER_LIST}; do
