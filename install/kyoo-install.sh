@@ -25,6 +25,9 @@ $STD apt install -y \
 msg_ok "Installed Dependencies"
 
 setup_ffmpeg
+# Kyoo needs its own FFmpeg build; it links against the libraries of Debian's package
+fetch_and_deploy_gh_release "kyoo-ffmpeg" "zoriya/ffmpeg" "prebuild" "latest" "/opt/kyoo-ffmpeg" "ffmpeg-*-linux-$(arch_resolve).tar.xz"
+ln -sf /opt/kyoo-ffmpeg/ffmpeg /opt/kyoo-ffmpeg/ffprobe /usr/local/bin/
 setup_hwaccel
 PG_VERSION="18" setup_postgresql
 PG_DB_NAME="kyoo" PG_DB_USER="kyoo" setup_postgresql_db
