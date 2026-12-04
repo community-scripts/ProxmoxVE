@@ -86,7 +86,7 @@ function update_script() {
     msg_info "Restoring Data"
     cp -R /opt/wikijs-backup/* /opt/wikijs
     if [[ "$SQLITE_INSTALL" == "true" ]]; then
-      $STD npm rebuild sqlite3
+      $STD npm --prefix /opt/wikijs rebuild sqlite3
     fi
     rm -rf /opt/wikijs-backup
     msg_ok "Restored Data"
