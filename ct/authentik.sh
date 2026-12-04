@@ -170,6 +170,32 @@ function update_script() {
       chown -R authentik:authentik /opt/authentik
       msg_ok "Updated python server"
 
+      if [[ $AUTHENTIK_VERSION == "${AUTHENTIK_VERSIONS[-1]}" ]]; then
+        # Installs that never set up MaxMind only have its test databases: give them the DB-IP Lite ones authentik's own image ships
+        if grep -qs '^AccountID ChangeME' /usr/local/etc/GeoIP.conf && [[ $(yq '.events.context_processors.geoip' /etc/authentik/config.yml) == /opt/authentik-data/geoip/GeoLite2-City.mmdb ]]; then
+          yq -i '.events.context_processors.geoip = "/opt/authentik-data/geoip/dbip-city-lite.mmdb"' /etc/authentik/config.yml
+          yq -i '.events.context_processors.asn = "/opt/authentik-data/geoip/dbip-asn-lite.mmdb"' /etc/authentik/config.yml
+        fi
+        if [[ $(yq '.events.context_processors.geoip' /etc/authentik/config.yml) == /opt/authentik-data/geoip/dbip-city-lite.mmdb ]]; then
+          msg_info "Updating GeoIP databases"
+          mkdir -p /opt/authentik-data/geoip
+          for EDITION in city asn; do
+            for MONTH in "$(date -u +%Y-%m)" "$(date -u -d "$(date -u +%Y-%m-15) -1 month" +%Y-%m)"; do
+              if curl -fsL "https://download.db-ip.com/free/dbip-${EDITION}-lite-${MONTH}.mmdb.gz" | gunzip >"/opt/authentik-data/geoip/dbip-${EDITION}-lite.mmdb.tmp" 2>/dev/null; then
+                mv "/opt/authentik-data/geoip/dbip-${EDITION}-lite.mmdb.tmp" "/opt/authentik-data/geoip/dbip-${EDITION}-lite.mmdb"
+                break
+              fi
+            done
+          done
+          rm -f /opt/authentik-data/geoip/*.tmp
+          if [[ -s /opt/authentik-data/geoip/dbip-city-lite.mmdb ]]; then
+            msg_ok "Updated GeoIP databases"
+          else
+            msg_warn "The GeoIP databases could not be downloaded from download.db-ip.com. authentik works without them; the next update tries again."
+          fi
+        fi
+      fi
+
       cp -r /opt/authentik/blueprints /opt/authentik-data/
       rm -r /opt/authentik/blueprints
       $STD find /opt/authentik-data -path '*/lost+found' -prune -o -exec chown authentik:authentik {} +
@@ -254,13 +280,23 @@ build_container
 
 msg_info "Attaching data storage volume"
 ct_attach_volume 1 /opt/authentik-data
-$STD ct_exec bash -c "mkdir -p /opt/authentik-data/{certs,media,geoip,templates}; \
-  cp /opt/authentik/tests/geoip/GeoLite2-ASN-Test.mmdb /opt/authentik-data/geoip/GeoLite2-ASN.mmdb; \
-  cp /opt/authentik/tests/geoip/GeoLite2-City-Test.mmdb /opt/authentik-data/geoip/GeoLite2-City.mmdb; \
+$STD ct_exec bash -c "mkdir -p /opt/authentik-data/{certs,media,geoip,templates}"
+# The DB-IP Lite databases authentik's own image ships; DB-IP publishes one edition a month
+for EDITION in city asn; do
+  for MONTH in "$(date -u +%Y-%m)" "$(date -u -d "$(date -u +%Y-%m-15) -1 month" +%Y-%m)"; do
+    if ct_exec bash -c "curl -fsL https://download.db-ip.com/free/dbip-${EDITION}-lite-${MONTH}.mmdb.gz | gunzip >/opt/authentik-data/geoip/dbip-${EDITION}-lite.mmdb.tmp && mv /opt/authentik-data/geoip/dbip-${EDITION}-lite.mmdb.tmp /opt/authentik-data/geoip/dbip-${EDITION}-lite.mmdb" 2>/dev/null; then
+      break
+    fi
+  done
+done
+$STD ct_exec bash -c "rm -f /opt/authentik-data/geoip/*.tmp; \
   cp -r /opt/authentik/blueprints /opt/authentik-data/; \
   rm -r /opt/authentik/blueprints; \
   find /opt/authentik-data -path '*/lost+found' -prune -o -exec chown authentik:authentik {} +"
 msg_ok "Attached data storage volume"
+if ! ct_exec test -s /opt/authentik-data/geoip/dbip-city-lite.mmdb; then
+  msg_warn "The GeoIP databases could not be downloaded from download.db-ip.com. authentik works without them; the next update tries again."
+fi
 
 msg_info "Starting Services"
 ct_exec systemctl enable -q --now authentik-server authentik-worker
