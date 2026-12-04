@@ -43,8 +43,6 @@ trap 'post_update_to_api "failed" "129"; exit 129' SIGHUP
 TEMP_DIR=$(mktemp -d)
 pushd $TEMP_DIR >/dev/null
 
-# Whether the host CPU has every flag a QEMU CPU model needs. host and the
-# kvm64 default (empty) run anywhere.
 function host_supports_cpu_model() {
   local flags f need=()
   flags=" $(grep -m1 '^flags' /proc/cpuinfo | cut -d: -f2) "
@@ -64,11 +62,6 @@ function host_supports_cpu_model() {
   done
 }
 
-# Pick the highest portable CPU model the host supports instead of host: a
-# named model keeps live migration safe and avoids passing through flags of
-# unusual CPUs. x86-64-v3 exposes AVX2, which some add-ons need. x86-64-v4
-# (AVX-512) is left out: nothing in Home Assistant needs it and it narrows the
-# nodes a VM can migrate to. Falls back to kvm64 (empty) on pre-v2 CPUs.
 function detect_cpu_model() {
   local model
   for model in x86-64-v3 x86-64-v2-AES x86-64-v2; do
@@ -79,8 +72,6 @@ function detect_cpu_model() {
   done
 }
 
-# A lower model than detected is fine (it only hides features); one the host
-# cannot provide would leave a VM that does not start.
 function check_cpu_model() {
   [[ "$(vm_arch)" == "amd64" ]] || return 0
   local model="${CPU_TYPE# -cpu }" best
@@ -149,10 +140,6 @@ function advanced_settings() {
   fi
 }
 
-# HAOS runs without AVX2, but some add-ons (Music Assistant, for example)
-# require it. A guest only sees AVX2 when the host CPU has it and the VM CPU
-# model passes it through (host, x86-64-v3 or x86-64-v4; kvm64 and the
-# x86-64-v2 models hide it).
 function check_avx2() {
   [[ "$(vm_arch)" == "amd64" ]] || return 0
   local reason
