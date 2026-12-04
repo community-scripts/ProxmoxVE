@@ -13,11 +13,6 @@ setting_up_container
 network_check
 update_os
 
-if [[ "$(arch_resolve)" == "amd64" ]] && ! grep -qw avx2 /proc/cpuinfo; then
-  msg_error "The host CPU does not support AVX2, which Home Assistant requires."
-  exit 106
-fi
-
 msg_info "Setup Python3"
 $STD apt install -y \
   python3 \
