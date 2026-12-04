@@ -100,22 +100,30 @@ function advanced_settings() {
   fi
 }
 
-# Home Assistant requires AVX2. A guest only sees it when the host CPU has it
-# and the VM CPU model passes it through (host, x86-64-v3 or x86-64-v4; kvm64
-# and x86-64-v2-AES hide it).
+# HAOS runs without AVX2, but some add-ons (Music Assistant, for example)
+# require it. A guest only sees AVX2 when the host CPU has it and the VM CPU
+# model passes it through (host, x86-64-v3 or x86-64-v4; kvm64 and
+# x86-64-v2-AES hide it).
 function check_avx2() {
   [[ "$(vm_arch)" == "amd64" ]] || return 0
+  local reason
   if ! grep -qw avx2 /proc/cpuinfo; then
-    msg_error "The host CPU ($(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | xargs)) does not support AVX2, which Home Assistant requires."
-    exit 106
+    reason="The host CPU ($(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | xargs)) does not support AVX2."
+  else
+    case "${CPU_TYPE# -cpu }" in
+    host | x86-64-v3 | x86-64-v4) return 0 ;;
+    *) reason="The CPU model $(vm_cpu_model_label) hides AVX2 from the VM. Use host or x86-64-v3 to pass it through." ;;
+    esac
   fi
-  case "${CPU_TYPE# -cpu }" in
-  host | x86-64-v3 | x86-64-v4) ;;
-  *)
-    msg_error "The CPU model $(vm_cpu_model_label) hides AVX2 from the VM, which Home Assistant requires. Use host or x86-64-v3."
-    exit 106
-    ;;
-  esac
+  msg_warn "${reason} Home Assistant OS works without AVX2, but some add-ons (e.g. Music Assistant) require it and will not run."
+  [[ "${VM_UNATTENDED:-0}" == "1" ]] && return 0
+  if ! vm_dialog yesno "NO AVX2" "${reason}
+
+Home Assistant OS works without AVX2, but some add-ons (e.g. Music Assistant) require it and will not run.
+
+Continue anyway?" 15 68; then
+    exit_script "Aborted: no AVX2 available to the VM"
+  fi
 }
 
 vm_preflight

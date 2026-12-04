@@ -21,11 +21,11 @@ variables
 color
 catch_errors
 
-# Home Assistant requires AVX2. This runs on the host before a container is
-# created, and inside the container when the update runs this script.
+# Home Assistant runs without AVX2, but some add-ons (Music Assistant, for
+# example) require it. This runs on the host before a container is created,
+# and inside the container when the update runs this script.
 if [[ "$(arch_resolve)" == "amd64" ]] && ! grep -qw avx2 /proc/cpuinfo; then
-  msg_error "The host CPU does not support AVX2, which Home Assistant requires."
-  exit 106
+  msg_warn "The host CPU does not support AVX2. Home Assistant works without it, but some add-ons (e.g. Music Assistant) require AVX2 and will not run."
 fi
 
 function update_script() {
