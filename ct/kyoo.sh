@@ -32,6 +32,12 @@ function update_script() {
     exit
   fi
 
+  if check_for_gh_release "kyoo-ffmpeg" "zoriya/ffmpeg"; then
+    CLEAN_INSTALL=1 fetch_and_deploy_gh_release "kyoo-ffmpeg" "zoriya/ffmpeg" "prebuild" "latest" "/opt/kyoo-ffmpeg" "ffmpeg-*-linux-$(arch_resolve).tar.xz"
+    ln -sf /opt/kyoo-ffmpeg/ffmpeg /opt/kyoo-ffmpeg/ffprobe /usr/local/bin/
+    systemctl restart kyoo-transcoder
+  fi
+
   if check_for_gh_release "kyoo" "zoriya/Kyoo"; then
     msg_info "Stopping Kyoo"
     systemctl stop kyoo-scanner kyoo-api kyoo-transcoder kyoo-auth
