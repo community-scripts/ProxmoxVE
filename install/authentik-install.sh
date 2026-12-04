@@ -108,30 +108,7 @@ DatabaseDirectory /opt/authentik-data/geoip
 RetryFor 5m
 Parallelism 1
 EOF
-
-# Disabled by default like the old commented-out crontab entry; after filling in MaxMind keys: systemctl enable --now authentik-geoipupdate.timer
-cat <<EOF >/etc/systemd/system/authentik-geoipupdate.service
-[Unit]
-Description=authentik GeoIP database update
-
-[Service]
-Type=oneshot
-ExecStart=/usr/bin/geoipupdate -f /usr/local/etc/GeoIP.conf
-EOF
-
-cat <<EOF >/etc/systemd/system/authentik-geoipupdate.timer
-[Unit]
-Description=authentik GeoIP database update, twice a week (Thu/Sat 19:39)
-
-[Timer]
-OnCalendar=Thu,Sat *-*-* 19:39:00
-RandomizedDelaySec=15m
-Persistent=true
-Unit=authentik-geoipupdate.service
-
-[Install]
-WantedBy=timers.target
-EOF
+echo "#39 19 * * 6,4 /usr/bin/geoipupdate -f /usr/local/etc/GeoIP.conf" | crontab -
 
 msg_info "Building binary. It may take more than 10 minutes, please be patient."
 export AWS_LC_FIPS_SYS_CC="clang"
