@@ -51,7 +51,7 @@ function default_settings() {
   DISK_SIZE="32G"
   DISK_CACHE=""
   HN="homeassistant"
-  CPU_TYPE=""
+  CPU_TYPE=" -cpu host"
   CORE_COUNT="2"
   RAM_SIZE="4096"
   BRG="vmbr0"
@@ -81,7 +81,7 @@ function advanced_settings() {
   vm_prompt_disk_size "$DISK_SIZE" "Set Disk Size in GiB (e.g., 10, 20)"
   vm_prompt_disk_cache "writethrough"
   vm_prompt_hostname "homeassistant"
-  vm_prompt_cpu_model "kvm64"
+  vm_prompt_cpu_model "host"
   vm_prompt_cpu_cores "2"
   vm_prompt_ram "4096"
   vm_prompt_bridge "vmbr0"
@@ -100,9 +100,34 @@ function advanced_settings() {
   fi
 }
 
+# Home Assistant builds are moving to an AVX2 baseline. A guest only sees AVX2
+# when the host CPU has it and the VM CPU model passes it through (host,
+# x86-64-v3 or x86-64-v4; kvm64 and x86-64-v2-AES hide it).
+function check_avx2() {
+  [[ "$(vm_arch)" == "amd64" ]] || return 0
+  local reason=""
+  if ! grep -qw avx2 /proc/cpuinfo; then
+    reason="The host CPU ($(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | xargs)) does not support AVX2."
+  else
+    case "${CPU_TYPE# -cpu }" in
+    host | x86-64-v3 | x86-64-v4) return 0 ;;
+    *) reason="The CPU model $(vm_cpu_model_label) hides AVX2 from the VM. Use host or x86-64-v3." ;;
+    esac
+  fi
+  msg_warn "${reason} Home Assistant releases that require AVX2 will fail to start."
+  [[ "${VM_UNATTENDED:-0}" == "1" ]] && return 0
+  if ! vm_dialog yesno "NO AVX2" "${reason}
+
+Home Assistant releases that require AVX2 will fail to start in this VM.
+
+Continue anyway?" 14 68; then
+    exit_script "Aborted: no AVX2 available to the VM"
+  fi
+}
 
 vm_preflight
 vm_start_script "Use Default Settings?" 10 58
+check_avx2
 post_to_api_vm
 
 vm_select_storage "$HN"

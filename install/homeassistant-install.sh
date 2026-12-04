@@ -13,6 +13,12 @@ setting_up_container
 network_check
 update_os
 
+# Home Assistant builds are moving to an AVX2 baseline; warn before installing
+# on a host that cannot run them.
+if [[ "$(arch_resolve)" == "amd64" ]] && ! grep -qw avx2 /proc/cpuinfo; then
+  msg_warn "The host CPU does not support AVX2. Home Assistant releases that require AVX2 will fail to start."
+fi
+
 msg_info "Setup Python3"
 $STD apt install -y \
   python3 \
