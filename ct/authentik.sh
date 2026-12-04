@@ -55,51 +55,6 @@ function update_script() {
     fetch_and_deploy_gh_release "geoipupdate" "maxmind/geoipupdate" "binary"
   fi
 
-  msg_info "Migrating GeoIP auto-update from cron to systemd timer"
-  if [[ ! -f /etc/systemd/system/authentik-geoipupdate.service ]]; then
-    cat <<EOF >/etc/systemd/system/authentik-geoipupdate.service
-[Unit]
-Description=authentik GeoIP database update
-
-[Service]
-Type=oneshot
-ExecStart=/usr/bin/geoipupdate -f /usr/local/etc/GeoIP.conf
-EOF
-
-    cat <<EOF >/etc/systemd/system/authentik-geoipupdate.timer
-[Unit]
-Description=authentik GeoIP database update, twice a week (Thu/Sat 19:39)
-
-[Timer]
-OnCalendar=Thu,Sat *-*-* 19:39:00
-RandomizedDelaySec=15m
-Persistent=true
-Unit=authentik-geoipupdate.service
-
-[Install]
-WantedBy=timers.target
-EOF
-  fi
-  TIMER_STATE="disabled by default"
-  if [[ -x /usr/bin/crontab ]]; then
-    existing_crontab=$(/usr/bin/crontab -l 2>&1 || true)
-    if grep -q geoipupdate <<<"$existing_crontab"; then
-      WAS_ACTIVE=false
-      grep -qE '^[[:space:]]*[^#[:space:]].*geoipupdate' <<<"$existing_crontab" && WAS_ACTIVE=true
-      remaining_crontab=$(grep -v geoipupdate <<<"$existing_crontab" || true)
-      if [[ -n "$remaining_crontab" ]]; then
-        printf '%s\n' "$remaining_crontab" | /usr/bin/crontab -
-      else
-        /usr/bin/crontab -r || true
-      fi
-      if [[ "$WAS_ACTIVE" == true ]]; then
-        systemctl enable -q --now authentik-geoipupdate.timer
-        TIMER_STATE="enabled, taking over the active cron job"
-      fi
-    fi
-  fi
-  msg_ok "GeoIP auto-update migrated to systemd timer (${TIMER_STATE})"
-
   if check_for_gh_release "xmlsec" "lsh123/xmlsec" "${XMLSEC_VERSION}"; then
     CLEAN_INSTALL=1 fetch_and_deploy_gh_release "xmlsec" "lsh123/xmlsec" "tarball" "${XMLSEC_VERSION}" "/opt/xmlsec"
 
@@ -295,7 +250,7 @@ done
 if [[ "$CODE" == "200" || "$CODE" == "302" ]]; then
   msg_ok "authentik is responding (HTTP ${CODE})"
 else
-  msg_warn "authentik did not start responding (HTTP ${CODE}) within 300s. It may still be booting (first boot runs migrations); check: pct exec ${CTID} -- journalctl -eu authentik-server"
+  msg_warn "authentik did not start responding (HTTP ${CODE}) within 300s. It may still be booting (first boot runs migrations); check inside the container with journalctl -eu authentik-server"
 fi
 
 description
