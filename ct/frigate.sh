@@ -30,6 +30,14 @@ function update_script() {
         msg_error "No ${APP} Installation Found!"
         exit
     fi
+    # bash was the main process, so a stop sent SIGTERM to the whole cgroup and
+    # Frigate hung on its dead multiprocessing helpers until the 90 s SIGKILL
+    if grep -q '^ExecStart=.*frigate/run 2>' /etc/systemd/system/frigate.service; then
+        msg_info "Updating frigate.service"
+        sed -i "s|^ExecStart=.*frigate/run 2>.*|ExecStart=/bin/bash -c 'exec > >(/usr/bin/ts \"%%Y-%%m-%%d %%H:%%M:%%.S \") 2>\&1; exec bash /opt/frigate/docker/main/rootfs/etc/s6-overlay/s6-rc.d/frigate/run'\nKillMode=mixed\nTimeoutStopSec=60|" /etc/systemd/system/frigate.service
+        systemctl daemon-reload
+        msg_ok "Updated frigate.service (takes effect after the next reboot)"
+    fi
     msg_error "To update Frigate, create a new container and transfer your configuration."
     exit
 }
