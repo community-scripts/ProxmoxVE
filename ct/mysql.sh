@@ -25,10 +25,21 @@ function update_script() {
   header_info
   check_container_storage
   check_container_resources
-  if [[ ! -f /usr/share/keyrings/mysql.gpg ]]; then
+  if [[ ! -f /etc/apt/sources.list.d/mysql.sources ]]; then
     msg_error "No ${APP} Installation Found!"
     exit
   fi
+
+  if [[ -f /usr/share/keyrings/mysql.gpg ]]; then
+    setup_deb822_repo \
+      "mysql" \
+      "https://repo.mysql.com/RPM-GPG-KEY-mysql-2025" \
+      "http://repo.mysql.com/apt/$(get_os_info id)" \
+      "$(get_os_info codename)" \
+      "$(sed -n 's/^Components: //p' /etc/apt/sources.list.d/mysql.sources)"
+    rm -f /usr/share/keyrings/mysql.gpg
+  fi
+
   msg_info "Updating ${APP} LXC"
   apt_update_safe
   $STD apt -y upgrade
