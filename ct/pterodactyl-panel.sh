@@ -16,6 +16,10 @@ var_version="${var_version:-13}"
 var_arm64="${var_arm64:-yes}"
 var_unprivileged="${var_unprivileged:-1}"
 
+export var_pterodactyl_panel_admin_email="${var_pterodactyl_panel_admin_email:-}"
+export var_pterodactyl_panel_first_name="${var_pterodactyl_panel_first_name:-}"
+export var_pterodactyl_panel_last_name="${var_pterodactyl_panel_last_name:-}"
+
 header_info "$APP"
 variables
 color
