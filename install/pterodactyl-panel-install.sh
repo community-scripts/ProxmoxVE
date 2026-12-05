@@ -47,15 +47,19 @@ msg_ok "Installed PHP"
 
 MARIADB_DB_NAME="panel" MARIADB_DB_USER="pterodactyl" MARIADB_DB_CREDS_FILE="$HOME/pterodactyl-panel.creds" setup_mariadb_db
 
+if [[ -z "${var_pterodactyl_panel_admin_email:-}" ]]; then
+  read -r -p "${TAB3}Provide an email address for admin login, this should be a valid email address: " var_pterodactyl_panel_admin_email || true
+fi
 ADMIN_EMAIL="${var_pterodactyl_panel_admin_email:-}"
-[[ -n "$ADMIN_EMAIL" ]] || read -r -p "${TAB3}Provide an email address for admin login, this should be a valid email address: " ADMIN_EMAIL || true
 [[ -n "$ADMIN_EMAIL" ]] || { msg_error "No admin email given; set var_pterodactyl_panel_admin_email or answer the prompt"; exit 64; }
-NAME_FIRST="${var_pterodactyl_panel_first_name:-}"
-[[ -n "$NAME_FIRST" ]] || read -r -p "${TAB3}Enter your First Name [Admin]: " NAME_FIRST || true
-NAME_FIRST="${NAME_FIRST:-Admin}"
-NAME_LAST="${var_pterodactyl_panel_last_name:-}"
-[[ -n "$NAME_LAST" ]] || read -r -p "${TAB3}Enter your Last Name [User]: " NAME_LAST || true
-NAME_LAST="${NAME_LAST:-User}"
+if [[ -z "${var_pterodactyl_panel_first_name:-}" ]]; then
+  read -r -p "${TAB3}Enter your First Name [Admin]: " var_pterodactyl_panel_first_name || true
+fi
+NAME_FIRST="${var_pterodactyl_panel_first_name:-Admin}"
+if [[ -z "${var_pterodactyl_panel_last_name:-}" ]]; then
+  read -r -p "${TAB3}Enter your Last Name [User]: " var_pterodactyl_panel_last_name || true
+fi
+NAME_LAST="${var_pterodactyl_panel_last_name:-User}"
 
 fetch_and_deploy_gh_release "pterodactyl-panel" "pterodactyl/panel" "prebuild" "latest" "/opt/pterodactyl-panel" "panel.tar.gz"
 
