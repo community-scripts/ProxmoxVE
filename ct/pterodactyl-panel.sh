@@ -31,6 +31,7 @@ function update_script() {
   fi
   setup_mariadb
   PHP_VERSION="8.4" PHP_APACHE="YES" PHP_FPM="YES" PHP_MODULE="mysql" setup_php
+  setup_composer
 
   if [[ -f /opt/${APP}_version.txt ]]; then
     mv /opt/"${APP}_version.txt" ~/.pterodactyl-panel
