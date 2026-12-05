@@ -50,11 +50,24 @@ function update_script() {
     export DOTNET_SYSTEM_NET_DISABLEIPV6=1
     $STD dotnet publish src/NetworkOptimizer.Web -c Release -r "$RID" --self-contained -o /opt/networkoptimizer/publish
     chmod +x /opt/networkoptimizer/publish/NetworkOptimizer.Web
-    mkdir -p /opt/networkoptimizer/publish/tools
-    cd /opt/networkoptimizer/src/uwnspeedtest
-    CGO_ENABLED=0 GOOS=linux GOARCH=arm64 $STD go build -trimpath -ldflags "-s -w" -o /opt/networkoptimizer/publish/tools/uwnspeedtest-linux-arm64 .
-    [[ "$(arch_resolve)" != "arm64" ]] && CGO_ENABLED=0 GOOS=linux GOARCH="$(arch_resolve)" $STD go build -trimpath -ldflags "-s -w" -o "/opt/networkoptimizer/publish/tools/uwnspeedtest-linux-$(arch_resolve)" .
     msg_ok "Rebuilt NetworkOptimizer"
+
+    msg_info "Building Go Helpers"
+    TOOLS=/opt/networkoptimizer/publish/tools
+    VERSION="$(cat ~/.networkoptimizer)"
+    LDFLAGS="-s -w -X main.version=${VERSION#v}"
+    mkdir -p "$TOOLS"
+    cd /opt/networkoptimizer/src/uwnspeedtest
+    CGO_ENABLED=0 GOOS=linux GOARCH=arm64 $STD go build -trimpath -ldflags "$LDFLAGS" -o "$TOOLS/uwnspeedtest-linux-arm64" .
+    [[ "$(arch_resolve)" != "arm64" ]] && CGO_ENABLED=0 GOOS=linux GOARCH="$(arch_resolve)" $STD go build -trimpath -ldflags "$LDFLAGS" -o "$TOOLS/uwnspeedtest-linux-$(arch_resolve)" .
+    cd /opt/networkoptimizer/src/wansteer
+    CGO_ENABLED=0 GOOS=linux GOARCH=arm64 $STD go build -trimpath -ldflags "$LDFLAGS" -o "$TOOLS/wansteer-linux-arm64" .
+    cd /opt/networkoptimizer/src/apagent
+    CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 $STD go build -trimpath -ldflags "$LDFLAGS" -o "$TOOLS/apagent-linux-arm" .
+    CGO_ENABLED=0 GOOS=linux GOARCH=arm64 $STD go build -trimpath -ldflags "$LDFLAGS" -o "$TOOLS/apagent-linux-arm64" .
+    CGO_ENABLED=0 GOOS=linux GOARCH=mipsle GOMIPS=softfloat $STD go build -trimpath -ldflags "$LDFLAGS" -o "$TOOLS/apagent-linux-mipsle" .
+    CGO_ENABLED=0 GOOS=linux GOARCH=mips GOMIPS=softfloat $STD go build -trimpath -ldflags "$LDFLAGS" -o "$TOOLS/apagent-linux-mips" .
+    msg_ok "Built Go Helpers"
 
     msg_info "Starting Service"
     systemctl start networkoptimizer
