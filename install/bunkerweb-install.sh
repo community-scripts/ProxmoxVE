@@ -20,9 +20,12 @@ $STD apt install -y \
 msg_ok "Installed Dependencies"
 
 RELEASE=$(get_latest_github_release "bunkerity/bunkerweb")
-confirm_external_installer "install-bunkerweb.sh" "https://github.com/bunkerity/bunkerweb/raw/v${RELEASE}/misc/install-bunkerweb.sh"
+INSTALLER_URL="https://github.com/bunkerity/bunkerweb/releases/download/v${RELEASE}/install-bunkerweb.sh"
+confirm_external_installer "install-bunkerweb.sh" "$INSTALLER_URL"
 msg_info "Installing BunkerWeb (Patience)"
-curl -fsSL -o install-bunkerweb.sh "https://github.com/bunkerity/bunkerweb/raw/v${RELEASE}/misc/install-bunkerweb.sh"
+curl -fsSL -o install-bunkerweb.sh "$INSTALLER_URL"
+curl -fsSL -o install-bunkerweb.sh.sha256 "${INSTALLER_URL}.sha256"
+$STD sha256sum -c install-bunkerweb.sh.sha256
 chmod +x install-bunkerweb.sh
 $STD ./install-bunkerweb.sh --yes
 $STD apt-mark unhold bunkerweb nginx
