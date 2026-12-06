@@ -32,7 +32,6 @@ function update_script() {
   fi
 
   RELEASE=$(get_latest_gl_tag "g33kphr33k/musicgrabber" "v*")
-  # A stopped service is what an update that failed halfway leaves behind
   if [[ "$RELEASE" == "$(cat ~/.musicgrabber 2>/dev/null)" ]] && systemctl is-active -q musicgrabber; then
     msg_ok "No update required. ${APP} is already at ${RELEASE}"
     exit
