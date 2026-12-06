@@ -204,7 +204,7 @@ export LD_RUN_PATH=/usr/local/lib
 # Immich ships the custom photo-processing libraries (libjxl, jpegli, libheif,
 # libraw, ImageMagick, libvips) prebuilt in its own OCI base image. Pull the one
 # the release's Dockerfile pins (skopeo + umoci, no container runtime) and use its
-# /usr/local. There is no compile fallback: this needs Proxmox VE 9.1 or newer.
+# /usr/local. There is no compile fallback.
 msg_info "Deploying prebuilt image-processing libraries"
 BASE_REF="$(curl -fsSL "https://raw.githubusercontent.com/immich-app/immich/${RELEASE}/server/Dockerfile" | awk '/^FROM ghcr.io\/immich-app\/base-server-dev/ {print $2; exit}')" || true
 if [[ -z "$BASE_REF" ]]; then
@@ -225,9 +225,11 @@ if ! $STD skopeo copy --override-os linux --override-arch "$(arch_resolve amd64 
   msg_error "Could not download Immich's base image (${BASE_IMAGE})."
   exit 115
 fi
-if ! $STD umoci unpack --image "${OCI_DIR}:img" "$OCI_BUNDLE"; then
+# --rootless skips restoring the image's owners: a container whose idmap leaves out
+# one of them (uid 1000 for bind mounts) fails lchown with "invalid argument".
+if ! $STD umoci unpack --rootless --image "${OCI_DIR}:img" "$OCI_BUNDLE"; then
   rm -rf "$OCI_DIR" "$OCI_BUNDLE"
-  msg_error "Could not unpack Immich's base image. Immich needs Proxmox VE 9.1 or newer."
+  msg_error "Could not unpack Immich's base image."
   exit 105
 fi
 # The libraries, headers and ImageMagick data, without the node runtime, global
