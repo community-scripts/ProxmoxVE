@@ -600,6 +600,21 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
 </details>
 
+## 2026-12-06
+
+### 🚀 Updated Scripts
+
+  - #### 🐞 Bug Fixes
+
+    - Immich: unpack the base image without restoring its owners [@MickLesk](https://github.com/MickLesk) ([#19323](https://github.com/community-scripts/ProxmoxVE/pull/19323))
+    - Immich: retry the base image download [@MickLesk](https://github.com/MickLesk) ([#19321](https://github.com/community-scripts/ProxmoxVE/pull/19321))
+    - networkoptimizer: build all Go helpers (WAN Steering, AP Agent) [@dpackham](https://github.com/dpackham) ([#19285](https://github.com/community-scripts/ProxmoxVE/pull/19285))
+
+  - #### 🔧 Refactor
+
+    - Hermes Agent: serve the Webapp from the gateway instead of hermes dashboard [@MickLesk](https://github.com/MickLesk) ([#19322](https://github.com/community-scripts/ProxmoxVE/pull/19322))
+    - MusicGrabber: install the FLAC Verifier from its release binary [@MickLesk](https://github.com/MickLesk) ([#19320](https://github.com/community-scripts/ProxmoxVE/pull/19320))
+
 ## 2026-12-05
 
 ### 🚀 Updated Scripts
