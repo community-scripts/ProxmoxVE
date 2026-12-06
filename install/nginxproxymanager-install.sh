@@ -168,7 +168,10 @@ $STD yarn cache clean
 msg_ok "Initialized Backend"
 
 msg_info "Creating Service"
-CERTBOT_VER=$(/opt/certbot/bin/certbot --version 2>&1 | awk '{print $NF}')
+if ! CERTBOT_VER=$(/opt/certbot/bin/certbot --version 2>&1 | awk '/^certbot [0-9]/{print $2; exit}') || [[ ! "$CERTBOT_VER" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then
+  msg_error "Unable to determine Certbot version"
+  exit 1
+fi
 cat <<EOF >/lib/systemd/system/npm.service
 [Unit]
 Description=Nginx Proxy Manager
