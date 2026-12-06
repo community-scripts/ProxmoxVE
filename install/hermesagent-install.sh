@@ -64,7 +64,6 @@ chmod 600 /home/hermes/.hermes/.env
 msg_ok "Configured API Server"
 
 msg_info "Setting up Gateway and Webapp"
-# hermes dashboard is deprecated; the gateway serves its successor, the Webapp, on the same address.
 $STD runuser -l hermes -c '
   set -a; source /etc/default/hermes; set +a
   hermes webapp --build-only
