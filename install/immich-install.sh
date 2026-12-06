@@ -220,7 +220,7 @@ if ! $STD apt install -y --no-install-recommends skopeo umoci; then
 fi
 OCI_DIR="$(mktemp -d)"
 OCI_BUNDLE="$(mktemp -d)"
-if ! $STD skopeo copy --override-os linux --override-arch "$(arch_resolve amd64 arm64)" "docker://${BASE_IMAGE}" "oci:${OCI_DIR}:img"; then
+if ! $STD skopeo copy --retry-times 3 --override-os linux --override-arch "$(arch_resolve amd64 arm64)" "docker://${BASE_IMAGE}" "oci:${OCI_DIR}:img"; then
   rm -rf "$OCI_DIR" "$OCI_BUNDLE"
   msg_error "Could not download Immich's base image (${BASE_IMAGE})."
   exit 115

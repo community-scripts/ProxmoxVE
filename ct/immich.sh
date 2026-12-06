@@ -459,7 +459,7 @@ function fetch_prebuilt_libs() {
   local oci_dir
   oci_dir="$(mktemp -d)"
   PREBUILT_BUNDLE="$(mktemp -d)"
-  if ! $STD skopeo copy --override-os linux --override-arch "$(arch_resolve amd64 arm64)" "docker://${image}" "oci:${oci_dir}:img"; then
+  if ! $STD skopeo copy --retry-times 3 --override-os linux --override-arch "$(arch_resolve amd64 arm64)" "docker://${image}" "oci:${oci_dir}:img"; then
     rm -rf "$oci_dir" "$PREBUILT_BUNDLE"
     msg_error "Could not download Immich's base image (${image}). Immich was not updated."
     exit 115
