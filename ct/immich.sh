@@ -464,9 +464,9 @@ function fetch_prebuilt_libs() {
     msg_error "Could not download Immich's base image (${image}). Immich was not updated."
     exit 115
   fi
-  if ! $STD umoci unpack --image "${oci_dir}:img" "$PREBUILT_BUNDLE"; then
+  if ! $STD umoci unpack --rootless --image "${oci_dir}:img" "$PREBUILT_BUNDLE"; then
     rm -rf "$oci_dir" "$PREBUILT_BUNDLE"
-    msg_error "Could not unpack Immich's base image. Immich needs Proxmox VE 9.1 or newer; it was not updated."
+    msg_error "Could not unpack Immich's base image. Immich was not updated."
     exit 105
   fi
   rm -rf "$oci_dir"
