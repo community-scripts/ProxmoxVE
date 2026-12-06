@@ -61,11 +61,12 @@ fi
 $STD .venv/bin/python -c "from pathlib import Path; import seleniumbase; from seleniumbase.undetected.patcher import Patcher; driver = Path(seleniumbase.__file__).parent / 'drivers' / 'uc_driver'; Patcher(executable_path=str(driver)).auto(); driver.chmod(0o755)"
 msg_ok "Installed Browser for SeleniumBase"
 
-msg_info "Setting up FLAC Verifier"
-$STD uv venv --python 3.12 /opt/flac-verifier
-$STD uv pip install --python /opt/flac-verifier/bin/python "numpy==2.2.6" "scipy==1.15.3" "soundfile==0.13.1" "mutagen==1.47.0"
-msg_ok "Set up FLAC Verifier"
-fetch_and_deploy_from_url "https://codeload.github.com/FraysKosher/flac-verifier/tar.gz/$(grep -oP 'FraysKosher/flac-verifier/tar.gz/\K[0-9a-f]+' /opt/musicgrabber/Dockerfile)" "/opt/flac-verifier/engine"
+FLAC_VERIFIER_VERSION="$(grep -m1 -oP 'flac-verifier/releases/download/v\K[0-9.]+' /opt/musicgrabber/Dockerfile || true)"
+if [[ -n "$FLAC_VERIFIER_VERSION" ]]; then
+  fetch_and_deploy_from_url "https://github.com/FraysKosher/flac-verifier/releases/download/v${FLAC_VERIFIER_VERSION}/flac-verifier-cli-${FLAC_VERIFIER_VERSION}-$(arch_resolve "x86_64" "aarch64")-unknown-linux-musl.tar.gz" "/opt/flac-verifier"
+else
+  msg_warn "MusicGrabber names no FLAC Verifier release, the lossless check stays unavailable"
+fi
 
 msg_info "Configuring MusicGrabber"
 mkdir -p /opt/musicgrabber_data/music

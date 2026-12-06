@@ -32,7 +32,8 @@ function update_script() {
   fi
 
   RELEASE=$(get_latest_gl_tag "g33kphr33k/musicgrabber" "v*")
-  if [[ "$RELEASE" == "$(cat ~/.musicgrabber 2>/dev/null)" ]]; then
+  # A stopped service is what an update that failed halfway leaves behind
+  if [[ "$RELEASE" == "$(cat ~/.musicgrabber 2>/dev/null)" ]] && systemctl is-active -q musicgrabber; then
     msg_ok "No update required. ${APP} is already at ${RELEASE}"
     exit
   fi
@@ -62,7 +63,12 @@ function update_script() {
   PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright $STD .venv/bin/playwright install chromium
   msg_ok "Updated MusicGrabber"
 
-  CLEAN_INSTALL=1 fetch_and_deploy_from_url "https://codeload.github.com/FraysKosher/flac-verifier/tar.gz/$(grep -oP 'FraysKosher/flac-verifier/tar.gz/\K[0-9a-f]+' /opt/musicgrabber/Dockerfile)" "/opt/flac-verifier/engine"
+  FLAC_VERIFIER_VERSION="$(grep -m1 -oP 'flac-verifier/releases/download/v\K[0-9.]+' /opt/musicgrabber/Dockerfile || true)"
+  if [[ -n "$FLAC_VERIFIER_VERSION" ]]; then
+    CLEAN_INSTALL=1 fetch_and_deploy_from_url "https://github.com/FraysKosher/flac-verifier/releases/download/v${FLAC_VERIFIER_VERSION}/flac-verifier-cli-${FLAC_VERIFIER_VERSION}-$(arch_resolve "x86_64" "aarch64")-unknown-linux-musl.tar.gz" "/opt/flac-verifier"
+  else
+    msg_warn "MusicGrabber names no FLAC Verifier release, the lossless check stays unavailable"
+  fi
 
   msg_info "Starting MusicGrabber"
   systemctl start musicgrabber
