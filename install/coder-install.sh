@@ -33,10 +33,13 @@ EOF
 chmod 640 /etc/coder.d/coder.env
 chown root:coder /etc/coder.d/coder.env
 mkdir -p /opt/coder_data
+CODER_ADMIN_USERNAME="admin"
+CODER_ADMIN_EMAIL="${var_admin_email:-admin@coder.local}"
+CODER_ADMIN_PASSWORD="${var_admin_pass:-$(random_password)}"
 cat <<EOF >/opt/coder_data/.env
-CODER_ADMIN_USERNAME=admin
-CODER_ADMIN_EMAIL=${var_admin_email:-admin@coder.local}
-CODER_ADMIN_PASSWORD=${var_admin_pass:-$(random_password)}
+CODER_ADMIN_USERNAME=${CODER_ADMIN_USERNAME}
+CODER_ADMIN_EMAIL=${CODER_ADMIN_EMAIL}
+CODER_ADMIN_PASSWORD=${CODER_ADMIN_PASSWORD}
 EOF
 chmod 600 /opt/coder_data/.env
 # The first start runs all database migrations before it reports ready, longer than 90s on slow disks
@@ -50,18 +53,28 @@ systemctl enable -q --now coder
 msg_ok "Configured Coder"
 
 msg_info "Creating Coder Admin"
-source /opt/coder_data/.env
 for _ in {1..60}; do
   curl -fsS http://127.0.0.1:3000/healthz >/dev/null 2>&1 && break
   sleep 2
 done
-$STD coder login http://127.0.0.1:3000 \
+if ! CODER_LOGIN_OUT=$(coder login http://127.0.0.1:3000 \
   --first-user-username "$CODER_ADMIN_USERNAME" \
   --first-user-email "$CODER_ADMIN_EMAIL" \
   --first-user-password "$CODER_ADMIN_PASSWORD" \
   --first-user-full-name "Admin" \
-  --first-user-trial=false
-msg_ok "Created Coder Admin"
+  --first-user-trial=false 2>&1); then
+  if [[ "$CODER_LOGIN_OUT" != *"Password is invalid"* ]]; then
+    echo "$CODER_LOGIN_OUT"
+    msg_error "Could not create the Coder admin"
+    exit 1
+  fi
+  cat <<EOF >/opt/coder_data/.env
+# No admin created: Coder rejected var_admin_pass as too weak. Create the first user at http://${LOCAL_IP}:3000
+EOF
+  msg_warn "Coder rejected the admin password as too weak, create the first user at http://${LOCAL_IP}:3000"
+else
+  msg_ok "Created Coder Admin"
+fi
 
 motd_ssh
 customize
