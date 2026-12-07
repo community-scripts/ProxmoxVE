@@ -36,11 +36,11 @@ mkdir -p /opt/coder_data
 CODER_ADMIN_USERNAME="admin"
 CODER_ADMIN_EMAIL="${var_admin_email:-admin@coder.local}"
 CODER_ADMIN_PASSWORD="${var_admin_pass:-$(random_password)}"
-{
-  echo "CODER_ADMIN_USERNAME=${CODER_ADMIN_USERNAME}"
-  printf 'CODER_ADMIN_EMAIL=%q\n' "$CODER_ADMIN_EMAIL"
-  printf 'CODER_ADMIN_PASSWORD=%q\n' "$CODER_ADMIN_PASSWORD"
-} >/opt/coder_data/.env
+cat <<EOF >/opt/coder_data/.env
+CODER_ADMIN_USERNAME=${CODER_ADMIN_USERNAME}
+CODER_ADMIN_EMAIL=${CODER_ADMIN_EMAIL}
+CODER_ADMIN_PASSWORD=${CODER_ADMIN_PASSWORD}
+EOF
 chmod 600 /opt/coder_data/.env
 # The first start runs all database migrations before it reports ready, longer than 90s on slow disks
 mkdir -p /etc/systemd/system/coder.service.d
@@ -68,7 +68,9 @@ if ! CODER_LOGIN_OUT=$(coder login http://127.0.0.1:3000 \
     msg_error "Could not create the Coder admin"
     exit 1
   fi
-  echo "# No admin created: Coder rejected var_admin_pass as too weak. Create the first user at http://${LOCAL_IP}:3000" >/opt/coder_data/.env
+  cat <<EOF >/opt/coder_data/.env
+# No admin created: Coder rejected var_admin_pass as too weak. Create the first user at http://${LOCAL_IP}:3000
+EOF
   msg_warn "Coder rejected the admin password as too weak, create the first user at http://${LOCAL_IP}:3000"
 else
   msg_ok "Created Coder Admin"
