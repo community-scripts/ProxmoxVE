@@ -30,6 +30,8 @@ function update_script() {
     exit
   fi
 
+  $STD apt-mark hold bunkerweb nginx
+
   if check_for_gh_release "bunkerweb" "bunkerity/bunkerweb"; then
     msg_info "Updating BunkerWeb"
     RELEASE=$(get_latest_github_release "bunkerity/bunkerweb")
@@ -39,9 +41,7 @@ Pin: version ${RELEASE}
 Pin-Priority: 1001
 EOF
     apt_update_safe
-    $STD apt-mark unhold bunkerweb nginx
-    $STD apt install -y --allow-downgrades bunkerweb="${RELEASE}"
-    $STD apt-mark hold bunkerweb nginx
+    $STD apt install -y --allow-downgrades --allow-change-held-packages bunkerweb="${RELEASE}"
     msg_ok "Updated BunkerWeb"
     msg_ok "Updated successfully!"
   fi
