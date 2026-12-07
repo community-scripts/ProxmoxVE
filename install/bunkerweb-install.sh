@@ -28,7 +28,6 @@ curl -fsSL -o install-bunkerweb.sh.sha256 "${INSTALLER_URL}.sha256"
 $STD sha256sum -c install-bunkerweb.sh.sha256
 chmod +x install-bunkerweb.sh
 $STD ./install-bunkerweb.sh --yes
-$STD apt-mark unhold bunkerweb nginx
 cat <<EOF >/etc/apt/preferences.d/bunkerweb
 Package: bunkerweb
 Pin: version ${RELEASE}

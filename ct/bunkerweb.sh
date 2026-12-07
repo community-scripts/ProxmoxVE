@@ -41,6 +41,7 @@ EOF
     apt_update_safe
     $STD apt-mark unhold bunkerweb nginx
     $STD apt install -y --allow-downgrades bunkerweb="${RELEASE}"
+    $STD apt-mark hold bunkerweb nginx
     msg_ok "Updated BunkerWeb"
     msg_ok "Updated successfully!"
   fi
