@@ -42,6 +42,7 @@ Pin-Priority: 1001
 EOF
     apt_update_safe
     $STD apt install -y --allow-downgrades --allow-change-held-packages bunkerweb="${RELEASE}"
+    echo "${RELEASE}" >~/.bunkerweb
     msg_ok "Updated BunkerWeb"
     msg_ok "Updated successfully!"
   fi
