@@ -123,6 +123,17 @@ EOF
     msg_ok "Updated Certbot"
   fi
 
+  # Fresh installs wrote Certbot's warnings into the unit (#19329)
+  if grep -q '^Environment=CERTBOT_VERSION=' /lib/systemd/system/npm.service && ! grep -qE '^Environment=CERTBOT_VERSION=[0-9][0-9.]*$' /lib/systemd/system/npm.service; then
+    msg_info "Repairing npm.service"
+    CERTBOT_VER=$(/opt/certbot/bin/certbot --version 2>&1 | awk '/^certbot [0-9]/{print $2; exit}' || true)
+    [[ "${CERTBOT_VER:-}" =~ ^[0-9][0-9.]*$ ]] || CERTBOT_VER="2.0.0"
+    sed -i -e '/^\[Service\]/,/^\[Install\]/{/^[^=[]\+$/d}' -e "s|^Environment=CERTBOT_VERSION=.*|Environment=CERTBOT_VERSION=${CERTBOT_VER}|" /lib/systemd/system/npm.service
+    systemctl daemon-reload
+    systemctl restart npm
+    msg_ok "Repaired npm.service"
+  fi
+
   if [[ -f /etc/nginx/conf.d/production.conf.template && ! -f /etc/nginx/conf.d/production.conf ]]; then
     msg_info "Restoring Admin Interface"
     sed 's/{{NPM_ADMIN_PORT}}/81/g' /etc/nginx/conf.d/production.conf.template >/etc/nginx/conf.d/production.conf
