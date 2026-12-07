@@ -636,8 +636,8 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 ### 💾 Core
 
   - Alpine containers: use the template's release for the repositories [@MickLesk](https://github.com/MickLesk) ([core#337](https://github.com/community-scripts/core/pull/337))
-- update helper: tell an unreachable server from a missing script [@MickLesk](https://github.com/MickLesk) ([core#338](https://github.com/community-scripts/core/pull/338))
-- Report Docker's LXC runc refusal as exit 10, not 1 [@MickLesk](https://github.com/MickLesk) ([core#339](https://github.com/community-scripts/core/pull/339))
+  - update helper: tell an unreachable server from a missing script [@MickLesk](https://github.com/MickLesk) ([core#338](https://github.com/community-scripts/core/pull/338))
+  - Report Docker's LXC runc refusal as exit 10, not 1 [@MickLesk](https://github.com/MickLesk) ([core#339](https://github.com/community-scripts/core/pull/339))
 
 ## 2026-12-04
 
@@ -674,11 +674,11 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 ### 💾 Core
 
   - setup_docker: install docker-compose-plugin only next to docker-ce [@MickLesk](https://github.com/MickLesk) ([core#335](https://github.com/community-scripts/core/pull/335))
-- core: Stop the run when a disabled script is started  [@MickLesk](https://github.com/MickLesk) ([core#330](https://github.com/community-scripts/core/pull/330))
-- docker: remove legacy docker-compose binaries that shadow docker-compose-plugin [@MickLesk](https://github.com/MickLesk) ([core#334](https://github.com/community-scripts/core/pull/334))
-- tools: add check_for_gl_tag [@MickLesk](https://github.com/MickLesk) ([core#332](https://github.com/community-scripts/core/pull/332))
-- core: say what curl said when a download fails [@MickLesk](https://github.com/MickLesk) ([core#331](https://github.com/community-scripts/core/pull/331))
-- feat: ask VMs for tags, delete protection and the DNS search domain [@MickLesk](https://github.com/MickLesk) ([core#329](https://github.com/community-scripts/core/pull/329))
+  - core: Stop the run when a disabled script is started  [@MickLesk](https://github.com/MickLesk) ([core#330](https://github.com/community-scripts/core/pull/330))
+  - docker: remove legacy docker-compose binaries that shadow docker-compose-plugin [@MickLesk](https://github.com/MickLesk) ([core#334](https://github.com/community-scripts/core/pull/334))
+  - tools: add check_for_gl_tag [@MickLesk](https://github.com/MickLesk) ([core#332](https://github.com/community-scripts/core/pull/332))
+  - core: say what curl said when a download fails [@MickLesk](https://github.com/MickLesk) ([core#331](https://github.com/community-scripts/core/pull/331))
+  - feat: ask VMs for tags, delete protection and the DNS search domain [@MickLesk](https://github.com/MickLesk) ([core#329](https://github.com/community-scripts/core/pull/329))
 
 ### 📚 Documentation
 
@@ -687,14 +687,14 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 ### 📂 Github
 
   - fix(ci): daily release fixes (drop Frontend, keep days apart) [@CrazyWolf13](https://github.com/CrazyWolf13) ([#19274](https://github.com/community-scripts/ProxmoxVE/pull/19274))
-- fix(ci): set GH_REPO in the daily release step [@CrazyWolf13](https://github.com/CrazyWolf13) ([#19272](https://github.com/community-scripts/ProxmoxVE/pull/19272))
+  - fix(ci): set GH_REPO in the daily release step [@CrazyWolf13](https://github.com/CrazyWolf13) ([#19272](https://github.com/community-scripts/ProxmoxVE/pull/19272))
 
 ## 2026-12-02
 
 ### 🆕 New Scripts
 
   - Docling-Serve [@MickLesk](https://github.com/MickLesk) ([#19237](https://github.com/community-scripts/ProxmoxVE/pull/19237))
-- Kopia [@MickLesk](https://github.com/MickLesk) ([#19238](https://github.com/community-scripts/ProxmoxVE/pull/19238))
+  - Kopia [@MickLesk](https://github.com/MickLesk) ([#19238](https://github.com/community-scripts/ProxmoxVE/pull/19238))
 
 ### 🚀 Updated Scripts
 
