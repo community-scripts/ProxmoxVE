@@ -600,6 +600,27 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
 </details>
 
+## 2026-12-07
+
+### 🚀 Updated Scripts
+
+  - #### 🐞 Bug Fixes
+
+    - Nginx Proxy Manager: keep Certbot's warnings out of npm.service [@MickLesk](https://github.com/MickLesk) ([#19342](https://github.com/community-scripts/ProxmoxVE/pull/19342))
+    - Soulbeet: raise RAM to 8 GB for the 1.0 build [@MickLesk](https://github.com/MickLesk) ([#19343](https://github.com/community-scripts/ProxmoxVE/pull/19343))
+    - Coder: quote the admin credentials and keep the install when Coder rejects the password [@MickLesk](https://github.com/MickLesk) ([#19348](https://github.com/community-scripts/ProxmoxVE/pull/19348))
+    - Obsidian LiveSync: refuse anonymous requests to CouchDB [@MickLesk](https://github.com/MickLesk) ([#19328](https://github.com/community-scripts/ProxmoxVE/pull/19328))
+    - BunkerWeb: keep bunkerweb and nginx on hold [@TheophileDiot](https://github.com/TheophileDiot) ([#19341](https://github.com/community-scripts/ProxmoxVE/pull/19341))
+    - romm: bump Node.js from 24 to 26 [@gantoine](https://github.com/gantoine) ([#19334](https://github.com/community-scripts/ProxmoxVE/pull/19334))
+
+  - #### 💥 Breaking Changes
+
+    - GitHub Runner: default to Ubuntu 24.04 like GitHub-hosted runners [@MickLesk](https://github.com/MickLesk) ([#19350](https://github.com/community-scripts/ProxmoxVE/pull/19350))
+
+### 📂 Github
+
+  - fix(ci): tidy the markdown of the daily changelog [@CrazyWolf13](https://github.com/CrazyWolf13) ([#19327](https://github.com/community-scripts/ProxmoxVE/pull/19327))
+
 ## 2026-12-06
 
 ### 🚀 Updated Scripts
