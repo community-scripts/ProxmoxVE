@@ -26,6 +26,22 @@ function update_script() {
   check_container_storage
   check_container_resources
 
+  if [[ -f /etc/pangolin/pangolin-site.env ]]; then
+    if check_for_gh_release "pangolin-cli" "fosrl/cli"; then
+      msg_info "Stopping Service"
+      systemctl stop pangolin-site
+      msg_ok "Stopped Service"
+
+      fetch_and_deploy_gh_release "pangolin-cli" "fosrl/cli" "singlefile" "latest" "/opt/pangolin-cli" "pangolin-cli_linux_$(arch_resolve)"
+      ln -sf /opt/pangolin-cli/pangolin-cli /usr/local/bin/pangolin
+
+      msg_info "Starting Service"
+      systemctl start pangolin-site
+      msg_ok "Started Service"
+    fi
+    exit
+  fi
+
   if [[ ! -f /etc/newt/newt.env ]]; then
     msg_error "No ${APP} Installation Found!"
     exit
