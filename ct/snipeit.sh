@@ -54,6 +54,7 @@ function update_script() {
     cp /opt/snipe-it-backup/.env /opt/snipe-it/.env
     cp -r /opt/snipe-it-backup/public/uploads/. /opt/snipe-it/public/uploads/
     cp -r /opt/snipe-it-backup/storage/private_uploads/. /opt/snipe-it/storage/private_uploads/
+    [[ -d /opt/snipe-it-backup/storage/app/backups ]] && cp -r /opt/snipe-it-backup/storage/app/backups/. /opt/snipe-it/storage/app/backups/
     cd /opt/snipe-it/
     export COMPOSER_ALLOW_SUPERUSER=1
     $STD composer install --no-dev --optimize-autoloader --no-interaction
@@ -65,6 +66,8 @@ function update_script() {
     $STD php artisan view:clear
     chown -R www-data: /opt/snipe-it
     chmod -R 755 /opt/snipe-it
+    # After the chmod, so the Passport keys every API token is signed with and the LDAP client certificate keep their modes
+    find /opt/snipe-it-backup/storage -maxdepth 1 \( -name 'oauth-*.key' -o -name 'ldap_client_tls.*' \) -exec cp -p {} /opt/snipe-it/storage/ \;
     rm -rf /opt/snipe-it-backup
     msg_ok "Updated Snipe-IT"
 
