@@ -31,7 +31,9 @@ function update_script() {
     exit
   fi
 
+  local app_updated=0
   if check_for_gh_release "aiostreams" "Viren070/AIOStreams" "" "" "v"; then
+    app_updated=1
     msg_info "Stopping Service"
     systemctl stop aiostreams
     msg_ok "Stopped Service"
@@ -70,11 +72,48 @@ function update_script() {
 }
 EOF
     msg_ok "Generated Version Metadata"
+  fi
 
+  helpers_changed=0
+  ENGINE_VERSION=$(sed -n 's/^ARG ENGINE_VERSION=//p' /opt/aiostreams/Dockerfile)
+  if [[ -n "$ENGINE_VERSION" ]]; then
+    engine_before=$(cat ~/.aiostreams-engine 2>/dev/null || true)
+    engine_present=0
+    [[ -x /usr/local/bin/aiostreams-engine ]] && engine_present=1
+    [[ "$engine_present" == "1" ]] || rm -f ~/.aiostreams-engine
+    fetch_and_deploy_gh_release "aiostreams-engine" "AIOStreams/engine" "prebuild" "$ENGINE_VERSION" "/usr/local/bin" "aiostreams-engine-linux-$(arch_resolve amd64 arm64).tar.gz"
+    chmod +x /usr/local/bin/aiostreams-engine
+    if [[ "$engine_present" != "1" || "$(cat ~/.aiostreams-engine 2>/dev/null)" != "$engine_before" ]]; then
+      helpers_changed=1
+    fi
+  fi
+
+  IMPERSONATE_VERSION=$(sed -n 's/^ARG IMPERSONATE_VERSION=//p' /opt/aiostreams/Dockerfile)
+  if [[ -n "$IMPERSONATE_VERSION" ]]; then
+    impersonate_before=$(cat ~/.impersonate 2>/dev/null || true)
+    fetch_and_deploy_gh_tag "impersonate" "AIOStreams/impersonate" "$IMPERSONATE_VERSION" "/opt/impersonate"
+    if [[ ! -x /usr/local/bin/impersonate || "$(cat ~/.impersonate 2>/dev/null)" != "$impersonate_before" ]]; then
+      GO_VERSION=$(sed -n 's/.*golang:\([0-9][0-9.]*\).*/\1/p' /opt/aiostreams/Dockerfile) setup_go
+      msg_info "Building impersonate"
+      cd /opt/impersonate
+      CGO_ENABLED=0 $STD go build -trimpath -ldflags="-s -w" -o /usr/local/bin/impersonate ./cmd/impersonate
+      $STD go clean -cache -modcache
+      msg_ok "Built impersonate"
+      helpers_changed=1
+    fi
+  fi
+
+  ensure_dependencies ffmpeg
+
+  if [[ "$app_updated" == "1" ]]; then
     msg_info "Starting Service"
     systemctl start aiostreams
     msg_ok "Started Service"
     msg_ok "Updated successfully!"
+  elif [[ "$helpers_changed" == "1" ]] && systemctl is-active --quiet aiostreams; then
+    msg_info "Restarting Service"
+    systemctl restart aiostreams
+    msg_ok "Restarted Service"
   fi
   exit
 }
