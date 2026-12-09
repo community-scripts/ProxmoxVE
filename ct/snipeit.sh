@@ -66,7 +66,6 @@ function update_script() {
     $STD php artisan view:clear
     chown -R www-data: /opt/snipe-it
     chmod -R 755 /opt/snipe-it
-    # After the chmod, so the Passport keys every API token is signed with and the LDAP client certificate keep their modes
     find /opt/snipe-it-backup/storage -maxdepth 1 \( -name 'oauth-*.key' -o -name 'ldap_client_tls.*' \) -exec cp -p {} /opt/snipe-it/storage/ \;
     rm -rf /opt/snipe-it-backup
     msg_ok "Updated Snipe-IT"
