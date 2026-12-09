@@ -121,6 +121,47 @@ EOF
     msg_ok "Restored geodata/countryInfo.txt"
   fi
 
+  # Immich 4 defaults to PostgreSQL 19. An older cluster is upgraded the way Immich's own image
+  # does it: drop vchord, pg_upgrade, and Immich rebuilds the vector indexes on its next start.
+  PG_TARGET="19"
+  VCHORD_RELEASE="1.5.0"
+  PG_CURRENT="$(pg_lsclusters -h 2>/dev/null | awk '$2=="main" && $4=="online"{print $1}' | sort -V | tail -1)"
+  if [[ -n "$PG_CURRENT" && "$PG_CURRENT" -lt "$PG_TARGET" ]] && sudo -u postgres psql -d immich -Atc "SELECT 1" &>/dev/null; then
+    PG_DATA_MB="$(du -sm "$(pg_lsclusters -h | awk -v v="$PG_CURRENT" '$1==v && $2=="main"{print $6}')" | cut -f1)"
+    PG_FREE_MB="$(df -m --output=avail /var/lib/postgresql | tail -1 | tr -d ' ')"
+    VCHORD_DEB="postgresql-${PG_TARGET}-vchord_${VCHORD_RELEASE}-1_$(arch_resolve).deb"
+    if pg_lsclusters -h | grep -q "^${PG_TARGET} "; then
+      msg_warn "PostgreSQL stays on ${PG_CURRENT}: a PostgreSQL ${PG_TARGET} cluster already exists and is left alone"
+    elif sudo -u postgres psql -d immich -Atc "SELECT extname FROM pg_extension" | grep -qx vectors; then
+      msg_warn "PostgreSQL stays on ${PG_CURRENT}: the database still uses pgvecto.rs, which has no PostgreSQL ${PG_TARGET} build"
+    elif ((PG_FREE_MB < PG_DATA_MB + 1024)); then
+      msg_warn "PostgreSQL stays on ${PG_CURRENT}: the upgrade to ${PG_TARGET} needs $((PG_DATA_MB + 1024)) MB of free space, ${PG_FREE_MB} MB are free"
+    elif ! { $STD apt update && $STD apt install -y "postgresql-${PG_TARGET}" "postgresql-${PG_TARGET}-pgvector"; }; then
+      msg_warn "PostgreSQL stays on ${PG_CURRENT}: PostgreSQL ${PG_TARGET} could not be installed from this container's package sources"
+    elif ! { curl_download "/tmp/${VCHORD_DEB}" "https://github.com/pgsty/vchord/releases/download/${VCHORD_RELEASE}/${VCHORD_DEB}" && $STD apt install -y "/tmp/${VCHORD_DEB}"; }; then
+      msg_warn "PostgreSQL stays on ${PG_CURRENT}: VectorChord ${VCHORD_RELEASE} for PostgreSQL ${PG_TARGET} could not be installed"
+    else
+      msg_info "Upgrading PostgreSQL ${PG_CURRENT} to ${PG_TARGET}"
+      systemctl stop immich-web immich-ml
+      # pg_upgrade cannot carry vchord from one version to the next
+      $STD sudo -u postgres psql -d immich -c "DROP EXTENSION IF EXISTS vchord CASCADE;"
+      pg_lsclusters -h | grep -q "^${PG_TARGET} main " && $STD pg_dropcluster --stop "$PG_TARGET" main
+      if pg_upgradecluster -m upgrade -v "$PG_TARGET" "$PG_CURRENT" main &>/var/log/immich/pg_upgrade.log; then
+        echo "$VCHORD_RELEASE" >~/.vectorchord
+        sed -i "s|/usr/lib/postgresql/${PG_CURRENT}/bin|/usr/lib/postgresql/${PG_TARGET}/bin|" /etc/environment
+        msg_ok "Upgraded PostgreSQL ${PG_CURRENT} to ${PG_TARGET}"
+        msg_warn "PostgreSQL ${PG_CURRENT} is kept as a fallback. Once Immich looks right, remove it with: pg_dropcluster ${PG_CURRENT} main"
+      else
+        pg_lsclusters -h | grep -q "^${PG_TARGET} main " && pg_dropcluster --stop "$PG_TARGET" main
+        pg_ctlcluster "$PG_CURRENT" main start 2>/dev/null || true
+        msg_warn "PostgreSQL stays on ${PG_CURRENT}: the upgrade to ${PG_TARGET} failed and the old cluster is in use again. /var/log/immich/pg_upgrade.log ends with:"
+        tail -n 20 /var/log/immich/pg_upgrade.log
+      fi
+      rm -f "/tmp/${VCHORD_DEB}"
+      systemctl start immich-ml immich-web
+    fi
+  fi
+
   if check_for_gh_release "Immich" "immich-app/immich" "${RELEASE}" "each release is tested individually before the version is updated. Please do not open issues for this"; then
     msg_warn "The update takes 5-15 minutes, do not interrupt it"
     fetch_prebuilt_libs
@@ -154,17 +195,16 @@ EOF
     if ! dpkg -s jellyfin-ffmpeg8 &>/dev/null; then
       install_packages_with_retry jellyfin-ffmpeg8
     fi
-    VCHORD_RELEASE="1.1.1"
-    PG_VERSION=$(ls /etc/postgresql/ 2>/dev/null | sort -V | tail -1)
+    PG_VERSION="$(pg_lsclusters -h 2>/dev/null | awk '$2=="main" && $4=="online"{print $1}' | sort -V | tail -1)"
     PG_VERSION=${PG_VERSION:-16}
     [[ -f ~/.vchord_version ]] && mv ~/.vchord_version ~/.vectorchord
-    if check_for_gh_release "VectorChord" "supervc-stack/VectorChord" "${VCHORD_RELEASE}" "updated together with Immich after testing"; then
+    if [[ "$PG_VERSION" -ge 15 ]] && check_for_gh_release "VectorChord" "pgsty/vchord" "${VCHORD_RELEASE}" "updated together with Immich after testing"; then
       # dead tuples in smart_search/face_search make the REINDEX below fail with
       # "missing chunk ... for toast value" on VectorChord 1.0.0 (#15588); must vacuum
       # while still on the old extension version, a post-upgrade vacuum errors instead
       $STD sudo -u postgres psql -d immich -c "VACUUM (ANALYZE) smart_search;"
       $STD sudo -u postgres psql -d immich -c "VACUUM (ANALYZE) face_search;"
-      fetch_and_deploy_gh_release "VectorChord" "supervc-stack/VectorChord" "binary" "${VCHORD_RELEASE}" "/tmp" "postgresql-${PG_VERSION}-vchord_*_$(arch_resolve).deb"
+      fetch_and_deploy_gh_release "VectorChord" "pgsty/vchord" "binary" "${VCHORD_RELEASE}" "/tmp" "postgresql-${PG_VERSION}-vchord_*_$(arch_resolve).deb"
       systemctl restart postgresql
       $STD sudo -u postgres psql -d immich -c "ALTER EXTENSION vector UPDATE;"
       $STD sudo -u postgres psql -d immich -c "ALTER EXTENSION vchord UPDATE;"
