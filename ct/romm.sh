@@ -55,6 +55,21 @@ function update_script() {
     msg_ok "Migrated RQ services"
   fi
 
+  # Start RomM again after a dependency is stopped and started by a package upgrade.
+  local unit unit_file wanted_by
+  for unit in romm-{backend,worker,scan-worker,scheduler,watcher}.service; do
+    unit_file="/etc/systemd/system/$unit"
+    grep -Fxq 'WantedBy=multi-user.target' "$unit_file" 2>/dev/null || continue
+    wanted_by="mariadb.service redis-server.service"
+    if [[ "$unit" == romm-watcher.service ]]; then
+      wanted_by="romm-backend.service"
+    fi
+    sed -i "s/^WantedBy=multi-user\.target$/WantedBy=multi-user.target $wanted_by/" "$unit_file"
+    if is_service_enabled "$unit"; then
+      systemctl enable -q "$unit"
+    fi
+  done
+
   if ! grep -q '^save ' /etc/redis/redis.conf; then
     msg_info "Reducing Redis snapshot frequency"
     echo 'save 3600 1' >>/etc/redis/redis.conf
