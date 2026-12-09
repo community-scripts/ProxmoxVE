@@ -56,18 +56,12 @@ function update_script() {
   fi
 
   # Start RomM again after a dependency is stopped and started by a package upgrade.
-  local unit unit_file wanted_by
-  for unit in romm-{backend,worker,scan-worker,scheduler,watcher}.service; do
-    unit_file="/etc/systemd/system/$unit"
-    grep -Fxq 'WantedBy=multi-user.target' "$unit_file" 2>/dev/null || continue
-    wanted_by="mariadb.service redis-server.service"
-    if [[ "$unit" == romm-watcher.service ]]; then
-      wanted_by="romm-backend.service"
-    fi
-    sed -i "s/^WantedBy=multi-user\.target$/WantedBy=multi-user.target $wanted_by/" "$unit_file"
-    if is_service_enabled "$unit"; then
-      systemctl enable -q "$unit"
-    fi
+  for unit in /etc/systemd/system/romm-{backend,worker,scan-worker,scheduler,watcher}.service; do
+    grep -Fxq 'WantedBy=multi-user.target' "$unit" 2>/dev/null || continue
+    deps="mariadb.service redis-server.service"
+    [[ "$unit" == *-watcher.service ]] && deps="romm-backend.service"
+    sed -i "s/^WantedBy=multi-user\.target$/& $deps/" "$unit"
+    is_service_enabled "${unit##*/}" && systemctl enable -q "${unit##*/}"
   done
 
   if ! grep -q '^save ' /etc/redis/redis.conf; then
