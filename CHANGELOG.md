@@ -600,6 +600,20 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
 </details>
 
+## 2026-12-08
+
+### 🆕 New Scripts
+
+  - PinePods [@untect](https://github.com/untect) ([#19353](https://github.com/community-scripts/ProxmoxVE/pull/19353))
+  - Camera-UI [@MickLesk](https://github.com/MickLesk) ([#19354](https://github.com/community-scripts/ProxmoxVE/pull/19354))
+  - VERT [@MickLesk](https://github.com/MickLesk) ([#19355](https://github.com/community-scripts/ProxmoxVE/pull/19355))
+
+### 🚀 Updated Scripts
+
+  - #### ✨ New Features
+
+    - Newt: offer the Pangolin CLI as the site connector [@MickLesk](https://github.com/MickLesk) ([#19325](https://github.com/community-scripts/ProxmoxVE/pull/19325))
+
 ## 2026-12-07
 
 ### 🚀 Updated Scripts
