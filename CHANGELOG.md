@@ -600,6 +600,29 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
 </details>
 
+## 2026-12-09
+
+### 🆕 New Scripts
+
+  - Joomla [@MickLesk](https://github.com/MickLesk) ([#19356](https://github.com/community-scripts/ProxmoxVE/pull/19356))
+
+### 🚀 Updated Scripts
+
+  - #### 🐞 Bug Fixes
+
+    - fix(romm): recover after dependency restarts [@Filip722](https://github.com/Filip722) ([#19360](https://github.com/community-scripts/ProxmoxVE/pull/19360))
+
+### 💾 Core
+
+  - core: end the settings wizard when the console is gone [@MickLesk](https://github.com/MickLesk) ([core#345](https://github.com/community-scripts/core/pull/345))
+  - core: report a container stopped during its install as not an out-of-memory kill [@MickLesk](https://github.com/MickLesk) ([core#344](https://github.com/community-scripts/core/pull/344))
+  - Say why a container's pre-start hook failed [@MickLesk](https://github.com/MickLesk) ([core#343](https://github.com/community-scripts/core/pull/343))
+
+### 🛰️ Services
+
+  - File runs by the repository their slug names, with Incus as a source [@MickLesk](https://github.com/MickLesk) ([services#23](https://github.com/community-scripts/services/pull/23))
+  - Show in each failed run whether it had the script's resources and default settings [@MickLesk](https://github.com/MickLesk) ([services#22](https://github.com/community-scripts/services/pull/22))
+
 ## 2026-12-08
 
 ### 🆕 New Scripts
