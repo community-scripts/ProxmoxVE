@@ -102,6 +102,35 @@ EOF
     msg_ok "Started Services"
     msg_ok "Updated successfully!"
   fi
+  if [[ -f /opt/portabase/app/api/agent/storage-auth/route.ts ]] && ! grep -q "_storage_auth" /etc/nginx/sites-available/portabase; then
+    msg_info "Enabling per-agent storage auth in Nginx"
+    cat <<'EOF' >/tmp/portabase-storage-auth-lines.conf
+        auth_request /_storage_auth;
+        auth_request_set $storage_auth $upstream_http_x_storage_authorization;
+        proxy_set_header Authorization $storage_auth;
+EOF
+    sed -i '/location \/storage\/\(restic\|sync\)\/ {/r /tmp/portabase-storage-auth-lines.conf' /etc/nginx/sites-available/portabase
+    cat <<'EOF' >/tmp/portabase-storage-auth.conf
+    location = /_storage_auth {
+        internal;
+        proxy_pass http://127.0.0.1:8887/api/agent/storage-auth;
+        proxy_pass_request_body off;
+        proxy_set_header Content-Length "";
+        proxy_set_header X-Original-URI $request_uri;
+        proxy_set_header Authorization $http_authorization;
+    }
+
+    location = /api/agent/storage-auth {
+        deny all;
+        return 404;
+    }
+EOF
+    sed -i '/ignore_invalid_headers off;/r /tmp/portabase-storage-auth.conf' /etc/nginx/sites-available/portabase
+    rm -f /tmp/portabase-storage-auth.conf /tmp/portabase-storage-auth-lines.conf
+    $STD nginx -t
+    systemctl reload nginx
+    msg_ok "Enabled per-agent storage auth in Nginx"
+  fi
   exit
 }
 
