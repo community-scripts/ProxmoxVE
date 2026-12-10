@@ -40,7 +40,7 @@ function update_script() {
     msg_ok "Allowed OpenCloud to embed Collabora"
   fi
 
-  RELEASE="v9.2.0"
+  RELEASE="v9.3.0"
   if check_for_gh_release "OpenCloud" "opencloud-eu/opencloud" "${RELEASE}" "each release is tested individually before the version is updated. Please do not open issues for this"; then
     OLD_VERSION="$(cat ~/.opencloud 2>/dev/null)"
     msg_info "Stopping services"
@@ -91,6 +91,11 @@ function update_script() {
     # 9.0: the default space quota is read only under its new name, and thumbnails are cached in thumbnails/cache
     sed -i 's/^GRAPH_SPACES_DEFAULT_QUOTA=/OC_SPACES_DEFAULT_QUOTA=/' /etc/opencloud/opencloud.env
     sudo -u opencloud rm -rf /var/lib/opencloud/thumbnails/files
+
+    # 9.3: remote links post to Collabora; csp.yaml from before then allows it only as a frame and image source
+    if [[ -f /etc/opencloud/csp.yaml ]] && ! sed -n '/^  connect-src:/,/^  [a-z-]*:$/p' /etc/opencloud/csp.yaml | grep -q 'COLLABORA_DOMAIN'; then
+      sed -i "/^  connect-src:/a\\    - 'https://\${COLLABORA_DOMAIN|collabora.opencloud.test}\${TRAEFIK_PORT_HTTPS}/'" /etc/opencloud/csp.yaml
+    fi
 
     msg_info "Starting services"
     systemctl start opencloud opencloud-wopi
