@@ -72,12 +72,52 @@ function update_script() {
       cp /opt/pocket-id/.env /opt/env
     fi
 
+    V3_UPGRADE=""
+    if [[ "$(cut -d. -f1 ~/.pocket-id 2>/dev/null)" -lt 3 ]]; then
+      msg_info "Preparing v3 Upgrade"
+      if [[ ! -d /opt/pocket-id-v2-backup ]]; then
+        mkdir -p /opt/pocket-id-v2-backup
+        cp -a /opt/pocket-id/data /opt/pocket-id-v2-backup/
+        cp /opt/env /opt/pocket-id-v2-backup/.env
+      fi
+      sed -i -E \
+        -e 's/^AUTO_CREATE_OIDC_CLIENT_SECRET=/AUTO_CREATE_CLIENT_SECRET=/' \
+        -e 's/^EMAIL_VERIFICATION_ENABLED=true$/EMAIL_VERIFICATION=optional/' \
+        -e 's/^EMAIL_ONE_TIME_ACCESS_AS_UNAUTHENTICATED_ENABLED=true$/EMAIL_LOGIN_CODES=enabled/' \
+        -e '/^(EMAIL_VERIFICATION_ENABLED|EMAIL_ONE_TIME_ACCESS_AS_UNAUTHENTICATED_ENABLED|EMAIL_ONE_TIME_ACCESS_AS_ADMIN_ENABLED|ACCENT_COLOR)=/d' \
+        -e 's#^(DB_CONNECTION_STRING=.*)/pocket-id[.]db([?].*)?$#\1\2#' /opt/env
+      if grep -q '^UI_CONFIG_DISABLED=true' /opt/env && grep -q '^SMTP_HOST=.' /opt/env && ! grep -q '^SMTP_ENABLED=' /opt/env; then
+        echo "SMTP_ENABLED=true" >>/opt/env
+      fi
+      V3_UPGRADE="$(date '+%Y-%m-%d %H:%M:%S')"
+      msg_ok "Prepared v3 Upgrade (backup in /opt/pocket-id-v2-backup)"
+    fi
+
     fetch_and_deploy_gh_release "pocket-id" "pocket-id/pocket-id" "singlefile" "latest" "/opt/pocket-id/" "pocket-id_linux_$(arch_resolve)"
     mv /opt/env /opt/pocket-id/.env
 
     msg_info "Starting Service"
     systemctl start pocketid
     msg_ok "Started Service"
+
+    if [[ -n "$V3_UPGRADE" ]]; then
+      msg_info "Upgrading Database to v3"
+      for _ in {1..60}; do
+        if journalctl -u pocketid --since "$V3_UPGRADE" | grep -q "The database is up to date"; then
+          break
+        fi
+        sleep 5
+      done
+      if ! journalctl -u pocketid --since "$V3_UPGRADE" | grep -q "The database is up to date"; then
+        msg_error "The v3 upgrade did not finish, check 'journalctl -u pocketid'. The v2 data is in /opt/pocket-id-v2-backup"
+        exit 1
+      fi
+      msg_ok "Upgraded Database to v3"
+      if journalctl -u pocketid --since "$V3_UPGRADE" | grep -q "Some accounts share an email address"; then
+        msg_warn "Some accounts shared an email address and lost it, see 'journalctl -u pocketid'"
+      fi
+      msg_warn "v3 cannot go back to v2 in place. Remove /opt/pocket-id-v2-backup once everything works"
+    fi
     msg_ok "Updated successfully!"
   fi
   exit
