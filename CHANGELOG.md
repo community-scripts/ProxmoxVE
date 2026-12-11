@@ -600,6 +600,36 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
 </details>
 
+## 2026-12-10
+
+### 🚀 Updated Scripts
+
+  - #### 🐞 Bug Fixes
+
+    - AIOStreams patch for Required Helpers [@MrNRod](https://github.com/MrNRod) ([#19369](https://github.com/community-scripts/ProxmoxVE/pull/19369))
+    - OmniTools: raise the default RAM to 4 GB for the build [@MickLesk](https://github.com/MickLesk) ([#19364](https://github.com/community-scripts/ProxmoxVE/pull/19364))
+    - OpenCloud: fetch the Collabora keyring from www.collaboraoffice.com [@MickLesk](https://github.com/MickLesk) ([#19373](https://github.com/community-scripts/ProxmoxVE/pull/19373))
+    - Snipe-IT: keep the OAuth keys, LDAP client certificate and backups [@MickLesk](https://github.com/MickLesk) ([#19368](https://github.com/community-scripts/ProxmoxVE/pull/19368))
+
+  - #### ✨ New Features
+
+    - OpenCloud: bump to v9.3.0 [@MickLesk](https://github.com/MickLesk) ([#19372](https://github.com/community-scripts/ProxmoxVE/pull/19372))
+
+  - #### 🔧 Refactor
+
+    - ConvertX: say that Debian 12 cannot be updated before stopping the service [@MickLesk](https://github.com/MickLesk) ([#19365](https://github.com/community-scripts/ProxmoxVE/pull/19365))
+
+### 💾 Core
+
+  - Wait for IPv4 before an IPv6 address counts as the network [@MickLesk](https://github.com/MickLesk) ([core#346](https://github.com/community-scripts/core/pull/346))
+  - Offer a pinned prerelease in the update check [@MickLesk](https://github.com/MickLesk) ([core#347](https://github.com/community-scripts/core/pull/347))
+
+### 🧰 Tools
+
+  - #### 🔧 Refactor
+
+    - update-apps: name the failure when the container leaves no .errinfo [@MickLesk](https://github.com/MickLesk) ([#19363](https://github.com/community-scripts/ProxmoxVE/pull/19363))
+
 ## 2026-12-09
 
 ### 🆕 New Scripts
