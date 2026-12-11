@@ -41,16 +41,25 @@ function update_script() {
 
     fetch_and_deploy_gh_release "rdt-client" "rogerfar/rdt-client" "prebuild" "latest" "/opt/rdtc" "RealDebridClient.zip"
     cp -R /opt/rdtc-backup/appsettings.json /opt/rdtc/
-    if dpkg-query -W aspnetcore-runtime-9.0 >/dev/null 2>&1; then
-      $STD apt remove --purge -y aspnetcore-runtime-9.0
-      ensure_dependencies aspnetcore-runtime-10.0
-    fi
     rm -rf /opt/rdtc-backup
 
     msg_info "Starting Service"
     systemctl start rdtc
     msg_ok "Started Service"
     msg_ok "Updated successfully!"
+  fi
+
+  DOTNET_VERSION="$(grep -oP '"tfm": "net\K[0-9]+' /opt/rdtc/RdtClient.Web.runtimeconfig.json)"
+  if ! dpkg -s "aspnetcore-runtime-${DOTNET_VERSION}.0" &>/dev/null; then
+    msg_info "Installing .NET ${DOTNET_VERSION} Runtime"
+    $STD apt update
+    $STD apt install -y "aspnetcore-runtime-${DOTNET_VERSION}.0"
+    OLD_RUNTIMES="$(dpkg-query -W -f='${db:Status-Abbrev}${Package}\n' 'aspnetcore-runtime-*' | awk -v keep="aspnetcore-runtime-${DOTNET_VERSION}.0" '$1 == "ii" && $2 != keep {print $2}')"
+    if [[ -n "$OLD_RUNTIMES" ]]; then
+      $STD apt purge -y $OLD_RUNTIMES
+    fi
+    systemctl restart rdtc
+    msg_ok "Installed .NET ${DOTNET_VERSION} Runtime"
   fi
   exit
 }
