@@ -35,6 +35,12 @@ function update_script() {
 
   NODE_VERSION="24" setup_nodejs
 
+  if ! grep -q 'npm_config_legacy_peer_deps' /etc/systemd/system/cameraui.service; then
+    sed -i '/^WorkingDirectory=/a Environment=npm_config_legacy_peer_deps=true' /etc/systemd/system/cameraui.service
+    systemctl daemon-reload
+    systemctl restart cameraui
+  fi
+
   CURRENT=$(cameraui -v)
   LATEST=$(npm view camera.ui version 2>/dev/null)
   if [[ -z "$LATEST" ]]; then
