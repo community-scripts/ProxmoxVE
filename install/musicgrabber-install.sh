@@ -16,6 +16,7 @@ update_os
 msg_info "Installing Dependencies"
 $STD apt install -y \
   libchromaprint-tools \
+  tk8.6 \
   xauth \
   xvfb
 msg_ok "Installed Dependencies"
@@ -27,9 +28,8 @@ fetch_and_deploy_gl_tag "musicgrabber" "g33kphr33k/musicgrabber" "v*"
 
 DOCKERFILE="$(</opt/musicgrabber/Dockerfile)"
 PYTHON_VERSION="$(grep -oP '^FROM python:\K[0-9]+\.[0-9]+' <<<"$DOCKERFILE" | tail -n1 || true)"
-mapfile -t PIP_DEPS < <(awk '{ if (sub(/\\$/, "")) printf "%s ", $0; else print }' <<<"$DOCKERFILE" | sed 's/&&/\n/g' | sed -n -E 's/^(RUN)?[[:space:]]*pip install //p' | tr -d "\"'" | tr -s ' ' '\n' | grep -E '^[A-Za-z0-9][A-Za-z0-9._-]*(\[[A-Za-z0-9,_-]+\])?([~=!<>]=?[^[:space:]]+)?$')
-if [[ -z "$PYTHON_VERSION" || ${#PIP_DEPS[@]} -eq 0 ]]; then
-  msg_error "MusicGrabber's Dockerfile does not name its Python version and packages"
+if [[ -z "$PYTHON_VERSION" || ! -f /opt/musicgrabber/requirements.txt ]]; then
+  msg_error "MusicGrabber does not name its Python version and packages"
   exit 250
 fi
 setup_uv
@@ -37,7 +37,7 @@ setup_uv
 msg_info "Setting up MusicGrabber"
 cd /opt/musicgrabber
 $STD uv venv --python "$PYTHON_VERSION" .venv
-$STD uv pip install --python .venv/bin/python "${PIP_DEPS[@]}"
+$STD uv pip install --python .venv/bin/python -r requirements.txt
 PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright $STD .venv/bin/playwright install --with-deps chromium
 msg_ok "Set up MusicGrabber"
 
@@ -51,9 +51,11 @@ if [[ "$(arch_resolve)" == "amd64" ]]; then
   $STD apt install -y google-chrome-stable
   rm -f /etc/apt/sources.list.d/google-chrome.list
   $STD .venv/bin/sbase get uc_driver stable
+  $STD .venv/bin/sbase get chromedriver "$(google-chrome --product-version | cut -d. -f1)"
 else
   $STD apt install -y chromium chromium-driver
   install -m 755 /usr/bin/chromedriver ".venv/lib/python${PYTHON_VERSION}/site-packages/seleniumbase/drivers/uc_driver"
+  install -m 755 /usr/bin/chromedriver ".venv/lib/python${PYTHON_VERSION}/site-packages/seleniumbase/drivers/chromedriver"
 fi
 $STD .venv/bin/python -c "from pathlib import Path; import seleniumbase; from seleniumbase.undetected.patcher import Patcher; driver = Path(seleniumbase.__file__).parent / 'drivers' / 'uc_driver'; Patcher(executable_path=str(driver)).auto(); driver.chmod(0o755)"
 msg_ok "Installed Browser for SeleniumBase"

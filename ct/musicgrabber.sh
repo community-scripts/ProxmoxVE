@@ -39,9 +39,8 @@ function update_script() {
 
   DOCKERFILE="$(curl -fsSL "https://gitlab.com/g33kphr33k/musicgrabber/-/raw/${RELEASE}/Dockerfile")"
   PYTHON_VERSION="$(grep -oP '^FROM python:\K[0-9]+\.[0-9]+' <<<"$DOCKERFILE" | tail -n1 || true)"
-  mapfile -t PIP_DEPS < <(awk '{ if (sub(/\\$/, "")) printf "%s ", $0; else print }' <<<"$DOCKERFILE" | sed 's/&&/\n/g' | sed -n -E 's/^(RUN)?[[:space:]]*pip install //p' | tr -d "\"'" | tr -s ' ' '\n' | grep -E '^[A-Za-z0-9][A-Za-z0-9._-]*(\[[A-Za-z0-9,_-]+\])?([~=!<>]=?[^[:space:]]+)?$')
-  if [[ -z "$PYTHON_VERSION" || ${#PIP_DEPS[@]} -eq 0 ]]; then
-    msg_error "MusicGrabber ${RELEASE} does not name its Python version and packages in the Dockerfile. Nothing was changed."
+  if [[ -z "$PYTHON_VERSION" ]] || ! grep -q "requirements.txt" <<<"$DOCKERFILE"; then
+    msg_error "MusicGrabber ${RELEASE} does not name its Python version and packages. Nothing was changed."
     exit 250
   fi
 
@@ -49,6 +48,7 @@ function update_script() {
   systemctl stop musicgrabber
   msg_ok "Stopped MusicGrabber"
 
+  ensure_dependencies tk8.6
   setup_uv
   fetch_and_deploy_gh_release "yt-dlp" "yt-dlp/yt-dlp" "singlefile" "latest" "/usr/local/bin" "yt-dlp_$(arch_resolve "linux" "linux_aarch64")"
   fetch_and_deploy_gh_release "deno" "denoland/deno" "prebuild" "latest" "/usr/local/bin" "deno-$(arch_resolve "x86_64" "aarch64")-unknown-linux-gnu.zip"
@@ -57,12 +57,14 @@ function update_script() {
   msg_info "Updating MusicGrabber"
   cd /opt/musicgrabber
   $STD uv venv --clear --python "$PYTHON_VERSION" .venv
-  $STD uv pip install --python .venv/bin/python "${PIP_DEPS[@]}"
+  $STD uv pip install --python .venv/bin/python -r requirements.txt
   PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright $STD .venv/bin/playwright install chromium
   if [[ "$(arch_resolve)" == "amd64" ]]; then
     $STD .venv/bin/sbase get uc_driver stable
+    $STD .venv/bin/sbase get chromedriver "$(google-chrome --product-version | cut -d. -f1)"
   else
     install -m 755 /usr/bin/chromedriver ".venv/lib/python${PYTHON_VERSION}/site-packages/seleniumbase/drivers/uc_driver"
+    install -m 755 /usr/bin/chromedriver ".venv/lib/python${PYTHON_VERSION}/site-packages/seleniumbase/drivers/chromedriver"
   fi
   $STD .venv/bin/python -c "from pathlib import Path; import seleniumbase; from seleniumbase.undetected.patcher import Patcher; driver = Path(seleniumbase.__file__).parent / 'drivers' / 'uc_driver'; Patcher(executable_path=str(driver)).auto(); driver.chmod(0o755)"
   msg_ok "Updated MusicGrabber"
