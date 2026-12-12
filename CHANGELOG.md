@@ -600,6 +600,21 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
 </details>
 
+## 2026-12-11
+
+### 🚀 Updated Scripts
+
+  - #### 🐞 Bug Fixes
+
+    - fix(yopass): disable Redis persistence on fresh installs [@mrverrall](https://github.com/mrverrall) ([#19374](https://github.com/community-scripts/ProxmoxVE/pull/19374))
+    - RDTClient: install the .NET runtime the release targets [@MickLesk](https://github.com/MickLesk) ([#19383](https://github.com/community-scripts/ProxmoxVE/pull/19383))
+    - Home Assistant: allow excluding images from updates [@alessandromrc](https://github.com/alessandromrc) ([#19386](https://github.com/community-scripts/ProxmoxVE/pull/19386))
+    - InvenTree: run the update after the package upgrade [@MickLesk](https://github.com/MickLesk) ([#19382](https://github.com/community-scripts/ProxmoxVE/pull/19382))
+
+  - #### ✨ New Features
+
+    - Pocket ID: carry an installation over to v3 [@MickLesk](https://github.com/MickLesk) ([#19384](https://github.com/community-scripts/ProxmoxVE/pull/19384))
+
 ## 2026-12-10
 
 ### 🚀 Updated Scripts
