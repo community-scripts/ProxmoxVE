@@ -576,38 +576,28 @@ for container in $CHOICE; do
   build_ram=$(echo "$script" | { grep -m 1 "var_ram" || test $? = 1; } | sed 's|.*=||g' | sed 's|"||g' | sed 's|.*var_ram:-||g' | sed 's|}||g')
   run_cpu=$(echo "$script" | { grep -m 1 "pct set \$CTID -cores" || test $? = 1; } | sed 's|.*cores ||g')
   run_ram=$(echo "$script" | { grep -m 1 "pct set \$CTID -memory" || test $? = 1; } | sed 's|.*memory ||g')
-  current_cpu=$(echo "$config" | grep -m 1 "cores:" | sed 's|cores: ||g')
-  current_ram=$(echo "$config" | grep -m 1 "memory:" | sed 's|memory: ||g')
+  current_cpu=$(awk '/^cores:/ {print $2; exit}' <<<"$config")
+  current_ram=$(awk '/^memory:/ {print $2; exit}' <<<"$config")
 
-  #Test if all values are valid (>0)
-  if [ -z "${run_cpu}" ] || [ "$run_cpu" -le 0 ]; then
-    #echo "No valid value found for run_cpu. Assuming same as current configuration."
-    run_cpu=$current_cpu
+  [[ "$run_cpu" =~ ^[1-9][0-9]*$ ]] || run_cpu="$current_cpu"
+  [[ "$run_ram" =~ ^[1-9][0-9]*$ ]] || run_ram="$current_ram"
+  [[ "$build_cpu" =~ ^[1-9][0-9]*$ ]] || build_cpu="$current_cpu"
+  [[ "$build_ram" =~ ^[1-9][0-9]*$ ]] || build_ram="$current_ram"
+
+  bump_args=()
+  restore_args=()
+  if [[ "$build_cpu" =~ ^[1-9][0-9]*$ && "$run_cpu" =~ ^[1-9][0-9]*$ ]] && ((build_cpu > run_cpu)); then
+    bump_args+=(--cores "$build_cpu")
+    restore_args+=(--cores "$run_cpu")
+  fi
+  if [[ "$build_ram" =~ ^[1-9][0-9]*$ && "$run_ram" =~ ^[1-9][0-9]*$ ]] && ((build_ram > run_ram)); then
+    bump_args+=(--memory "$build_ram")
+    restore_args+=(--memory "$run_ram")
   fi
 
-  if [ -z "${run_ram}" ] || [ "$run_ram" -le 0 ]; then
-    #echo "No valid value found for run_ram. Assuming same as current configuration."
-    run_ram=$current_ram
-  fi
-
-  if [ -z "${build_cpu}" ] || [ "$build_cpu" -le 0 ]; then
-    #echo "No valid value found for build_cpu. Assuming same as current configuration."
-    build_cpu=$current_cpu
-  fi
-
-  if [ -z "${build_ram}" ] || [ "$build_ram" -le 0 ]; then
-    #echo "No valid value found for build_ram. Assuming same as current configuration."
-    build_ram=$current_ram
-  fi
-
-  UPDATE_BUILD_RESOURCES=0
-  if [ "$build_cpu" -gt "$run_cpu" ] || [ "$build_ram" -gt "$run_ram" ]; then
-    UPDATE_BUILD_RESOURCES=1
-  fi
-
-  #3) if build resources are different than run resources, then:
-  if [ "$UPDATE_BUILD_RESOURCES" -eq "1" ] && [[ "$var_dry_run" != "yes" ]]; then
-    pct set "$container" --cores "$build_cpu" --memory "$build_ram"
+  #3) if build resources exceed run resources, temporarily raise them
+  if ((${#bump_args[@]} > 0)) && [[ "$var_dry_run" != "yes" ]]; then
+    pct set "$container" "${bump_args[@]}"
   fi
 
   #3.5) Dry-run: report update availability without applying
@@ -648,9 +638,9 @@ for container in $CHOICE; do
   fi
   rm -f "$update_out"
 
-  #5) if build resources are different than run resources, then:
-  if [ "$UPDATE_BUILD_RESOURCES" -eq "1" ]; then
-    pct set "$container" --cores "$run_cpu" --memory "$run_ram"
+  #5) restore run resources if they were raised for the build
+  if ((${#restore_args[@]} > 0)); then
+    pct set "$container" "${restore_args[@]}"
   fi
 
   if pct exec "$container" -- [ -e "/var/run/reboot-required" ]; then
