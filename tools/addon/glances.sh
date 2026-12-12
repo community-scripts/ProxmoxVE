@@ -68,7 +68,7 @@ After=network.target
 
 [Service]
 Type=simple
-ExecStart=/opt/glances/.venv/bin/glances -w
+ExecStart=/opt/glances/.venv/bin/glances -w -B 0.0.0.0
 Restart=on-failure
 WorkingDirectory=/opt/glances
 
@@ -92,6 +92,8 @@ update_glances_debian() {
   source .venv/bin/activate
   $STD uv pip install --upgrade "glances[web]"
   deactivate
+  sed -i 's|^ExecStart=/opt/glances/.venv/bin/glances -w$|& -B 0.0.0.0|' /etc/systemd/system/glances.service
+  systemctl daemon-reload
   systemctl restart glances
   msg_ok "Updated successfully!"
 }
@@ -133,7 +135,7 @@ install_glances_alpine() {
   cat <<'EOF' >/etc/init.d/glances
 #!/sbin/openrc-run
 command="/opt/glances/.venv/bin/glances"
-command_args="-w"
+command_args="-w -B 0.0.0.0"
 command_background="yes"
 pidfile="/run/glances.pid"
 name="glances"
@@ -158,6 +160,7 @@ update_glances_alpine() {
   source .venv/bin/activate
   $STD uv pip install --upgrade "glances[web]"
   deactivate
+  sed -i 's|^command_args="-w"$|command_args="-w -B 0.0.0.0"|' /etc/init.d/glances
   rc-service glances restart
   msg_ok "Updated successfully!"
 }
