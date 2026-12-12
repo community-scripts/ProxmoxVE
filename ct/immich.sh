@@ -80,7 +80,7 @@ EOF
   fi
 
   cd /tmp
-  RELEASE="v3.4.2"
+  RELEASE="v4.0.0-rc.1"
   if [[ -f ~/.intel_version ]]; then
     INTEL_SRC="https://raw.githubusercontent.com/immich-app/immich/${RELEASE}/machine-learning"
     curl -fsSL "${INTEL_SRC}/scripts/install-intel-runtime.sh" -o ./intel-runtime 2>/dev/null ||
@@ -106,7 +106,7 @@ EOF
     fi
   fi
   # Libraries the prebuilt image-processing libraries link against; pigz compresses database backups.
-  ensure_dependencies liblcms2-dev libjpeg62-turbo-dev libspng-dev libexif-dev libopenjp2-7-dev libaom-dev pigz
+  ensure_dependencies liblcms2-dev libjpeg62-turbo-dev libspng-dev libexif-dev libopenjp2-7-dev libaom-dev pigz nasm
 
   # 3.3.0 reads geodata/countryInfo.txt; the update before #17823 saved it into app/ instead.
   if [[ -d /opt/immich/geodata && ! -s /opt/immich/geodata/countryInfo.txt ]]; then
@@ -151,6 +151,9 @@ EOF
     systemctl stop immich-ml
     msg_ok "Stopped Services"
     install_prebuilt_libs
+    if ! dpkg -s jellyfin-ffmpeg8 &>/dev/null; then
+      install_packages_with_retry jellyfin-ffmpeg8
+    fi
     VCHORD_RELEASE="1.1.1"
     PG_VERSION=$(ls /etc/postgresql/ 2>/dev/null | sort -V | tail -1)
     PG_VERSION=${PG_VERSION:-16}
@@ -197,19 +200,17 @@ EOF
     $STD corepack prepare "pnpm@${PNPM_VERSION}" --activate
     export PATH="/root/.local/share/pnpm/bin:$PATH"
     $STD pnpm config set --global dangerouslyAllowAllBuilds true
+    RUST_TOOLCHAIN="$(grep -oP '^rust = \{ version = "\K[^"]+' "$SRC_DIR"/mise.toml)" RUST_PROFILE="minimal" setup_rust
 
     msg_info "Updating Immich web and microservices"
     cd "$SRC_DIR"/server
+    # Immich 4 decodes and resizes images in its own Rust addon, linked against the prebuilt libvips
+    $STD pnpm --filter @immich/native-core build
+    rm -rf "$SRC_DIR"/native/target ~/.cargo/registry ~/.cargo/git
+
     # server build
     $STD pnpm --filter @immich/sdk --filter @immich/plugin-sdk --filter immich build
     $STD pnpm --filter immich --prod --no-optional deploy "$APP_DIR"
-    export SHARP_FORCE_GLOBAL_LIBVIPS=true
-    $STD pnpm --dir "$APP_DIR/node_modules/sharp" exec npm run build
-
-    # Patch helmet.json: disable upgrade-insecure-requests for HTTP access
-    if [[ -f "$APP_DIR/helmet.json" ]]; then
-      jq '.contentSecurityPolicy.directives["upgrade-insecure-requests"] = null' "$APP_DIR/helmet.json" >"$APP_DIR/helmet.json.tmp" && mv "$APP_DIR/helmet.json.tmp" "$APP_DIR/helmet.json"
-    fi
 
     cp "$APP_DIR"/package.json "$APP_DIR"/bin
     sed -i "s|^start|${APP_DIR}/bin/start|" "$APP_DIR"/bin/immich-admin
@@ -217,7 +218,6 @@ EOF
     # sdk, cli & web build
     cd "$SRC_DIR"
     echo "packageImportMethod: hardlink" >>./pnpm-workspace.yaml
-    unset SHARP_FORCE_GLOBAL_LIBVIPS
     $STD pnpm --filter @immich/sdk --filter immich-web --filter @immich/cli build
     $STD pnpm --filter @immich/cli --prod --no-optional deploy "$APP_DIR"/cli
     cp -a web/build "$APP_DIR"/www
@@ -227,7 +227,7 @@ EOF
     # plugins
     cd "$SRC_DIR"
     export MISE_TRUSTED_CONFIG_PATHS="$SRC_DIR"/mise.toml
-    export MISE_DISABLE_TOOLS=github:jellyfin/jellyfin-ffmpeg,java,terragrunt,opentofu,restic,npm:@openapitools/openapi-generator-cli,npm:oazapfts
+    export MISE_DISABLE_TOOLS=github:jellyfin/jellyfin-ffmpeg,java,terragrunt,opentofu,restic,rust,npm:@openapitools/openapi-generator-cli,npm:oazapfts
     export MISE_LOCKFILE_MODE=merge MISE_LOCKFILE_PLATFORMS="linux-$(arch_resolve x64 arm64)"
     mise_ok=0
     for i in 1 2 3; do
@@ -396,14 +396,6 @@ EOF
     if grep -q "^ExecStart=${INSTALL_DIR}/ml_start.sh" /etc/systemd/system/immich-ml.service; then
       sed -i "s|^ExecStart=.*|ExecStart=${ML_DIR}/ml_start.sh|" /etc/systemd/system/immich-ml.service
       systemctl daemon-reload
-    fi
-
-    # MickLesk temporary patch for HEIC thumbnail gen
-    MEDIA_REPO_JS="/opt/immich/app/dist/repositories/media.repository.js"
-    if grep -qF "(0, sharp_1.default)(input).metadata()" "$MEDIA_REPO_JS" 2>/dev/null; then
-      msg_info "Patching media.repository.js"
-      sed -i '0,/(0, sharp_1\.default)(input)\.metadata()/s//(0, sharp_1.default)(input, { unlimited: true, limitInputPixels: false }).metadata()/' "$MEDIA_REPO_JS"
-      msg_ok "Patched media.repository.js"
     fi
 
     # chown excluding upload dir contents (may be a mount with restricted permissions)
