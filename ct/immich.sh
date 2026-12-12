@@ -80,7 +80,7 @@ EOF
   fi
 
   cd /tmp
-  RELEASE="v3.4.2"
+  RELEASE="v4.0.0-rc.1"
   if [[ -f ~/.intel_version ]]; then
     INTEL_SRC="https://raw.githubusercontent.com/immich-app/immich/${RELEASE}/machine-learning"
     curl -fsSL "${INTEL_SRC}/scripts/install-intel-runtime.sh" -o ./intel-runtime 2>/dev/null ||
@@ -106,7 +106,7 @@ EOF
     fi
   fi
   # Libraries the prebuilt image-processing libraries link against; pigz compresses database backups.
-  ensure_dependencies liblcms2-dev libjpeg62-turbo-dev libspng-dev libexif-dev libopenjp2-7-dev libaom-dev pigz
+  ensure_dependencies liblcms2-dev libjpeg62-turbo-dev libspng-dev libexif-dev libopenjp2-7-dev libaom-dev pigz nasm
 
   # 3.3.0 reads geodata/countryInfo.txt; the update before #17823 saved it into app/ instead.
   if [[ -d /opt/immich/geodata && ! -s /opt/immich/geodata/countryInfo.txt ]]; then
@@ -119,6 +119,47 @@ EOF
     chown immich:immich /opt/immich/geodata/countryInfo.txt
     systemctl restart immich-web
     msg_ok "Restored geodata/countryInfo.txt"
+  fi
+
+  # Immich 4 defaults to PostgreSQL 19. An older cluster is upgraded the way Immich's own image
+  # does it: drop vchord, pg_upgrade, and Immich rebuilds the vector indexes on its next start.
+  PG_TARGET="19"
+  VCHORD_RELEASE="1.5.0"
+  PG_CURRENT="$(pg_lsclusters -h 2>/dev/null | awk '$2=="main" && $4=="online"{print $1}' | sort -V | tail -1)"
+  if [[ -n "$PG_CURRENT" && "$PG_CURRENT" -lt "$PG_TARGET" ]] && sudo -u postgres psql -d immich -Atc "SELECT 1" &>/dev/null; then
+    PG_DATA_MB="$(du -sm "$(pg_lsclusters -h | awk -v v="$PG_CURRENT" '$1==v && $2=="main"{print $6}')" | cut -f1)"
+    PG_FREE_MB="$(df -m --output=avail /var/lib/postgresql | tail -1 | tr -d ' ')"
+    VCHORD_DEB="postgresql-${PG_TARGET}-vchord_${VCHORD_RELEASE}-1_$(arch_resolve).deb"
+    if pg_lsclusters -h | grep -q "^${PG_TARGET} "; then
+      msg_warn "PostgreSQL stays on ${PG_CURRENT}: a PostgreSQL ${PG_TARGET} cluster already exists and is left alone"
+    elif sudo -u postgres psql -d immich -Atc "SELECT extname FROM pg_extension" | grep -qx vectors; then
+      msg_warn "PostgreSQL stays on ${PG_CURRENT}: the database still uses pgvecto.rs, which has no PostgreSQL ${PG_TARGET} build"
+    elif ((PG_FREE_MB < PG_DATA_MB + 1024)); then
+      msg_warn "PostgreSQL stays on ${PG_CURRENT}: the upgrade to ${PG_TARGET} needs $((PG_DATA_MB + 1024)) MB of free space, ${PG_FREE_MB} MB are free"
+    elif ! { $STD apt update && $STD apt install -y "postgresql-${PG_TARGET}" "postgresql-${PG_TARGET}-pgvector"; }; then
+      msg_warn "PostgreSQL stays on ${PG_CURRENT}: PostgreSQL ${PG_TARGET} could not be installed from this container's package sources"
+    elif ! { curl_download "/tmp/${VCHORD_DEB}" "https://github.com/pgsty/vchord/releases/download/${VCHORD_RELEASE}/${VCHORD_DEB}" && $STD apt install -y "/tmp/${VCHORD_DEB}"; }; then
+      msg_warn "PostgreSQL stays on ${PG_CURRENT}: VectorChord ${VCHORD_RELEASE} for PostgreSQL ${PG_TARGET} could not be installed"
+    else
+      msg_info "Upgrading PostgreSQL ${PG_CURRENT} to ${PG_TARGET}"
+      systemctl stop immich-web immich-ml
+      # pg_upgrade cannot carry vchord from one version to the next
+      $STD sudo -u postgres psql -d immich -c "DROP EXTENSION IF EXISTS vchord CASCADE;"
+      pg_lsclusters -h | grep -q "^${PG_TARGET} main " && $STD pg_dropcluster --stop "$PG_TARGET" main
+      if pg_upgradecluster -m upgrade -v "$PG_TARGET" "$PG_CURRENT" main &>/var/log/immich/pg_upgrade.log; then
+        echo "$VCHORD_RELEASE" >~/.vectorchord
+        sed -i "s|/usr/lib/postgresql/${PG_CURRENT}/bin|/usr/lib/postgresql/${PG_TARGET}/bin|" /etc/environment
+        msg_ok "Upgraded PostgreSQL ${PG_CURRENT} to ${PG_TARGET}"
+        msg_warn "PostgreSQL ${PG_CURRENT} is kept as a fallback. Once Immich looks right, remove it with: pg_dropcluster ${PG_CURRENT} main"
+      else
+        pg_lsclusters -h | grep -q "^${PG_TARGET} main " && pg_dropcluster --stop "$PG_TARGET" main
+        pg_ctlcluster "$PG_CURRENT" main start 2>/dev/null || true
+        msg_warn "PostgreSQL stays on ${PG_CURRENT}: the upgrade to ${PG_TARGET} failed and the old cluster is in use again. /var/log/immich/pg_upgrade.log ends with:"
+        tail -n 20 /var/log/immich/pg_upgrade.log
+      fi
+      rm -f "/tmp/${VCHORD_DEB}"
+      systemctl start immich-ml immich-web
+    fi
   fi
 
   if check_for_gh_release "Immich" "immich-app/immich" "${RELEASE}" "each release is tested individually before the version is updated. Please do not open issues for this"; then
@@ -151,17 +192,19 @@ EOF
     systemctl stop immich-ml
     msg_ok "Stopped Services"
     install_prebuilt_libs
-    VCHORD_RELEASE="1.1.1"
-    PG_VERSION=$(ls /etc/postgresql/ 2>/dev/null | sort -V | tail -1)
+    if ! dpkg -s jellyfin-ffmpeg8 &>/dev/null; then
+      install_packages_with_retry jellyfin-ffmpeg8
+    fi
+    PG_VERSION="$(pg_lsclusters -h 2>/dev/null | awk '$2=="main" && $4=="online"{print $1}' | sort -V | tail -1)"
     PG_VERSION=${PG_VERSION:-16}
     [[ -f ~/.vchord_version ]] && mv ~/.vchord_version ~/.vectorchord
-    if check_for_gh_release "VectorChord" "supervc-stack/VectorChord" "${VCHORD_RELEASE}" "updated together with Immich after testing"; then
+    if [[ "$PG_VERSION" -ge 15 ]] && check_for_gh_release "VectorChord" "pgsty/vchord" "${VCHORD_RELEASE}" "updated together with Immich after testing"; then
       # dead tuples in smart_search/face_search make the REINDEX below fail with
       # "missing chunk ... for toast value" on VectorChord 1.0.0 (#15588); must vacuum
       # while still on the old extension version, a post-upgrade vacuum errors instead
       $STD sudo -u postgres psql -d immich -c "VACUUM (ANALYZE) smart_search;"
       $STD sudo -u postgres psql -d immich -c "VACUUM (ANALYZE) face_search;"
-      fetch_and_deploy_gh_release "VectorChord" "supervc-stack/VectorChord" "binary" "${VCHORD_RELEASE}" "/tmp" "postgresql-${PG_VERSION}-vchord_*_$(arch_resolve).deb"
+      fetch_and_deploy_gh_release "VectorChord" "pgsty/vchord" "binary" "${VCHORD_RELEASE}" "/tmp" "postgresql-${PG_VERSION}-vchord_*_$(arch_resolve).deb"
       systemctl restart postgresql
       $STD sudo -u postgres psql -d immich -c "ALTER EXTENSION vector UPDATE;"
       $STD sudo -u postgres psql -d immich -c "ALTER EXTENSION vchord UPDATE;"
@@ -197,19 +240,17 @@ EOF
     $STD corepack prepare "pnpm@${PNPM_VERSION}" --activate
     export PATH="/root/.local/share/pnpm/bin:$PATH"
     $STD pnpm config set --global dangerouslyAllowAllBuilds true
+    RUST_TOOLCHAIN="$(grep -oP '^rust = \{ version = "\K[^"]+' "$SRC_DIR"/mise.toml)" RUST_PROFILE="minimal" setup_rust
 
     msg_info "Updating Immich web and microservices"
     cd "$SRC_DIR"/server
+    # Immich 4 decodes and resizes images in its own Rust addon, linked against the prebuilt libvips
+    $STD pnpm --filter @immich/native-core build
+    rm -rf "$SRC_DIR"/native/target ~/.cargo/registry ~/.cargo/git
+
     # server build
     $STD pnpm --filter @immich/sdk --filter @immich/plugin-sdk --filter immich build
     $STD pnpm --filter immich --prod --no-optional deploy "$APP_DIR"
-    export SHARP_FORCE_GLOBAL_LIBVIPS=true
-    $STD pnpm --dir "$APP_DIR/node_modules/sharp" exec npm run build
-
-    # Patch helmet.json: disable upgrade-insecure-requests for HTTP access
-    if [[ -f "$APP_DIR/helmet.json" ]]; then
-      jq '.contentSecurityPolicy.directives["upgrade-insecure-requests"] = null' "$APP_DIR/helmet.json" >"$APP_DIR/helmet.json.tmp" && mv "$APP_DIR/helmet.json.tmp" "$APP_DIR/helmet.json"
-    fi
 
     cp "$APP_DIR"/package.json "$APP_DIR"/bin
     sed -i "s|^start|${APP_DIR}/bin/start|" "$APP_DIR"/bin/immich-admin
@@ -217,7 +258,6 @@ EOF
     # sdk, cli & web build
     cd "$SRC_DIR"
     echo "packageImportMethod: hardlink" >>./pnpm-workspace.yaml
-    unset SHARP_FORCE_GLOBAL_LIBVIPS
     $STD pnpm --filter @immich/sdk --filter immich-web --filter @immich/cli build
     $STD pnpm --filter @immich/cli --prod --no-optional deploy "$APP_DIR"/cli
     cp -a web/build "$APP_DIR"/www
@@ -227,7 +267,7 @@ EOF
     # plugins
     cd "$SRC_DIR"
     export MISE_TRUSTED_CONFIG_PATHS="$SRC_DIR"/mise.toml
-    export MISE_DISABLE_TOOLS=github:jellyfin/jellyfin-ffmpeg,java,terragrunt,opentofu,restic,npm:@openapitools/openapi-generator-cli,npm:oazapfts
+    export MISE_DISABLE_TOOLS=github:jellyfin/jellyfin-ffmpeg,java,terragrunt,opentofu,restic,rust,npm:@openapitools/openapi-generator-cli,npm:oazapfts
     export MISE_LOCKFILE_MODE=merge MISE_LOCKFILE_PLATFORMS="linux-$(arch_resolve x64 arm64)"
     mise_ok=0
     for i in 1 2 3; do
@@ -396,14 +436,6 @@ EOF
     if grep -q "^ExecStart=${INSTALL_DIR}/ml_start.sh" /etc/systemd/system/immich-ml.service; then
       sed -i "s|^ExecStart=.*|ExecStart=${ML_DIR}/ml_start.sh|" /etc/systemd/system/immich-ml.service
       systemctl daemon-reload
-    fi
-
-    # MickLesk temporary patch for HEIC thumbnail gen
-    MEDIA_REPO_JS="/opt/immich/app/dist/repositories/media.repository.js"
-    if grep -qF "(0, sharp_1.default)(input).metadata()" "$MEDIA_REPO_JS" 2>/dev/null; then
-      msg_info "Patching media.repository.js"
-      sed -i '0,/(0, sharp_1\.default)(input)\.metadata()/s//(0, sharp_1.default)(input, { unlimited: true, limitInputPixels: false }).metadata()/' "$MEDIA_REPO_JS"
-      msg_ok "Patched media.repository.js"
     fi
 
     # chown excluding upload dir contents (may be a mount with restricted permissions)
