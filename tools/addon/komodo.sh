@@ -30,7 +30,10 @@ trap 'error_handler' ERR
 APP="Komodo"
 APP_TYPE="addon"
 INSTALL_PATH="/opt/komodo"
-COMPOSE_ENV="${INSTALL_PATH}/compose.env"
+LEGACY_ENV="${INSTALL_PATH}/compose.env"
+CORE_ENV="${INSTALL_PATH}/core.env"
+PERIPHERY_ENV="${INSTALL_PATH}/periphery.env"
+COMPOSE_URL="https://raw.githubusercontent.com/moghtech/komodo/main/compose"
 DEFAULT_PORT=9120
 
 # Initialize all core functions (colors, formatting, icons, STD mode)
@@ -67,11 +70,49 @@ function uninstall() {
   find_compose_file
   msg_info "Stopping and removing Docker containers"
   cd "$INSTALL_PATH"
-  $STD docker compose -p komodo -f "$COMPOSE_FILE" --env-file "$COMPOSE_ENV" down --volumes --remove-orphans
+  if [[ -f "$CORE_ENV" ]]; then
+    $STD komodo_compose down --volumes --remove-orphans
+  else
+    $STD docker compose -p komodo -f "$COMPOSE_FILE" --env-file "$LEGACY_ENV" down --volumes --remove-orphans
+  fi
   msg_ok "Stopped and removed Docker containers"
 
   rm -rf "$INSTALL_PATH"
   msg_ok "${APP} has been uninstalled"
+}
+
+function komodo_compose() {
+  docker compose -p komodo -f "$COMPOSE_FILE" --env-file "$CORE_ENV" --env-file "$PERIPHERY_ENV" "$@"
+}
+
+function split_legacy_env() {
+  msg_info "Splitting compose.env into core.env and periphery.env"
+  curl -fsSL "${COMPOSE_URL}/core.env" -o "$CORE_ENV"
+  curl -fsSL "${COMPOSE_URL}/periphery.env" -o "$PERIPHERY_ENV"
+  sed -i 's/^KOMODO_PERIPHERY_PUBLIC_KEY=/KOMODO_PERIPHERY_PUBLIC_KEYS=/' "$LEGACY_ENV"
+  local server_name line key target
+  local -a targets
+  server_name="$(sed -n 's/^KOMODO_FIRST_SERVER_NAME=//p' "$LEGACY_ENV" | tail -n1)"
+  sed -i "s|^PERIPHERY_CONNECT_AS=\${KOMODO_FIRST_SERVER_NAME}\$|PERIPHERY_CONNECT_AS=${server_name}|" "$LEGACY_ENV"
+  while IFS= read -r line; do
+    key="${line%%=*}"
+    case "$key" in
+    TZ) targets=("$CORE_ENV" "$PERIPHERY_ENV") ;;
+    PERIPHERY_* | COMPOSE_PERIPHERY_*) targets=("$PERIPHERY_ENV") ;;
+    *) targets=("$CORE_ENV") ;;
+    esac
+    for target in "${targets[@]}"; do
+      if grep -q "^${key}=" "$target"; then
+        LINE="$line" KEY="$key" awk 'index($0, ENVIRON["KEY"] "=") == 1 && !done { print ENVIRON["LINE"]; done = 1; next } { print }' "$target" >"${target}.tmp"
+        mv "${target}.tmp" "$target"
+      else
+        echo "$line" >>"$target"
+      fi
+    done
+  done < <(grep -E '^[A-Za-z0-9_]+=' "$LEGACY_ENV")
+  chmod 600 "$CORE_ENV" "$PERIPHERY_ENV"
+  mv "$LEGACY_ENV" "${LEGACY_ENV}.migrated"
+  msg_ok "Split compose.env (kept as compose.env.migrated)"
 }
 
 # ==============================================================================
@@ -87,48 +128,33 @@ function update() {
     msg_error "Failed to create backup of ${COMPOSE_BASENAME}!"
     exit 235
   }
-  cp "$COMPOSE_ENV" "${COMPOSE_ENV}.bak_$(date +%Y%m%d_%H%M%S)" 2>/dev/null || true
+  for env_file in "$LEGACY_ENV" "$CORE_ENV" "$PERIPHERY_ENV"; do
+    if [[ -f "$env_file" ]]; then
+      cp "$env_file" "${env_file}.bak_$(date +%Y%m%d_%H%M%S)"
+    fi
+  done
 
-  GITHUB_URL="https://raw.githubusercontent.com/moghtech/komodo/main/compose/${COMPOSE_BASENAME}"
-  if ! curl -fsSL "$GITHUB_URL" -o "$COMPOSE_FILE"; then
+  if ! curl -fsSL "${COMPOSE_URL}/${COMPOSE_BASENAME}" -o "$COMPOSE_FILE"; then
     msg_error "Failed to download ${COMPOSE_BASENAME} from GitHub!"
     mv "$BACKUP_FILE" "$COMPOSE_FILE"
     exit 115
   fi
 
-  # === v2 migration: image tag (latest is deprecated) ===
-  if grep -q '^COMPOSE_KOMODO_IMAGE_TAG=latest' "$COMPOSE_ENV"; then
-    msg_info "Migrating to Komodo v2 image tag"
-    sed -i 's/^COMPOSE_KOMODO_IMAGE_TAG=latest/COMPOSE_KOMODO_IMAGE_TAG=2/' "$COMPOSE_ENV"
-    msg_ok "Migrated image tag to :2"
+  if [[ -f "$LEGACY_ENV" ]]; then
+    # === v2 migration: image tag (latest is deprecated) ===
+    sed -i 's/^COMPOSE_KOMODO_IMAGE_TAG=latest/COMPOSE_KOMODO_IMAGE_TAG=2/' "$LEGACY_ENV"
+    # === v2 migration: DB credential variable names ===
+    sed -i 's/^KOMODO_DB_USERNAME=/KOMODO_DATABASE_USERNAME=/;s/^KOMODO_DB_PASSWORD=/KOMODO_DATABASE_PASSWORD=/' "$LEGACY_ENV"
+    # === v2 migration: remove deprecated passkey (replaced by PKI) ===
+    sed -i '/^KOMODO_PASSKEY=/d' "$LEGACY_ENV"
+    # === v2.4 migration: one env file per service ===
+    if [[ ! -f "$CORE_ENV" ]]; then
+      split_legacy_env
+    fi
   fi
 
-  # === v2 migration: DB credential variable names ===
-  if grep -q '^KOMODO_DB_USERNAME=' "$COMPOSE_ENV"; then
-    msg_info "Migrating database credential variables"
-    sed -i 's/^KOMODO_DB_USERNAME=/KOMODO_DATABASE_USERNAME=/' "$COMPOSE_ENV"
-    sed -i 's/^KOMODO_DB_PASSWORD=/KOMODO_DATABASE_PASSWORD=/' "$COMPOSE_ENV"
-    msg_ok "Migrated DB credential variables"
-  fi
-
-  # === v2 migration: remove deprecated passkey (replaced by PKI) ===
-  if grep -q '^KOMODO_PASSKEY=' "$COMPOSE_ENV"; then
-    sed -i '/^KOMODO_PASSKEY=/d' "$COMPOSE_ENV"
-  fi
-
-  # === v2 migration: ensure PERIPHERY_CORE_PUBLIC_KEYS is set ===
-  if ! grep -q 'PERIPHERY_CORE_PUBLIC_KEYS' "$COMPOSE_ENV"; then
-    echo '## Use the public key generated by Core.' >> "$COMPOSE_ENV"
-    echo 'PERIPHERY_CORE_PUBLIC_KEYS=file:/config/keys/core.pub' >> "$COMPOSE_ENV"
-  fi
-
-  # === ensure backups path is set ===
-  if ! grep -q 'COMPOSE_KOMODO_BACKUPS_PATH=' "$COMPOSE_ENV"; then
-    echo 'COMPOSE_KOMODO_BACKUPS_PATH=/etc/komodo/backups' >>"$COMPOSE_ENV"
-  fi
-
-  $STD docker compose -p komodo -f "$COMPOSE_FILE" --env-file "$COMPOSE_ENV" pull
-  $STD docker compose -p komodo -f "$COMPOSE_FILE" --env-file "$COMPOSE_ENV" up -d
+  $STD komodo_compose pull
+  $STD komodo_compose up -d
   msg_ok "Updated ${APP}"
 
   msg_ok "Updated successfully"
@@ -183,36 +209,39 @@ function install() {
   msg_ok "Created ${INSTALL_PATH}"
 
   msg_info "Downloading Docker Compose file"
-  curl -fsSL "https://raw.githubusercontent.com/moghtech/komodo/main/compose/$DB_COMPOSE_FILE" -o "${INSTALL_PATH}/${DB_COMPOSE_FILE}"
+  curl -fsSL "${COMPOSE_URL}/${DB_COMPOSE_FILE}" -o "${INSTALL_PATH}/${DB_COMPOSE_FILE}"
   msg_ok "Downloaded ${DB_COMPOSE_FILE}"
 
   msg_info "Configuring environment"
-  curl -fsSL "https://raw.githubusercontent.com/moghtech/komodo/main/compose/compose.env" -o "$COMPOSE_ENV"
+  curl -fsSL "${COMPOSE_URL}/core.env" -o "$CORE_ENV"
+  curl -fsSL "${COMPOSE_URL}/periphery.env" -o "$PERIPHERY_ENV"
+  chmod 600 "$CORE_ENV" "$PERIPHERY_ENV"
 
   DB_PASSWORD=$(random_password 21)
   ADMIN_PASSWORD=$(random_password 16)
   WEBHOOK_SECRET=$(random_password 32)
   JWT_SECRET=$(random_password 32)
 
-  sed -i "s/^KOMODO_DATABASE_USERNAME=.*/KOMODO_DATABASE_USERNAME=komodo_admin/" "$COMPOSE_ENV"
-  sed -i "s/^KOMODO_DATABASE_PASSWORD=.*/KOMODO_DATABASE_PASSWORD=${DB_PASSWORD}/" "$COMPOSE_ENV"
-  sed -i "s/^KOMODO_INIT_ADMIN_PASSWORD=changeme/KOMODO_INIT_ADMIN_PASSWORD=${ADMIN_PASSWORD}/" "$COMPOSE_ENV"
-  sed -i "s/^KOMODO_WEBHOOK_SECRET=.*/KOMODO_WEBHOOK_SECRET=${WEBHOOK_SECRET}/" "$COMPOSE_ENV"
-  sed -i "s/^KOMODO_JWT_SECRET=.*/KOMODO_JWT_SECRET=${JWT_SECRET}/" "$COMPOSE_ENV"
-  sed -i "s|^KOMODO_HOST=.*|KOMODO_HOST=http://${LOCAL_IP}:${DEFAULT_PORT}|" "$COMPOSE_ENV"
+  sed -i "s/^KOMODO_DATABASE_USERNAME=.*/KOMODO_DATABASE_USERNAME=komodo_admin/" "$CORE_ENV"
+  sed -i "s/^KOMODO_DATABASE_PASSWORD=.*/KOMODO_DATABASE_PASSWORD=${DB_PASSWORD}/" "$CORE_ENV"
+  sed -i "s/^KOMODO_INIT_ADMIN_PASSWORD=changeme/KOMODO_INIT_ADMIN_PASSWORD=${ADMIN_PASSWORD}/" "$CORE_ENV"
+  sed -i "s/^KOMODO_WEBHOOK_SECRET=.*/KOMODO_WEBHOOK_SECRET=${WEBHOOK_SECRET}/" "$CORE_ENV"
+  sed -i "s/^KOMODO_JWT_SECRET=.*/KOMODO_JWT_SECRET=${JWT_SECRET}/" "$CORE_ENV"
+  sed -i "s|^KOMODO_HOST=.*|KOMODO_HOST=http://${LOCAL_IP}:${DEFAULT_PORT}|" "$CORE_ENV"
   msg_ok "Configured environment"
 
   msg_info "Starting ${APP}"
   cd "$INSTALL_PATH"
-  $STD docker compose -p komodo -f "${INSTALL_PATH}/${DB_COMPOSE_FILE}" --env-file "$COMPOSE_ENV" up -d
+  COMPOSE_FILE="${INSTALL_PATH}/${DB_COMPOSE_FILE}"
+  $STD komodo_compose up -d
   msg_ok "Started ${APP}"
 
-  {
-    echo "Komodo Credentials"
-    echo ""
-    echo "Admin User    : admin"
-    echo "Admin Password: $ADMIN_PASSWORD"
-  } >>~/komodo.creds
+  cat <<EOF >>~/komodo.creds
+Komodo Credentials
+
+Admin User    : admin
+Admin Password: ${ADMIN_PASSWORD}
+EOF
 
   echo ""
   msg_info "Waiting for ${APP} to answer"
