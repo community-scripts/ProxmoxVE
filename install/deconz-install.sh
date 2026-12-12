@@ -22,14 +22,14 @@ setup_deb822_repo \
 msg_ok "Setup Phoscon Repository"
 
 msg_info "Installing deConz"
-pool="$(arch_resolve "https://security.ubuntu.com/ubuntu/pool/main/o/openssl/" "https://ports.ubuntu.com/ubuntu-ports/pool/main/o/openssl/")"
-libssl=$(curl -fsSL --proto '=https' "$pool" | grep -o "libssl1\.1_1\.1\.1f-1ubuntu2\.2[^\"]*$(arch_resolve)\.deb" | head -n1)
-curl -fsSL --proto '=https' "$pool$libssl" -o "$libssl"
-$STD dpkg -i "$libssl"
+mirror="$(arch_resolve "https://security.ubuntu.com/ubuntu" "https://ports.ubuntu.com/ubuntu-ports")"
+libssl="$(curl -fsSL --proto '=https' "${mirror}/dists/focal-security/main/binary-$(arch_resolve)/Packages.gz" | gunzip | awk '/^Package: libssl1\.1$/ {p = 1} p && !f && /^Filename:/ {print $2; f = 1}')"
+curl -fsSL --proto '=https' "${mirror}/${libssl}" -o /tmp/libssl1.1.deb
+$STD dpkg -i /tmp/libssl1.1.deb
 $STD apt install -y deconz
 # The service runs as root; the postinst file caps break exec in privileged Incus containers
 setcap -r /usr/bin/deCONZ 2>/dev/null || true
-rm -rf "$libssl"
+rm -f /tmp/libssl1.1.deb
 msg_ok "Installed deConz"
 
 msg_info "Creating Service"
