@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-
 # Copyright (c) 2021-2026 tteck
 # Author: tteck (tteckster)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
@@ -12,7 +11,6 @@ catch_errors
 setting_up_container
 network_check
 update_os
-
 setup_deb_based() {
   msg_info "Installing Dependencies"
   $STD apt install -y \
@@ -27,14 +25,12 @@ setup_deb_based() {
 
   setup_rust
   fetch_and_deploy_gh_release "vaultwarden" "dani-garcia/vaultwarden" "tarball" "latest" "/tmp/vaultwarden-src"
-
   msg_info "Building Vaultwarden (Patience)"
   cd /tmp/vaultwarden-src
   VW_VERSION=$(get_latest_github_release "dani-garcia/vaultwarden")
   export VW_VERSION
   CARGO_BUILD_JOBS="$(get_parallel_jobs)" CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 $STD cargo build --features "sqlite,mysql,postgresql" --release
   msg_ok "Built Vaultwarden"
-
   msg_info "Setting up Vaultwarden"
   $STD addgroup --system vaultwarden
   $STD adduser --system --home /opt/vaultwarden --shell /usr/sbin/nologin --no-create-home --gecos 'vaultwarden' --ingroup vaultwarden --disabled-login --disabled-password vaultwarden
@@ -42,9 +38,7 @@ setup_deb_based() {
   cp target/release/vaultwarden /opt/vaultwarden/bin/
   cd ~ && rm -rf /tmp/vaultwarden-src
   msg_ok "Set up Vaultwarden"
-
   fetch_and_deploy_gh_release "vaultwarden_webvault" "dani-garcia/bw_web_builds" "prebuild" "latest" "/opt/vaultwarden/web-vault" "bw_web_*.tar.gz"
-
   msg_info "Configuring Vaultwarden"
   cat <<EOF >/opt/vaultwarden/.env
 ADMIN_TOKEN=''
@@ -57,7 +51,6 @@ WEB_VAULT_ENABLED=true
 EOF
   mv /etc/ssl/certs/ssl-cert-snakeoil.pem /opt/vaultwarden/
   mv /etc/ssl/private/ssl-cert-snakeoil.key /opt/vaultwarden/
-
   chown -R vaultwarden:vaultwarden /opt/vaultwarden/
   chown root:root /opt/vaultwarden/bin/vaultwarden
   chmod +x /opt/vaultwarden/bin/vaultwarden
@@ -71,7 +64,6 @@ EOF
 Description=Bitwarden Server (Powered by Vaultwarden)
 Documentation=https://github.com/dani-garcia/vaultwarden
 After=network.target
-
 [Service]
 User=vaultwarden
 Group=vaultwarden
@@ -94,7 +86,6 @@ LockPersonality=yes
 WorkingDirectory=/opt/vaultwarden
 ReadWriteDirectories=/opt/vaultwarden/data
 AmbientCapabilities=CAP_NET_BIND_SERVICE
-
 [Install]
 WantedBy=multi-user.target
 EOF
@@ -108,37 +99,36 @@ setup_alpine() {
     openssl \
     argon2
   msg_ok "Installed Dependencies"
-
-  msg_info "Installing Alpine-Vaultwarden"
+  msg_info "Installing Vaultwarden"
   $STD apk add --no-cache vaultwarden
-  sed -i 's|export WEB_VAULT_ENABLED=.*|export WEB_VAULT_ENABLED=true|' /etc/conf.d/vaultwarden
-  echo -e "export ADMIN_TOKEN=''" >>/etc/conf.d/vaultwarden
-  echo -e "export ROCKET_ADDRESS=0.0.0.0" >>/etc/conf.d/vaultwarden
-  install -d -o root -g vaultwarden -m 0750 \
-    /etc/vaultwarden /etc/vaultwarden/tls
+  msg_ok "Installed Vaultwarden"
 
-  echo -e "export ROCKET_TLS='{certs=\"/etc/ssl/certs/vaultwarden-selfsigned.crt\",key=\"/etc/vaultwarden/tls/vaultwarden-selfsigned.key\"}'" >>/etc/conf.d/vaultwarden
-
-  $STD openssl req -x509 -nodes -days 365 \
-    -newkey rsa:4096 \
+  msg_info "Configuring Vaultwarden TLS"
+  install -d -o root -g vaultwarden -m 0750 /etc/vaultwarden/tls
+  $STD openssl req -x509 -nodes -days 365 -newkey rsa:4096 \
     -keyout /etc/vaultwarden/tls/vaultwarden-selfsigned.key \
     -out /etc/ssl/certs/vaultwarden-selfsigned.crt \
-    -subj "/CN=localhost" \
-    -addext "subjectAltName=DNS:localhost"
-
-  chown vaultwarden:vaultwarden /etc/ssl/certs/vaultwarden-selfsigned.crt
+    -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost,IP:127.0.0.1"
   chown root:vaultwarden /etc/vaultwarden/tls/vaultwarden-selfsigned.key
   chmod 0640 /etc/vaultwarden/tls/vaultwarden-selfsigned.key
-  msg_ok "Installed Alpine-Vaultwarden"
+  chown root:root /etc/ssl/certs/vaultwarden-selfsigned.crt
+  chmod 0644 /etc/ssl/certs/vaultwarden-selfsigned.crt
+  sed -i 's|export WEB_VAULT_ENABLED=.*|export WEB_VAULT_ENABLED=true|' /etc/conf.d/vaultwarden
+  cat <<'EOF' >>/etc/conf.d/vaultwarden
+export ADMIN_TOKEN=''
+export ROCKET_ADDRESS=0.0.0.0
+export ROCKET_TLS='{certs="/etc/ssl/certs/vaultwarden-selfsigned.crt",key="/etc/vaultwarden/tls/vaultwarden-selfsigned.key"}'
+EOF
+  msg_ok "Configured Vaultwarden TLS"
 
-  msg_info "Installing Web-Vault"
+  msg_info "Installing Vaultwarden Web-Vault"
   $STD apk add --no-cache vaultwarden-web-vault
-  msg_ok "Installed Web-Vault"
+  msg_ok "Installed Vaultwarden Web-Vault"
 
-  msg_info "Starting Alpine-Vaultwarden"
+  msg_info "Starting Vaultwarden"
   $STD rc-service vaultwarden start
   $STD rc-update add vaultwarden default
-  msg_ok "Started Alpine-Vaultwarden"
+  msg_ok "Started Vaultwarden"
 }
 
 run_os_setup
