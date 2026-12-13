@@ -114,10 +114,21 @@ setup_alpine() {
   sed -i 's|export WEB_VAULT_ENABLED=.*|export WEB_VAULT_ENABLED=true|' /etc/conf.d/vaultwarden
   echo -e "export ADMIN_TOKEN=''" >>/etc/conf.d/vaultwarden
   echo -e "export ROCKET_ADDRESS=0.0.0.0" >>/etc/conf.d/vaultwarden
-  echo -e "export ROCKET_TLS='{certs=\"/etc/ssl/certs/vaultwarden-selfsigned.crt\",key=\"/etc/ssl/private/vaultwarden-selfsigned.key\"}'" >>/etc/conf.d/vaultwarden
-  $STD openssl req -x509 -nodes -days 365 -newkey rsa:4096 -keyout /etc/ssl/private/vaultwarden-selfsigned.key -out /etc/ssl/certs/vaultwarden-selfsigned.crt -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost"
+  install -d -o root -g vaultwarden -m 0750 \
+    /etc/vaultwarden /etc/vaultwarden/tls
+
+  echo -e "export ROCKET_TLS='{certs=\"/etc/ssl/certs/vaultwarden-selfsigned.crt\",key=\"/etc/vaultwarden/tls/vaultwarden-selfsigned.key\"}'" >>/etc/conf.d/vaultwarden
+
+  $STD openssl req -x509 -nodes -days 365 \
+    -newkey rsa:4096 \
+    -keyout /etc/vaultwarden/tls/vaultwarden-selfsigned.key \
+    -out /etc/ssl/certs/vaultwarden-selfsigned.crt \
+    -subj "/CN=localhost" \
+    -addext "subjectAltName=DNS:localhost"
+
   chown vaultwarden:vaultwarden /etc/ssl/certs/vaultwarden-selfsigned.crt
-  chown vaultwarden:vaultwarden /etc/ssl/private/vaultwarden-selfsigned.key
+  chown root:vaultwarden /etc/vaultwarden/tls/vaultwarden-selfsigned.key
+  chmod 0640 /etc/vaultwarden/tls/vaultwarden-selfsigned.key
   msg_ok "Installed Alpine-Vaultwarden"
 
   msg_info "Installing Web-Vault"
