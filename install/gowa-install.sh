@@ -26,7 +26,6 @@ fetch_and_deploy_gh_release "gowa" "aldinokemal/go-whatsapp-web-multidevice" "pr
 
 msg_info "Configuring GOWA"
 mkdir -p /opt/gowa_data/storages/ui
-# GOWA's own dashboard download uses the rate-limited GitHub API; seed it
 curl_with_retry "https://github.com/aldinokemal/gowa-ui/releases/latest/download/gowa-ui.html" /opt/gowa_data/storages/ui/index.html
 cat <<EOF >/opt/gowa_data/.env
 APP_PORT=3000
