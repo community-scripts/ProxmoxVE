@@ -35,27 +35,25 @@ function update_script() {
     systemctl stop sonarqube
     msg_ok "Stopped Service"
 
-    msg_info "Creating Backup"
-    BACKUP_DIR="/opt/sonarqube-backup"
-    mv /opt/sonarqube ${BACKUP_DIR}
-    msg_ok "Created Backup"
+    # Older updates copied data/ and extensions/ into themselves on every run
+    rm -rf /opt/sonarqube/data/data /opt/sonarqube/extensions/extensions
+    create_backup \
+      /opt/sonarqube/data \
+      /opt/sonarqube/extensions \
+      /opt/sonarqube/conf/sonar.properties
 
     msg_info "Updating SonarQube"
     RELEASE=$(curl -fsSL "https://binaries.sonarsource.com/s3api?prefix=Distribution/sonarqube/sonarqube-&delimiter=/" |
       grep -oP 'sonarqube-[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+\.zip' |
       sort -V | tail -n1)
-    fetch_and_deploy_from_url "https://binaries.sonarsource.com/Distribution/sonarqube/${RELEASE}" /opt/sonarqube
-    echo "${RELEASE}" >~/.sonarqube
+    CLEAN_INSTALL=1 fetch_and_deploy_from_url "https://binaries.sonarsource.com/Distribution/sonarqube/${RELEASE}" /opt/sonarqube
+    RELEASE="${RELEASE#sonarqube-}"
+    echo "${RELEASE%.zip}" >~/.sonarqube
     msg_ok "Updated SonarQube"
 
-    msg_info "Restoring Backup"
-    cp -rp ${BACKUP_DIR}/data/ /opt/sonarqube/data/
-    cp -rp ${BACKUP_DIR}/extensions/ /opt/sonarqube/extensions/
-    cp -p ${BACKUP_DIR}/conf/sonar.properties /opt/sonarqube/conf/sonar.properties
-    rm -rf ${BACKUP_DIR}
+    restore_backup
     chmod +x /opt/sonarqube/bin/linux-x86-64/sonar.sh
     chown -R sonarqube:sonarqube /opt/sonarqube
-    msg_ok "Restored Backup"
 
     msg_info "Starting Service"
     systemctl start sonarqube
