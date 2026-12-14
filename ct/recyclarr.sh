@@ -9,7 +9,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 APP="Recyclarr"
 var_tags="${var_tags:-arr}"
 var_cpu="${var_cpu:-1}"
-var_ram="${var_ram:-1024}"
+var_ram="${var_ram:-512}"
 var_disk="${var_disk:-2}"
 var_os="${var_os:-debian}"
 var_version="${var_version:-13}"
@@ -63,7 +63,7 @@ function update_script() {
   # Migrate the v8 cron setup to the v9 server with web UI
   if [[ ! -f /etc/systemd/system/recyclarr.service ]]; then
     msg_info "Migrating to Recyclarr Server (Web UI)"
-    ensure_dependencies openssl
+    ensure_dependencies git openssl
     mkdir -p "$RECYCLARR_DIR"/{configs,includes}
     rm -f /etc/cron.d/recyclarr
 
