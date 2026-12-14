@@ -32,6 +32,11 @@ function update_script() {
 
   RELEASE=$(curl_with_retry "https://api.github.com/repos/checkmk/checkmk/tags" "-" | grep "name" | awk '{print substr($2, 3, length($2)-4) }' | tr ' ' '\n' | grep -Ev 'rc|b' | sort -V | tail -n 1)
   RELEASE="${RELEASE%%+*}"
+  CURRENT=$(omd version monitoring 2>/dev/null | awk '{print $NF}')
+  if [[ -n "${CURRENT}" && "${CURRENT%.*}" == "${RELEASE}" ]]; then
+    msg_ok "No update required. ${APP} is already at ${RELEASE}"
+    exit
+  fi
   msg_info "Updating checkmk"
   $STD omd stop monitoring
   $STD omd -f rm monitoringbackup 2>/dev/null || true
@@ -43,7 +48,11 @@ function update_script() {
     msg_error "Could not find installed OMD version for release ${RELEASE}"
     exit 1
   fi
-  $STD omd --force -V "${OMD_VERSION}" update --conflict=install monitoring
+  if ! $STD omd --force -V "${OMD_VERSION}" update --conflict=install monitoring; then
+    $STD omd start monitoring || true
+    msg_error "omd update failed - site restarted with the previous version, backup kept as 'monitoringbackup'"
+    exit 1
+  fi
   $STD omd start monitoring
   $STD omd -f rm monitoringbackup
   $STD omd cleanup
