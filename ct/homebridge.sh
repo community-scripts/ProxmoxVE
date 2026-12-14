@@ -31,7 +31,7 @@ function update_script() {
   fi
   msg_info "Updating ${APP} LXC"
   apt_update_safe
-  $STD apt install -y homebridge
+  UPDATE_HOMEBRIDGE_FORCE=1 $STD apt install -y homebridge
   msg_ok "Updated successfully!"
   exit
 }
