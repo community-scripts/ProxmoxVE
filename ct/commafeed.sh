@@ -39,7 +39,7 @@ function update_script() {
     ensure_dependencies rsync
     create_backup /opt/commafeed/data
 
-    CLEAN_INSTALL=1 fetch_and_deploy_gh_release "commafeed" "Athou/commafeed" "prebuild" "latest" "/opt/commafeed" "commafeed-*-h2-jvm.zip"
+    CLEAN_INSTALL=1 fetch_and_deploy_gh_release "commafeed" "Athou/commafeed" "prebuild" "latest" "/opt/commafeed" "commafeed-*-jvm.zip"
 
     restore_backup
 
