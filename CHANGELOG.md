@@ -603,6 +603,21 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
 </details>
 
+## 2026-12-13
+
+### 🆕 New Scripts
+
+  - MediaWiki [@MickLesk](https://github.com/MickLesk) ([#19417](https://github.com/community-scripts/ProxmoxVE/pull/19417))
+  - Fluxer [@MickLesk](https://github.com/MickLesk) ([#19414](https://github.com/community-scripts/ProxmoxVE/pull/19414))
+  - GOWA [@MickLesk](https://github.com/MickLesk) ([#19416](https://github.com/community-scripts/ProxmoxVE/pull/19416))
+  - EdgeEver [@MickLesk](https://github.com/MickLesk) ([#19412](https://github.com/community-scripts/ProxmoxVE/pull/19412))
+
+### 🚀 Updated Scripts
+
+  - #### 🐞 Bug Fixes
+
+    - Portabase: check local storage access per agent in nginx [@Soluce-Technologies](https://github.com/Soluce-Technologies) ([#19371](https://github.com/community-scripts/ProxmoxVE/pull/19371))
+
 ## 2026-12-12
 
 ### 🚀 Updated Scripts
