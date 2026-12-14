@@ -38,7 +38,7 @@ PG_VERSION="17" setup_postgresql
 PG_DB_NAME="langfuse" PG_DB_USER="langfuse" setup_postgresql_db
 setup_clickhouse
 fetch_and_deploy_gh_release "langfuse" "langfuse/langfuse" "tarball"
-NODE_VERSION="24" NODE_MODULE="pnpm@$(jq -r '.engines.pnpm' /opt/langfuse/package.json)" setup_nodejs
+NODE_VERSION="26" NODE_MODULE="pnpm@$(jq -r '.engines.pnpm' /opt/langfuse/package.json)" setup_nodejs
 RUST_TOOLCHAIN="$(sed -n 's/^channel = "\(.*\)"/\1/p' /opt/langfuse/packages/native/rust-toolchain.toml)" RUST_PROFILE="minimal" setup_rust
 fetch_and_deploy_gh_release "migrate" "golang-migrate/migrate" "binary"
 fetch_and_deploy_gh_release "seaweedfs" "seaweedfs/seaweedfs" "prebuild" "latest" "/opt/seaweedfs" "linux_$(arch_resolve).tar.gz"
