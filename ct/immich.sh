@@ -67,7 +67,8 @@ EOF
     msg_ok "Added Debian Testing repo"
   fi
 
-  if ! dpkg -l "libmimalloc3" | grep -q '3.1' || ! dpkg -l "libde265-dev" | grep -q '1.0.16'; then
+  if ! dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libmimalloc3 2>/dev/null)" ge 3.1 ||
+    ! dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libde265-dev 2>/dev/null)" ge 1.0.16; then
     msg_info "Installing/upgrading Testing repo packages"
     $STD apt install -t testing libmimalloc3 libde265-dev -y
     msg_ok "Installed/upgraded Testing repo packages"
