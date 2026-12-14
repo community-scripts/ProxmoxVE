@@ -89,7 +89,8 @@ cat <<EOF >/etc/apache2/sites-available/kimai.conf
 EOF
 $STD a2ensite kimai.conf
 $STD a2dissite 000-default.conf
-$STD systemctl reload apache2
+$STD a2enmod rewrite
+$STD systemctl restart apache2
 msg_ok "Created Service"
 
 msg_info "Setup Permissions"
