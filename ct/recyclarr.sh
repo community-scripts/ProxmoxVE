@@ -79,12 +79,12 @@ RECYCLARR_AUTH_USERNAME=admin
 RECYCLARR_AUTH_PASSWORD=$ADMIN_PASS
 EOF
       chmod 600 "$RECYCLARR_DIR/server.env"
-      {
-        echo "Recyclarr Web UI"
-        echo "Username: admin"
-        echo "Password: $ADMIN_PASS"
-        echo "API Key: $API_KEY"
-      } >~/recyclarr.creds
+      cat <<EOF >~/recyclarr.creds
+Recyclarr Web UI
+Username: admin
+Password: $ADMIN_PASS
+API Key: $API_KEY
+EOF
     fi
 
     if [[ -f "$RECYCLARR_DIR/settings.yml" ]] && grep -q '^server:' "$RECYCLARR_DIR/settings.yml"; then

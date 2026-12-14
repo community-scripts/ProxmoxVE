@@ -46,12 +46,12 @@ server:
   api_key: $API_KEY
 EOF
 chmod 600 "$RECYCLARR_DIR/cli.yml"
-{
-  echo "Recyclarr Web UI"
-  echo "Username: admin"
-  echo "Password: $ADMIN_PASS"
-  echo "API Key: $API_KEY"
-} >~/recyclarr.creds
+cat <<EOF >~/recyclarr.creds
+Recyclarr Web UI
+Username: admin
+Password: $ADMIN_PASS
+API Key: $API_KEY
+EOF
 msg_ok "Configured Recyclarr"
 
 msg_info "Creating Service"
