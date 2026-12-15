@@ -278,8 +278,9 @@ function setup_n8n_sandbox() {
   sandbox_version="$(curl -fsSL "${raw}/get-n8n.sh" | sed -n 's/^SANDBOX_VERSION="\(.*\)"/\1/p')"
   if [[ -z "$sandbox_version" ]] || ! curl -fsSL "${raw}/get-n8n-compose.yml" -o "${dir}/compose.yml" ||
     ! grep -q '^  sandbox-api:' "${dir}/compose.yml"; then
-    msg_error "Could not download the sandbox setup of n8n ${version}. n8n is installed without it."
-    return 0
+    rm -rf "$dir"
+    msg_error "Patching the upstream n8n files for the sandbox failed: could not download them from ${raw}."
+    exit 115
   fi
   api_key="$(openssl rand -hex 32)" runner_key="$(openssl rand -hex 32)" token="$(openssl rand -hex 32)"
   (
@@ -287,6 +288,8 @@ function setup_n8n_sandbox() {
     cat <<EOF >"${dir}/.env"
 N8N_VERSION=${version}
 N8N_SANDBOX_VERSION=${sandbox_version}
+# Unused (n8n's runners are not started), only stops compose from warning about it on every command.
+N8N_RUNNERS_AUTH_TOKEN=unused
 SEARXNG_SECRET=$(openssl rand -hex 32)
 SANDBOX_API_KEYS=${api_key}
 SANDBOX_API_RUNNER_REGISTRATION_TOKEN=${token}
@@ -316,6 +319,11 @@ search:
     - html
     - json
 EOF
+  if ! (cd "$dir" && docker compose config -q 2>/dev/null); then
+    rm -rf "$dir"
+    msg_error "Patching the upstream n8n files for the sandbox failed: the compose file of n8n ${version} does not work with our override."
+    exit 1
+  fi
   (cd "$dir" && $STD docker compose up -d sandbox-api sandbox-runner-1 searxng) || {
     msg_error "The n8n AI sandbox did not start. Docker inside the container needs nesting=1 and keyctl=1. n8n itself is installed."
     return 0
@@ -356,14 +364,20 @@ function update_n8n_sandbox() {
   raw="https://raw.githubusercontent.com/n8n-io/n8n/n8n@${version}/docker"
   msg_info "Updating the n8n AI sandbox"
   sandbox_version="$(curl -fsSL "${raw}/get-n8n.sh" | sed -n 's/^SANDBOX_VERSION="\(.*\)"/\1/p')"
-  if [[ -n "$sandbox_version" ]] && curl -fsSL "${raw}/get-n8n-compose.yml" -o "${dir}/compose.yml.new" &&
-    grep -q '^  sandbox-api:' "${dir}/compose.yml.new"; then
-    mv "${dir}/compose.yml.new" "${dir}/compose.yml"
-    sed -i -e "s|^N8N_VERSION=.*|N8N_VERSION=${version}|" -e "s|^N8N_SANDBOX_VERSION=.*|N8N_SANDBOX_VERSION=${sandbox_version}|" "${dir}/.env"
-  else
+  if [[ -z "$sandbox_version" ]] || ! curl -fsSL "${raw}/get-n8n-compose.yml" -o "${dir}/compose.yml.new" ||
+    ! grep -q '^  sandbox-api:' "${dir}/compose.yml.new"; then
     rm -f "${dir}/compose.yml.new"
-    msg_warn "Could not download the sandbox setup of n8n ${version}, keeping the current one"
+    msg_error "Patching the upstream n8n files for the sandbox failed: could not download them from ${raw}. n8n was not updated."
+    exit 115
   fi
+  if ! N8N_VERSION="$version" N8N_SANDBOX_VERSION="$sandbox_version" docker compose --project-directory "$dir" \
+    -f "${dir}/compose.yml.new" -f "${dir}/compose.override.yaml" config -q 2>/dev/null; then
+    rm -f "${dir}/compose.yml.new"
+    msg_error "Patching the upstream n8n files for the sandbox failed: the compose file of n8n ${version} does not work with our override. n8n was not updated."
+    exit 1
+  fi
+  mv "${dir}/compose.yml.new" "${dir}/compose.yml"
+  sed -i -e "s|^N8N_VERSION=.*|N8N_VERSION=${version}|" -e "s|^N8N_SANDBOX_VERSION=.*|N8N_SANDBOX_VERSION=${sandbox_version}|" "${dir}/.env"
   (cd "$dir" && $STD docker compose pull sandbox-api sandbox-runner-1 searxng && $STD docker compose up -d sandbox-api sandbox-runner-1 searxng)
   msg_ok "Updated the n8n AI sandbox"
 }
