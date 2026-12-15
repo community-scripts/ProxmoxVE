@@ -142,7 +142,7 @@ else
   msg_ok "Installed n8n"
 fi
 
-# AI sandbox + SearXNG in Docker, bound to 127.0.0.1. Same function as in ct/n8n.sh.
+# AI sandbox + SearXNG in Docker, bound to 127.0.0.1.
 # The runner is privileged and runs its own Docker, so the container needs nesting.
 # The model (N8N_INSTANCE_AI_MODEL*) is not set here.
 function setup_n8n_sandbox() {

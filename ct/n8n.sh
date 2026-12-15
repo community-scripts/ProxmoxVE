@@ -266,7 +266,7 @@ function fetch_n8n_image() {
   msg_ok "Downloaded n8n ${version}"
 }
 
-# AI sandbox + SearXNG in Docker, bound to 127.0.0.1. Same function as in the install script.
+# AI sandbox + SearXNG in Docker, bound to 127.0.0.1.
 # The runner is privileged and runs its own Docker, so the container needs nesting.
 # The model (N8N_INSTANCE_AI_MODEL*) is not set here.
 function setup_n8n_sandbox() {
