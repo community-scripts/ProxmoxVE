@@ -232,6 +232,11 @@ N8N_INSTANCE_AI_SEARXNG_URL=http://127.0.0.1:8081
 EOF
   systemctl restart n8n
   msg_ok "Set up the n8n AI sandbox"
+  msg_warn "The bundled sandbox runs a privileged runner (dev/test setup): keep this container dedicated and private."
+  echo -e "${TAB}${INFO} https://docs.n8n.io/deploy/host-n8n/configure-n8n/set-up-n8n-assistant#setup-3-bundled-sandbox-for-development-and-testing"
+  echo -e "${TAB}${INFO} Next: add your model key in Settings > AI > Assistant (or N8N_INSTANCE_AI_MODEL_API_KEY in /opt/n8n.env),"
+  echo -e "${TAB}${INFO} then enable the Assistant there. A custom endpoint needs N8N_INSTANCE_AI_MODEL_URL in /opt/n8n.env."
+  echo -e "${TAB}${INFO} https://docs.n8n.io/deploy/host-n8n/configure-n8n/set-up-n8n-assistant#choose-a-model-provider"
 }
 
 msg_info "Creating Service"
