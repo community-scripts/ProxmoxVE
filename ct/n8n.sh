@@ -296,7 +296,6 @@ SANDBOX_API_RUNNER_API_KEY=${runner_key}
 SANDBOX_RUNNER_API_KEYS=${runner_key}
 EOF
   chmod 600 /opt/stacks/n8n-sandbox/.env
-  chown root:root /opt/stacks/n8n-sandbox/.env
   # n8n runs on the host, so publish the two ports on loopback; the upstream file has no restart policy.
   cat <<'EOF' >/opt/stacks/n8n-sandbox/compose.override.yaml
 services:
