@@ -213,7 +213,10 @@ EOF
     sleep 3
   done
   if ! (cd /opt/stacks/n8n-sandbox && docker compose logs sandbox-api 2>/dev/null | grep -q "runner registered"); then
-    msg_warn "The sandbox runner did not register. Docker inside the container needs nesting=1 and keyctl=1 (Options > Features)."
+    (cd /opt/stacks/n8n-sandbox && $STD docker compose down)
+    msg_warn "The sandbox runner did not start, so the AI sandbox was not enabled and n8n runs without it."
+    msg_warn "It needs Docker-in-Docker: nesting=1 and keyctl=1 (Options > Features), and a host that allows it."
+    return 0
   fi
   if grep -q '^N8N_ENABLED_MODULES=' /opt/n8n.env; then
     grep -q '^N8N_ENABLED_MODULES=.*instance-ai' /opt/n8n.env ||
@@ -230,7 +233,6 @@ N8N_SANDBOX_SERVICE_URL=http://127.0.0.1:8080
 N8N_SANDBOX_SERVICE_API_KEY=${api_key}
 N8N_INSTANCE_AI_SEARXNG_URL=http://127.0.0.1:8081
 EOF
-  systemctl restart n8n
   msg_ok "Set up the n8n AI sandbox"
   msg_warn "The bundled sandbox runs a privileged runner (dev/test setup): keep this container dedicated and private."
   echo -e "${TAB}${INFO} https://docs.n8n.io/deploy/host-n8n/configure-n8n/set-up-n8n-assistant#setup-3-bundled-sandbox-for-development-and-testing"
@@ -263,12 +265,15 @@ Restart=on-failure
 [Install]
 WantedBy=multi-user.target
 EOF
-systemctl enable -q --now n8n
 msg_ok "Created Service"
 
 if [[ "${N8N_SANDBOX,,}" =~ ^(1|yes|true|on)$ ]]; then
   setup_n8n_sandbox "$N8N_VERSION"
 fi
+
+msg_info "Starting n8n"
+systemctl enable -q --now n8n
+msg_ok "Started n8n"
 
 motd_ssh
 customize
