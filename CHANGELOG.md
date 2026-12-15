@@ -603,6 +603,32 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
 </details>
 
+## 2026-12-14
+
+### 🚀 Updated Scripts
+
+  - #### 🐞 Bug Fixes
+
+    - CheckMK: skip update if already on latest version [@ethillias-spec](https://github.com/ethillias-spec) ([#19427](https://github.com/community-scripts/ProxmoxVE/pull/19427))
+    - CommaFeed: use single jvm package for 8.0.0 [@michelroegl-brunner](https://github.com/michelroegl-brunner) ([#19430](https://github.com/community-scripts/ProxmoxVE/pull/19430))
+    - Kimai: enable Apache mod_rewrite [@michelroegl-brunner](https://github.com/michelroegl-brunner) ([#19433](https://github.com/community-scripts/ProxmoxVE/pull/19433))
+    - SonarQube: fix repeated updates and nested data restore [@michelroegl-brunner](https://github.com/michelroegl-brunner) ([#19434](https://github.com/community-scripts/ProxmoxVE/pull/19434))
+    - karakeep: bump Node.js from 24 to 26 [@github-actions](https://github.com/apps/github-actions) ([#19419](https://github.com/community-scripts/ProxmoxVE/pull/19419))
+    - tubearchivist: bump Node.js from 24 to 26 [@github-actions](https://github.com/apps/github-actions) ([#19421](https://github.com/community-scripts/ProxmoxVE/pull/19421))
+    - langfuse: bump Node.js from 24 to 26 [@github-actions](https://github.com/apps/github-actions) ([#19420](https://github.com/community-scripts/ProxmoxVE/pull/19420))
+
+  - #### 💥 Breaking Changes
+
+    - Recyclarr: run v9 server with web UI [@michelroegl-brunner](https://github.com/michelroegl-brunner) ([#19431](https://github.com/community-scripts/ProxmoxVE/pull/19431))
+
+  - #### 🔧 Refactor
+
+    - firefly: Update firefly php dependency [@SeDi343](https://github.com/SeDi343) ([#19435](https://github.com/community-scripts/ProxmoxVE/pull/19435))
+
+### 💾 Core
+
+  - Alpine-Tools: add create_self_signed_cert [@MickLesk](https://github.com/MickLesk) ([core#351](https://github.com/community-scripts/core/pull/351))
+
 ## 2026-12-13
 
 ### 🆕 New Scripts
