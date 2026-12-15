@@ -60,13 +60,6 @@ EOF
     systemctl daemon-reload
   fi
 
-  # AI sandbox: pull its images
-  if [[ -f /opt/stacks/n8n-sandbox/compose.yml ]]; then
-    msg_info "Updating the n8n AI sandbox"
-    (cd /opt/stacks/n8n-sandbox && $STD docker compose pull && $STD docker compose up -d --remove-orphans)
-    msg_ok "Updated the n8n AI sandbox"
-  fi
-
   ensure_dependencies jq
   if ! command -v skopeo >/dev/null 2>&1 &&
     ! $STD apt install -y --no-install-recommends skopeo; then
@@ -85,6 +78,11 @@ EOF
     exit 115
   fi
   msg_ok "Latest n8n release is ${target}"
+
+  # Only a stack made by this script (it has N8N_SANDBOX_VERSION), not a hand-made one.
+  if grep -qs '^N8N_SANDBOX_VERSION=' /opt/stacks/n8n-sandbox/.env; then
+    update_n8n_sandbox "$target"
+  fi
 
   local current="" want_sandbox=no
   if [[ -f /opt/n8n/package.json ]]; then
@@ -120,7 +118,7 @@ EOF
       exit
     fi
     # Asked once, with the move to 3.x. Unattended: only var_n8n_sandbox counts.
-    if [[ ! -f /opt/stacks/n8n-sandbox/compose.yml ]]; then
+    if [[ ! -d /opt/stacks/n8n-sandbox ]]; then
       if [[ "${var_n8n_sandbox,,}" =~ ^(1|yes|true|on)$ ]]; then
         want_sandbox=yes
       elif [[ ! "${N8N_FORCE_MAJOR,,}" =~ ^(1|yes|true|on)$ ]] &&
@@ -181,7 +179,7 @@ EOF
   msg_info "Starting n8n"
   systemctl start n8n
   msg_ok "Started n8n"
-  [[ "$want_sandbox" == "yes" ]] && setup_n8n_sandbox
+  [[ "$want_sandbox" == "yes" ]] && setup_n8n_sandbox "$target"
   msg_ok "Updated successfully!"
   exit
 }
@@ -266,105 +264,48 @@ function fetch_n8n_image() {
   msg_ok "Downloaded n8n ${version}"
 }
 
-# AI sandbox + SearXNG in Docker, bound to 127.0.0.1.
-# The runner is privileged and runs its own Docker, so the container needs nesting.
-# The model (N8N_INSTANCE_AI_MODEL*) is not set here.
+# AI sandbox + SearXNG from n8n's own compose file (same tag as n8n), started
+# without n8n/runners and bound to 127.0.0.1. The runner is privileged and runs
+# its own Docker, so the container needs nesting. The model is not set here.
 function setup_n8n_sandbox() {
-  local dir=/opt/stacks/n8n-sandbox api_key i
+  local version="$1" dir=/opt/stacks/n8n-sandbox raw sandbox_version api_key runner_key token i
+  raw="https://raw.githubusercontent.com/n8n-io/n8n/n8n@${version}/docker"
   setup_docker
   $STD apt install -y openssl curl
 
   msg_info "Setting up the n8n AI sandbox"
   mkdir -p "$dir"
-  umask 077
-  api_key="$(openssl rand -hex 32)"
-  cat <<EOF >"${dir}/.env"
-SANDBOX_API_KEYS=${api_key}
-SANDBOX_API_RUNNER_REGISTRATION_TOKEN=$(openssl rand -hex 32)
-SANDBOX_API_RUNNER_API_KEY=$(openssl rand -hex 32)
+  sandbox_version="$(curl -fsSL "${raw}/get-n8n.sh" | sed -n 's/^SANDBOX_VERSION="\(.*\)"/\1/p')"
+  if [[ -z "$sandbox_version" ]] || ! curl -fsSL "${raw}/get-n8n-compose.yml" -o "${dir}/compose.yml" ||
+    ! grep -q '^  sandbox-api:' "${dir}/compose.yml"; then
+    msg_error "Could not download the sandbox setup of n8n ${version}. n8n is installed without it."
+    return 0
+  fi
+  api_key="$(openssl rand -hex 32)" runner_key="$(openssl rand -hex 32)" token="$(openssl rand -hex 32)"
+  (
+    umask 077
+    cat <<EOF >"${dir}/.env"
+N8N_VERSION=${version}
+N8N_SANDBOX_VERSION=${sandbox_version}
 SEARXNG_SECRET=$(openssl rand -hex 32)
+SANDBOX_API_KEYS=${api_key}
+SANDBOX_API_RUNNER_REGISTRATION_TOKEN=${token}
+SANDBOX_RUNNER_REGISTRATION_TOKEN=${token}
+SANDBOX_API_RUNNER_API_KEY=${runner_key}
+SANDBOX_RUNNER_API_KEYS=${runner_key}
 EOF
-  umask 022
-  cat <<'EOF' >"${dir}/compose.yml"
-volumes:
-  sandbox-tls:
-
+  )
+  # n8n runs on the host, so publish the two ports on loopback; the upstream file has no restart policy.
+  cat <<'EOF' >"${dir}/compose.override.yaml"
 services:
-  sandbox-certs:
-    image: ghcr.io/n8n-io/n8n-sandbox-service-api:latest
-    user: '0:0'
-    entrypoint: ['sh', '-c']
-    command:
-      - >
-        bootstrap-mtls.sh --out-dir /tls --api-san sandbox-api
-        --control-san-prefix sandbox-runner &&
-        chown -R sandbox-api:sandbox-api /tls/api
-    environment:
-      NUM_RUNNERS: '1'
-    volumes:
-      - sandbox-tls:/tls
-
   sandbox-api:
-    image: ghcr.io/n8n-io/n8n-sandbox-service-api:latest
-    depends_on:
-      sandbox-certs:
-        condition: service_completed_successfully
     restart: unless-stopped
-    environment:
-      SANDBOX_API_KEYS: ${SANDBOX_API_KEYS}
-      SANDBOX_API_RUNNER_REGISTRATION_TOKEN: ${SANDBOX_API_RUNNER_REGISTRATION_TOKEN}
-      SANDBOX_API_RUNNER_API_KEY: ${SANDBOX_API_RUNNER_API_KEY}
-      SANDBOX_API_GRPC_TLS_CERT_FILE: /tls/api/grpc-server.crt
-      SANDBOX_API_GRPC_TLS_KEY_FILE: /tls/api/grpc-server.key
-      SANDBOX_API_GRPC_TLS_CLIENT_CA_FILE: /tls/api/ca.crt
-      SANDBOX_API_RUNNER_CONTROL_GRPC_TLS_CA_FILE: /tls/api/ca.crt
-      SANDBOX_API_RUNNER_CONTROL_GRPC_TLS_CERT_FILE: /tls/api/control-grpc-api-client.crt
-      SANDBOX_API_RUNNER_CONTROL_GRPC_TLS_KEY_FILE: /tls/api/control-grpc-api-client.key
-      SANDBOX_API_RUNNER_CONTROL_GRPC_TLS_SERVER_NAME: sandbox-runner-1
-    volumes:
-      - sandbox-tls:/tls:ro
-    healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:8080/healthz"]
-      interval: 5s
-      timeout: 3s
-      retries: 5
-      start_period: 10s
     ports:
       - "127.0.0.1:8080:8080"
-
   sandbox-runner-1:
-    image: ghcr.io/n8n-io/n8n-sandbox-service-runner-dind:latest
-    privileged: true
-    depends_on:
-      sandbox-api:
-        condition: service_healthy
     restart: unless-stopped
-    environment:
-      SANDBOX_RUNNER_API_KEYS: ${SANDBOX_API_RUNNER_API_KEY}
-      SANDBOX_RUNNER_REGISTRATION_TOKEN: ${SANDBOX_API_RUNNER_REGISTRATION_TOKEN}
-      SANDBOX_RUNNER_API_GRPC_ADDR: sandbox-api:9090
-      SANDBOX_RUNNER_HTTP_BASE_URL: http://sandbox-runner-1:8080
-      SANDBOX_RUNNER_CONTROL_GRPC_LISTEN_ADDR: ':9091'
-      SANDBOX_RUNNER_CONTROL_GRPC_ADVERTISE_ADDR: sandbox-runner-1:9091
-      SANDBOX_RUNNER_ID: runner-1
-      SANDBOX_RUNNER_DOCKER_SANDBOX_IMAGE: ghcr.io/n8n-io/n8n-sandbox-service-sandbox:latest
-      SANDBOX_RUNNER_REGISTRATION_GRPC_CA_FILE: /tls/runner/ca.crt
-      SANDBOX_RUNNER_REGISTRATION_GRPC_CERT_FILE: /tls/runner/grpc-client.crt
-      SANDBOX_RUNNER_REGISTRATION_GRPC_KEY_FILE: /tls/runner/grpc-client.key
-      SANDBOX_RUNNER_REGISTRATION_GRPC_SERVER_NAME: sandbox-api
-      SANDBOX_RUNNER_CONTROL_GRPC_TLS_CERT_FILE: /tls/runner/control-grpc-server.crt
-      SANDBOX_RUNNER_CONTROL_GRPC_TLS_KEY_FILE: /tls/runner/control-grpc-server.key
-      SANDBOX_RUNNER_CONTROL_GRPC_TLS_CLIENT_CA_FILE: /tls/runner/ca.crt
-    volumes:
-      - sandbox-tls:/tls:ro
-
   searxng:
-    image: ghcr.io/searxng/searxng:latest
-    environment:
-      SEARXNG_SECRET: ${SEARXNG_SECRET}
     restart: unless-stopped
-    volumes:
-      - ./searxng-settings.yml:/etc/searxng/settings.yml:ro
     ports:
       - "127.0.0.1:8081:8080"
 EOF
@@ -375,7 +316,7 @@ search:
     - html
     - json
 EOF
-  (cd "$dir" && $STD docker compose up -d) || {
+  (cd "$dir" && $STD docker compose up -d sandbox-api sandbox-runner-1 searxng) || {
     msg_error "The n8n AI sandbox did not start. Docker inside the container needs nesting=1 and keyctl=1. n8n itself is installed."
     return 0
   }
@@ -403,10 +344,28 @@ N8N_INSTANCE_AI_SANDBOX_ENABLED=true
 N8N_INSTANCE_AI_SANDBOX_PROVIDER=n8n-sandbox
 N8N_SANDBOX_SERVICE_URL=http://127.0.0.1:8080
 N8N_SANDBOX_SERVICE_API_KEY=${api_key}
+N8N_INSTANCE_AI_SEARXNG_URL=http://127.0.0.1:8081
 EOF
-  echo "N8N_INSTANCE_AI_SEARXNG_URL=http://127.0.0.1:8081" >>/opt/n8n.env
   systemctl restart n8n
   msg_ok "Set up the n8n AI sandbox"
+}
+
+# Moves the sandbox stack to the sandbox version that belongs to n8n ${1}.
+function update_n8n_sandbox() {
+  local version="$1" dir=/opt/stacks/n8n-sandbox raw sandbox_version
+  raw="https://raw.githubusercontent.com/n8n-io/n8n/n8n@${version}/docker"
+  msg_info "Updating the n8n AI sandbox"
+  sandbox_version="$(curl -fsSL "${raw}/get-n8n.sh" | sed -n 's/^SANDBOX_VERSION="\(.*\)"/\1/p')"
+  if [[ -n "$sandbox_version" ]] && curl -fsSL "${raw}/get-n8n-compose.yml" -o "${dir}/compose.yml.new" &&
+    grep -q '^  sandbox-api:' "${dir}/compose.yml.new"; then
+    mv "${dir}/compose.yml.new" "${dir}/compose.yml"
+    sed -i -e "s|^N8N_VERSION=.*|N8N_VERSION=${version}|" -e "s|^N8N_SANDBOX_VERSION=.*|N8N_SANDBOX_VERSION=${sandbox_version}|" "${dir}/.env"
+  else
+    rm -f "${dir}/compose.yml.new"
+    msg_warn "Could not download the sandbox setup of n8n ${version}, keeping the current one"
+  fi
+  (cd "$dir" && $STD docker compose pull sandbox-api sandbox-runner-1 searxng && $STD docker compose up -d sandbox-api sandbox-runner-1 searxng)
+  msg_ok "Updated the n8n AI sandbox"
 }
 
 function install_n8n_image() {
