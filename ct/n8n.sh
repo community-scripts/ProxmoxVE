@@ -8,12 +8,8 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 
 APP="n8n"
 
-# Optional AI sandbox for n8n's AI assistant (Instance AI), off by default. It
-# runs in Docker inside the container, so it needs nesting and more room.
-# var_n8n_sandbox=yes installs it, var_n8n_searxng=yes adds a SearXNG web search.
+# var_n8n_sandbox=yes adds the AI sandbox and SearXNG (Docker, needs nesting).
 export var_n8n_sandbox="${var_n8n_sandbox:-no}"
-export var_n8n_searxng="${var_n8n_searxng:-no}"
-N8N_SEARXNG="$var_n8n_searxng"
 if [[ "${var_n8n_sandbox,,}" =~ ^(1|yes|true|on)$ ]]; then
   var_nesting="${var_nesting:-1}"
   var_keyctl="${var_keyctl:-1}"
@@ -64,7 +60,7 @@ EOF
     systemctl daemon-reload
   fi
 
-  # The optional AI sandbox (var_n8n_sandbox) is a Docker stack: pull its images.
+  # AI sandbox: pull its images
   if [[ -f /opt/stacks/n8n-sandbox/compose.yml ]]; then
     msg_info "Updating the n8n AI sandbox"
     (cd /opt/stacks/n8n-sandbox && $STD docker compose pull && $STD docker compose up -d --remove-orphans)
@@ -123,16 +119,13 @@ EOF
       update_n8n_npm
       exit
     fi
-    # Asked once, here, since the move to 3.x is the one time this update asks anything.
-    # Unattended runs (var_force_breaking_update=yes) only follow var_n8n_sandbox.
+    # Asked once, with the move to 3.x. Unattended: only var_n8n_sandbox counts.
     if [[ ! -f /opt/stacks/n8n-sandbox/compose.yml ]]; then
       if [[ "${var_n8n_sandbox,,}" =~ ^(1|yes|true|on)$ ]]; then
         want_sandbox=yes
       elif [[ ! "${N8N_FORCE_MAJOR,,}" =~ ^(1|yes|true|on)$ ]] &&
-        prompt_confirm "Also set up n8n's AI sandbox (needs Docker and nesting, about 2 GB)?" "n" 300; then
+        prompt_confirm "Also set up the AI sandbox with SearXNG (needs Docker and nesting, about 2 GB)?" "n" 300; then
         want_sandbox=yes
-        [[ "${N8N_SEARXNG,,}" =~ ^(1|yes|true|on)$ ]] ||
-          ! prompt_confirm "Add a SearXNG web search for it?" "n" 300 || N8N_SEARXNG=yes
       fi
     fi
   fi
@@ -273,12 +266,9 @@ function fetch_n8n_image() {
   msg_ok "Downloaded n8n ${version}"
 }
 
-# Same as in install/n8n-install.sh (the update runs without it): n8n's AI sandbox is only published as Docker images: an API service, plus a
-# runner that starts a Docker daemon of its own (hence privileged, and the
-# container needs nesting). Everything listens on 127.0.0.1 only, where n8n
-# reaches it. The model for the AI assistant is not set here, that is n8n's
-# N8N_INSTANCE_AI_MODEL* settings in /opt/n8n.env.
-# https://docs.n8n.io/deploy/host-n8n/configure-n8n/set-up-ai-assistant
+# AI sandbox + SearXNG in Docker, bound to 127.0.0.1. Same function as in the install script.
+# The runner is privileged and runs its own Docker, so the container needs nesting.
+# The model (N8N_INSTANCE_AI_MODEL*) is not set here.
 function setup_n8n_sandbox() {
   local dir=/opt/stacks/n8n-sandbox api_key i
   setup_docker
@@ -368,8 +358,7 @@ services:
     volumes:
       - sandbox-tls:/tls:ro
 EOF
-  if [[ "${N8N_SEARXNG,,}" =~ ^(1|yes|true|on)$ ]]; then
-    cat <<'EOF' >>"${dir}/compose.yml"
+  cat <<'EOF' >>"${dir}/compose.yml"
 
   searxng:
     image: ghcr.io/searxng/searxng:latest
@@ -381,14 +370,13 @@ EOF
     ports:
       - "127.0.0.1:8081:8080"
 EOF
-    cat <<'EOF' >"${dir}/searxng-settings.yml"
+  cat <<'EOF' >"${dir}/searxng-settings.yml"
 use_default_settings: true
 search:
   formats:
     - html
     - json
 EOF
-  fi
   (cd "$dir" && $STD docker compose up -d) || {
     msg_error "The n8n AI sandbox did not start. Docker inside the container needs nesting=1 and keyctl=1. n8n itself is installed."
     return 0
@@ -397,7 +385,6 @@ EOF
     curl -fsS http://127.0.0.1:8080/healthz &>/dev/null && break
     sleep 3
   done
-  # The runner needs a few seconds to register with the API.
   for i in {1..20}; do
     (cd "$dir" && docker compose logs sandbox-api 2>/dev/null | grep -q "runner registered") && break
     sleep 3
@@ -419,9 +406,7 @@ N8N_INSTANCE_AI_SANDBOX_PROVIDER=n8n-sandbox
 N8N_SANDBOX_SERVICE_URL=http://127.0.0.1:8080
 N8N_SANDBOX_SERVICE_API_KEY=${api_key}
 EOF
-  if [[ "${N8N_SEARXNG,,}" =~ ^(1|yes|true|on)$ ]]; then
-    echo "N8N_INSTANCE_AI_SEARXNG_URL=http://127.0.0.1:8081" >>/opt/n8n.env
-  fi
+  echo "N8N_INSTANCE_AI_SEARXNG_URL=http://127.0.0.1:8081" >>/opt/n8n.env
   systemctl restart n8n
   msg_ok "Set up the n8n AI sandbox"
 }

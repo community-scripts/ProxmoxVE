@@ -21,11 +21,8 @@ update_os
 # n8n promotes it.
 # var_n8n_image_tag set to a version (e.g. 3.3.0) pins that release instead.
 N8N_IMAGE_TAG="${var_n8n_image_tag:-latest}"
-# Opt-in extras for n8n's AI assistant (Instance AI), both off by default:
-# var_n8n_sandbox=yes runs n8n's code sandbox service in Docker next to n8n,
-# var_n8n_searxng=yes adds a SearXNG web search for it (only used with the sandbox).
+# var_n8n_sandbox=yes adds the AI sandbox and SearXNG (Docker, needs nesting).
 N8N_SANDBOX="${var_n8n_sandbox:-no}"
-N8N_SEARXNG="${var_n8n_searxng:-no}"
 
 msg_info "Installing Dependencies"
 $STD apt install -y \
@@ -145,12 +142,9 @@ else
   msg_ok "Installed n8n"
 fi
 
-# n8n's AI sandbox is only published as Docker images: an API service, plus a
-# runner that starts a Docker daemon of its own (hence privileged, and the
-# container needs nesting). Everything listens on 127.0.0.1 only, where n8n
-# reaches it. The model for the AI assistant is not set here, that is n8n's
-# N8N_INSTANCE_AI_MODEL* settings in /opt/n8n.env.
-# https://docs.n8n.io/deploy/host-n8n/configure-n8n/set-up-ai-assistant
+# AI sandbox + SearXNG in Docker, bound to 127.0.0.1. Same function as in ct/n8n.sh.
+# The runner is privileged and runs its own Docker, so the container needs nesting.
+# The model (N8N_INSTANCE_AI_MODEL*) is not set here.
 function setup_n8n_sandbox() {
   local dir=/opt/stacks/n8n-sandbox api_key i
   setup_docker
@@ -240,8 +234,7 @@ services:
     volumes:
       - sandbox-tls:/tls:ro
 EOF
-  if [[ "${N8N_SEARXNG,,}" =~ ^(1|yes|true|on)$ ]]; then
-    cat <<'EOF' >>"${dir}/compose.yml"
+  cat <<'EOF' >>"${dir}/compose.yml"
 
   searxng:
     image: ghcr.io/searxng/searxng:latest
@@ -253,14 +246,13 @@ EOF
     ports:
       - "127.0.0.1:8081:8080"
 EOF
-    cat <<'EOF' >"${dir}/searxng-settings.yml"
+  cat <<'EOF' >"${dir}/searxng-settings.yml"
 use_default_settings: true
 search:
   formats:
     - html
     - json
 EOF
-  fi
   (cd "$dir" && $STD docker compose up -d) || {
     msg_error "The n8n AI sandbox did not start. Docker inside the container needs nesting=1 and keyctl=1. n8n itself is installed."
     return 0
@@ -269,7 +261,6 @@ EOF
     curl -fsS http://127.0.0.1:8080/healthz &>/dev/null && break
     sleep 3
   done
-  # The runner needs a few seconds to register with the API.
   for i in {1..20}; do
     (cd "$dir" && docker compose logs sandbox-api 2>/dev/null | grep -q "runner registered") && break
     sleep 3
@@ -291,9 +282,7 @@ N8N_INSTANCE_AI_SANDBOX_PROVIDER=n8n-sandbox
 N8N_SANDBOX_SERVICE_URL=http://127.0.0.1:8080
 N8N_SANDBOX_SERVICE_API_KEY=${api_key}
 EOF
-  if [[ "${N8N_SEARXNG,,}" =~ ^(1|yes|true|on)$ ]]; then
-    echo "N8N_INSTANCE_AI_SEARXNG_URL=http://127.0.0.1:8081" >>/opt/n8n.env
-  fi
+  echo "N8N_INSTANCE_AI_SEARXNG_URL=http://127.0.0.1:8081" >>/opt/n8n.env
   systemctl restart n8n
   msg_ok "Set up the n8n AI sandbox"
 }
