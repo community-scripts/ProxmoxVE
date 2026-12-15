@@ -73,6 +73,14 @@ function update_script() {
     msg_ok "Services Started"
     msg_ok "Updated successfully!"
   fi
+
+  if grep -q "^ExecStart=/usr/bin/node build" /etc/systemd/system/adventurelog-frontend.service && [[ -f /opt/adventurelog/frontend/start.js ]]; then
+    msg_info "Switching Frontend to start.js"
+    sed -i 's|^ExecStart=/usr/bin/node build.*|ExecStart=/usr/bin/node start.js|' /etc/systemd/system/adventurelog-frontend.service
+    systemctl daemon-reload
+    systemctl restart adventurelog-frontend
+    msg_ok "Switched Frontend to start.js"
+  fi
   exit
 }
 
