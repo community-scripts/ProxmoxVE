@@ -103,17 +103,17 @@ function update_script() {
     if [[ -n "$V3_UPGRADE" ]]; then
       msg_info "Upgrading Database to v3"
       for _ in {1..60}; do
-        if journalctl -u pocketid --since "$V3_UPGRADE" | grep -q "The database is up to date"; then
+        if grep -q "The database is up to date" <(journalctl -u pocketid --since "$V3_UPGRADE"); then
           break
         fi
         sleep 5
       done
-      if ! journalctl -u pocketid --since "$V3_UPGRADE" | grep -q "The database is up to date"; then
+      if ! grep -q "The database is up to date" <(journalctl -u pocketid --since "$V3_UPGRADE"); then
         msg_error "The v3 upgrade did not finish, check 'journalctl -u pocketid'. The v2 data is in /opt/pocket-id-v2-backup"
         exit 1
       fi
       msg_ok "Upgraded Database to v3"
-      if journalctl -u pocketid --since "$V3_UPGRADE" | grep -q "Some accounts share an email address"; then
+      if grep -q "Some accounts share an email address" <(journalctl -u pocketid --since "$V3_UPGRADE"); then
         msg_warn "Some accounts shared an email address and lost it, see 'journalctl -u pocketid'"
       fi
       msg_warn "v3 cannot go back to v2 in place. Remove /opt/pocket-id-v2-backup once everything works"
