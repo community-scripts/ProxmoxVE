@@ -233,8 +233,6 @@ services:
       SANDBOX_RUNNER_CONTROL_GRPC_TLS_CLIENT_CA_FILE: /tls/runner/ca.crt
     volumes:
       - sandbox-tls:/tls:ro
-EOF
-  cat <<'EOF' >>"${dir}/compose.yml"
 
   searxng:
     image: ghcr.io/searxng/searxng:latest
