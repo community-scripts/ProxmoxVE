@@ -80,9 +80,19 @@ function run_lxc_clean() {
       find /var/cache -type f -delete 2>/dev/null
       find /var/log -type f -delete 2>/dev/null
       find /tmp -mindepth 1 -delete 2>/dev/null
-      apt -y --purge autoremove
-      apt -y autoclean
-      apt update
+      apt -o DPkg::Lock::Timeout=300 -y --purge autoremove
+      apt -o DPkg::Lock::Timeout=300 -y autoclean
+      tries=0
+      until apt update 2>/tmp/apt-update.err; do
+        tries=$((tries + 1))
+        if ! grep -q "Could not get lock" /tmp/apt-update.err || [ "$tries" -ge 30 ]; then
+          cat /tmp/apt-update.err >&2
+          exit 100
+        fi
+        sleep 10
+      done
+      cat /tmp/apt-update.err >&2
+      rm -f /tmp/apt-update.err
     fi
   ' 2>&1 | tee "$CLEAN_OUTPUT"
 }
