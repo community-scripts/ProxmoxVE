@@ -41,7 +41,9 @@ Pin: version ${RELEASE}
 Pin-Priority: 1001
 EOF
     apt_update_safe
-    $STD apt install -y --allow-downgrades --allow-change-held-packages bunkerweb="${RELEASE}"
+    NGINX_VERSION=$(apt-cache show "bunkerweb=${RELEASE}" | sed -n 's/^Depends:.*nginx (= \([^)]*\)).*/\1/p')
+    $STD apt install -y --allow-downgrades --allow-change-held-packages bunkerweb="${RELEASE}" ${NGINX_VERSION:+"nginx=${NGINX_VERSION}"}
+    $STD apt-mark hold bunkerweb nginx
     echo "${RELEASE}" >~/.bunkerweb
     msg_ok "Updated BunkerWeb"
     msg_ok "Updated successfully!"
