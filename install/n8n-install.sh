@@ -21,6 +21,8 @@ update_os
 # n8n promotes it.
 # var_n8n_image_tag set to a version (e.g. 3.3.0) pins that release instead.
 N8N_IMAGE_TAG="${var_n8n_image_tag:-latest}"
+# var_n8n_sandbox=yes adds the AI sandbox and SearXNG (Docker, needs nesting).
+N8N_SANDBOX="${var_n8n_sandbox:-no}"
 
 msg_info "Installing Dependencies"
 $STD apt install -y \
@@ -68,9 +70,9 @@ function fetch_n8n_image() {
       [[ -n "$wh" ]] || continue
       dir="$(dirname "$wh")" name="$(basename "$wh")"
       if [[ "$name" == ".wh..wh..opq" ]]; then
-        [[ -d "${N8N_BUNDLE}/${dir}" ]] && find "${N8N_BUNDLE}/${dir}" -mindepth 1 -delete
+        [[ -d "${N8N_BUNDLE}//opt/stacks/n8n-sandbox" ]] && find "${N8N_BUNDLE}//opt/stacks/n8n-sandbox" -mindepth 1 -delete
       else
-        rm -rf "${N8N_BUNDLE:?}/${dir}/${name#.wh.}"
+        rm -rf "${N8N_BUNDLE:?}//opt/stacks/n8n-sandbox/${name#.wh.}"
       fi
     done < <(grep -E '(^|/)\.wh\.[^/]*$' <<<"$list" | grep -E "^($(
       IFS='|'
@@ -140,6 +142,105 @@ else
   msg_ok "Installed n8n"
 fi
 
+# AI sandbox + SearXNG from n8n's own compose file (same tag as n8n), started
+# without n8n/runners and bound to 127.0.0.1. The runner is privileged and runs
+# its own Docker, so the container needs nesting. The model is not set here.
+function setup_n8n_sandbox() {
+  local version="$1" raw sandbox_version api_key runner_key token i
+  raw="https://raw.githubusercontent.com/n8n-io/n8n/n8n@${version}/docker"
+  setup_docker
+  $STD apt install -y openssl curl
+
+  msg_info "Setting up the n8n AI sandbox"
+  mkdir -p /opt/stacks/n8n-sandbox
+  sandbox_version="$(curl -fsSL "${raw}/get-n8n.sh" | sed -n 's/^SANDBOX_VERSION="\(.*\)"/\1/p')"
+  if [[ -z "$sandbox_version" ]] || ! curl -fsSL "${raw}/get-n8n-compose.yml" -o /opt/stacks/n8n-sandbox/compose.yml ||
+    ! grep -q '^  sandbox-api:' /opt/stacks/n8n-sandbox/compose.yml; then
+    rm -rf /opt/stacks/n8n-sandbox
+    msg_error "Patching the upstream n8n files for the sandbox failed: could not download them from ${raw}."
+    exit 115
+  fi
+  api_key="$(openssl rand -hex 32)" runner_key="$(openssl rand -hex 32)" token="$(openssl rand -hex 32)"
+  cat <<EOF >/opt/stacks/n8n-sandbox/.env
+N8N_VERSION=${version}
+N8N_SANDBOX_VERSION=${sandbox_version}
+# Unused (n8n's runners are not started), only stops compose from warning about it on every command.
+N8N_RUNNERS_AUTH_TOKEN=unused
+SEARXNG_SECRET=$(openssl rand -hex 32)
+SANDBOX_API_KEYS=${api_key}
+SANDBOX_API_RUNNER_REGISTRATION_TOKEN=${token}
+SANDBOX_RUNNER_REGISTRATION_TOKEN=${token}
+SANDBOX_API_RUNNER_API_KEY=${runner_key}
+SANDBOX_RUNNER_API_KEYS=${runner_key}
+EOF
+  chmod 600 /opt/stacks/n8n-sandbox/.env
+  # n8n runs on the host, so publish the two ports on loopback; the upstream file has no restart policy.
+  cat <<'EOF' >/opt/stacks/n8n-sandbox/compose.override.yaml
+services:
+  sandbox-api:
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+  sandbox-runner-1:
+    restart: unless-stopped
+  searxng:
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8081:8080"
+EOF
+  cat <<'EOF' >/opt/stacks/n8n-sandbox/searxng-settings.yml
+use_default_settings: true
+search:
+  formats:
+    - html
+    - json
+EOF
+  if ! (cd /opt/stacks/n8n-sandbox && docker compose config -q 2>/dev/null); then
+    rm -rf /opt/stacks/n8n-sandbox
+    msg_error "Patching the upstream n8n files for the sandbox failed: the compose file of n8n ${version} does not work with our override."
+    exit 1
+  fi
+  (cd /opt/stacks/n8n-sandbox && $STD docker compose up -d sandbox-api sandbox-runner-1 searxng) || {
+    msg_error "The n8n AI sandbox did not start. Docker inside the container needs nesting=1 and keyctl=1. n8n itself is installed."
+    return 0
+  }
+  for i in {1..30}; do
+    curl -fsS http://127.0.0.1:8080/healthz &>/dev/null && break
+    sleep 3
+  done
+  for i in {1..20}; do
+    (cd /opt/stacks/n8n-sandbox && docker compose logs sandbox-api 2>/dev/null | grep -q "runner registered") && break
+    sleep 3
+  done
+  if ! (cd /opt/stacks/n8n-sandbox && docker compose logs sandbox-api 2>/dev/null | grep -q "runner registered"); then
+    (cd /opt/stacks/n8n-sandbox && $STD docker compose down)
+    msg_warn "The sandbox runner did not start, so the AI sandbox was not enabled and n8n runs without it."
+    msg_warn "It needs Docker-in-Docker: nesting=1 and keyctl=1 (Options > Features), and a host that allows it."
+    return 0
+  fi
+  if grep -q '^N8N_ENABLED_MODULES=' /opt/n8n.env; then
+    grep -q '^N8N_ENABLED_MODULES=.*instance-ai' /opt/n8n.env ||
+      sed -i -E "/^N8N_ENABLED_MODULES=/ s/([\"']?)\$/,instance-ai\1/" /opt/n8n.env
+  else
+    echo "N8N_ENABLED_MODULES=instance-ai" >>/opt/n8n.env
+  fi
+  cat <<EOF >>/opt/n8n.env
+
+# n8n AI sandbox (/opt/stacks/n8n-sandbox)
+N8N_INSTANCE_AI_SANDBOX_ENABLED=true
+N8N_INSTANCE_AI_SANDBOX_PROVIDER=n8n-sandbox
+N8N_SANDBOX_SERVICE_URL=http://127.0.0.1:8080
+N8N_SANDBOX_SERVICE_API_KEY=${api_key}
+N8N_INSTANCE_AI_SEARXNG_URL=http://127.0.0.1:8081
+EOF
+  msg_ok "Set up the n8n AI sandbox"
+  msg_warn "The bundled sandbox runs a privileged runner (dev/test setup): keep this container dedicated and private."
+  echo -e "${TAB}${INFO} https://docs.n8n.io/deploy/host-n8n/configure-n8n/set-up-n8n-assistant#setup-3-bundled-sandbox-for-development-and-testing"
+  echo -e "${TAB}${INFO} Next: add your model key in Settings > AI > Assistant (or N8N_INSTANCE_AI_MODEL_API_KEY in /opt/n8n.env),"
+  echo -e "${TAB}${INFO} then enable the Assistant there. A custom endpoint needs N8N_INSTANCE_AI_MODEL_URL in /opt/n8n.env."
+  echo -e "${TAB}${INFO} https://docs.n8n.io/deploy/host-n8n/configure-n8n/set-up-n8n-assistant#choose-a-model-provider"
+}
+
 msg_info "Creating Service"
 cat <<EOF >/opt/n8n.env
 N8N_SECURE_COOKIE=false
@@ -164,8 +265,15 @@ Restart=on-failure
 [Install]
 WantedBy=multi-user.target
 EOF
-systemctl enable -q --now n8n
 msg_ok "Created Service"
+
+if [[ "${N8N_SANDBOX,,}" =~ ^(1|yes|true|on)$ ]]; then
+  setup_n8n_sandbox "$N8N_VERSION"
+fi
+
+msg_info "Starting n8n"
+systemctl enable -q --now n8n
+msg_ok "Started n8n"
 
 motd_ssh
 customize
