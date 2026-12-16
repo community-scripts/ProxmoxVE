@@ -23,7 +23,7 @@ if [[ "$(arch_resolve)" == "amd64" ]] && ! grep -qm1 sse4_2 /proc/cpuinfo; then
   exit 236
 fi
 
-RELEASE="v3.4.2"
+RELEASE="v3.4.3"
 if lscpu | grep -q 'GenuineIntel'; then
   ML_TYPE="${var_immich_ml_type:-}"
   if [[ -z "$ML_TYPE" ]]; then
