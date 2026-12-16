@@ -603,6 +603,35 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
 </details>
 
+## 2026-12-15
+
+### 🚀 Updated Scripts
+
+  - #### 🐞 Bug Fixes
+
+    - yuvomi: keep local backups across updates [@ulsklyc](https://github.com/ulsklyc) ([#19451](https://github.com/community-scripts/ProxmoxVE/pull/19451))
+    - BunkerWeb: upgrade nginx along with bunkerweb [@MickLesk](https://github.com/MickLesk) ([#19448](https://github.com/community-scripts/ProxmoxVE/pull/19448))
+    - Pocket ID: read the journal without a pipe in the v3 upgrade check [@MickLesk](https://github.com/MickLesk) ([#19445](https://github.com/community-scripts/ProxmoxVE/pull/19445))
+    - Poznote: keep the port in HTTP_HOST after an update [@MickLesk](https://github.com/MickLesk) ([#19446](https://github.com/community-scripts/ProxmoxVE/pull/19446))
+    - Homebridge: set UPDATE_HOMEBRIDGE_FORCE for the package upgrade [@MickLesk](https://github.com/MickLesk) ([#19439](https://github.com/community-scripts/ProxmoxVE/pull/19439))
+
+  - #### 🔧 Refactor
+
+    - Immich: compare the testing package versions instead of grepping them [@MickLesk](https://github.com/MickLesk) ([#19438](https://github.com/community-scripts/ProxmoxVE/pull/19438))
+    - AdventureLog: start the frontend through start.js [@MickLesk](https://github.com/MickLesk) ([#19440](https://github.com/community-scripts/ProxmoxVE/pull/19440))
+
+### 💾 Core
+
+  - security: ask before running scripts from an unofficial repository [@MickLesk](https://github.com/MickLesk) ([core#352](https://github.com/community-scripts/core/pull/352))
+  - feat: show script menus as a dialog that can be cancelled [@MickLesk](https://github.com/MickLesk) ([core#353](https://github.com/community-scripts/core/pull/353))
+  - check_for_release: use the designated release for a tag prefix when it carries the prefix [@mandishshah](https://github.com/mandishshah) ([core#342](https://github.com/community-scripts/core/pull/342))
+
+### 🧰 Tools
+
+  - #### 🐞 Bug Fixes
+
+    - clean-lxcs: wait for the apt lists lock [@MickLesk](https://github.com/MickLesk) ([#19437](https://github.com/community-scripts/ProxmoxVE/pull/19437))
+
 ## 2026-12-14
 
 ### 🚀 Updated Scripts
