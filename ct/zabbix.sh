@@ -49,24 +49,26 @@ function update_script() {
   ZABBIX_SERIES="$(dpkg-query -W -f='${Version}' zabbix-release 2>/dev/null || true)"
   ZABBIX_SERIES="${ZABBIX_SERIES#*:}"
   ZABBIX_SERIES="${ZABBIX_SERIES%%[!0-9.]*}"
-  if is_unattended; then
+  ZABBIX_CHOICE="${var_zabbix_version:-}"
+  if [[ -z "$ZABBIX_CHOICE" ]] && is_unattended; then
     if [[ ! "$ZABBIX_SERIES" =~ ^[0-9]+\.[0-9]+$ ]]; then
-      msg_warn "Could not detect the installed Zabbix series - skipping update, requires an interactive run"
+      msg_warn "Could not detect the installed Zabbix series - skipping update, set var_zabbix_version or run it interactively"
       exit 75
     fi
     ZABBIX_VERSION="$ZABBIX_SERIES"
     msg_warn "Unattended update: staying on Zabbix ${ZABBIX_VERSION}"
   else
-    read -rp "Choose Zabbix version [1] 7.0 LTS  [2] 7.4 (Latest Stable)  [3] Latest available (default: 2): " ZABBIX_CHOICE
-    ZABBIX_CHOICE=${ZABBIX_CHOICE:-2}
+    [[ -n "$ZABBIX_CHOICE" ]] || read -rp "Choose Zabbix version [1] 7.0 LTS  [2] 7.4  [3] 8.0 LTS  [4] Latest available (default: ${ZABBIX_SERIES:-8.0}): " ZABBIX_CHOICE
+    ZABBIX_CHOICE=${ZABBIX_CHOICE:-${ZABBIX_SERIES:-8.0}}
     case "$ZABBIX_CHOICE" in
-    1) ZABBIX_VERSION="7.0" ;;
-    2) ZABBIX_VERSION="7.4" ;;
-    3) ZABBIX_VERSION=$(curl -fsSL https://repo.zabbix.com/zabbix/ |
+    1 | 7.0) ZABBIX_VERSION="7.0" ;;
+    2 | 7.4) ZABBIX_VERSION="7.4" ;;
+    3 | 8.0) ZABBIX_VERSION="8.0" ;;
+    4 | latest) ZABBIX_VERSION=$(curl -fsSL https://repo.zabbix.com/zabbix/ |
       grep -oP '(?<=href=")[0-9]+\.[0-9]+(?=/")' | sort -V | tail -n1) ;;
     *)
-      ZABBIX_VERSION="7.4"
-      echo "Invalid choice. Defaulting to 7.4."
+      ZABBIX_VERSION="8.0"
+      echo "Invalid choice. Defaulting to 8.0."
       ;;
     esac
   fi
@@ -100,16 +102,16 @@ function update_script() {
   rm -rf /tmp/zabbix-release_*.deb
   apt_update_safe
 
-  $STD apt install --only-upgrade -y zabbix-server-pgsql zabbix-frontend-php php8.4-pgsql
+  $STD apt install --only-upgrade -y -o Dpkg::Options::=--force-confold zabbix-server-pgsql zabbix-frontend-php php8.4-pgsql
 
   if [[ "$AGENT_SERVICE" == "zabbix-agent2" ]]; then
-    $STD apt install --only-upgrade -y zabbix-agent2 zabbix-agent2-plugin-postgresql
+    $STD apt install --only-upgrade -y -o Dpkg::Options::=--force-confold zabbix-agent2 zabbix-agent2-plugin-postgresql
     if [ -f /etc/zabbix/zabbix_agent2.d/plugins.d/nvidia.conf ]; then
       sed -i 's|^Plugins.NVIDIA.System.Path=.*|# Plugins.NVIDIA.System.Path=/usr/libexec/zabbix/zabbix-agent2-plugin-nvidia-gpu|' \
         /etc/zabbix/zabbix_agent2.d/plugins.d/nvidia.conf
     fi
   elif [[ "$AGENT_SERVICE" == "zabbix-agent" ]]; then
-    $STD apt install --only-upgrade -y zabbix-agent
+    $STD apt install --only-upgrade -y -o Dpkg::Options::=--force-confold zabbix-agent
   fi
 
   if command -v fping >/dev/null 2>&1; then

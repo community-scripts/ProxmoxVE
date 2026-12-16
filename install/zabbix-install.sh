@@ -17,16 +17,17 @@ PG_VERSION="17" setup_postgresql
 PG_DB_NAME="zabbixdb" PG_DB_USER="zabbix" setup_postgresql_db
 
 ZABBIX_CHOICE="${var_zabbix_version:-}"
-[[ -n "$ZABBIX_CHOICE" ]] || read -rp "Choose Zabbix version [1] 7.0 LTS  [2] 7.4 (Latest Stable)  [3] Latest available (default: 2): " ZABBIX_CHOICE || true
-ZABBIX_CHOICE=${ZABBIX_CHOICE:-2}
+[[ -n "$ZABBIX_CHOICE" ]] || read -rp "Choose Zabbix version [1] 7.0 LTS  [2] 7.4  [3] 8.0 LTS  [4] Latest available (default: 3): " ZABBIX_CHOICE || true
+ZABBIX_CHOICE=${ZABBIX_CHOICE:-3}
 case "$ZABBIX_CHOICE" in
-1) ZABBIX_VERSION="7.0" ;;
-2) ZABBIX_VERSION="7.4" ;;
-3) ZABBIX_VERSION=$(curl -fsSL https://repo.zabbix.com/zabbix/ |
+1 | 7.0) ZABBIX_VERSION="7.0" ;;
+2 | 7.4) ZABBIX_VERSION="7.4" ;;
+3 | 8.0) ZABBIX_VERSION="8.0" ;;
+4 | latest) ZABBIX_VERSION=$(curl -fsSL https://repo.zabbix.com/zabbix/ |
   grep -oP '(?<=href=")[0-9]+\.[0-9]+(?=/")' | sort -V | tail -n1) ;;
 *)
-  ZABBIX_VERSION="7.4"
-  echo "Invalid choice. Defaulting to 7.4."
+  ZABBIX_VERSION="8.0"
+  echo "Invalid choice. Defaulting to 8.0."
   ;;
 esac
 
