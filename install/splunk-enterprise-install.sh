@@ -82,10 +82,6 @@ PASSWORD = $ADMIN_PASS
 EOF
 chown splunk:splunk /opt/splunk/etc/system/local/user-seed.conf
 chmod 600 /opt/splunk/etc/system/local/user-seed.conf
-if ! grep -q '^SPLUNK_OS_USER=' /opt/splunk/etc/splunk-launch.conf; then
-    echo 'SPLUNK_OS_USER=splunk' >>/opt/splunk/etc/splunk-launch.conf
-fi
-chown splunk:splunk /opt/splunk/etc/splunk-launch.conf
 msg_ok "Created Splunk admin user"
 
 msg_info "Starting Service"
@@ -93,6 +89,7 @@ $STD sudo -H -u splunk /opt/splunk/bin/splunk start --accept-license --answer-ye
 $STD sudo -H -u splunk /opt/splunk/bin/splunk stop --answer-yes --no-prompt
 $STD /opt/splunk/bin/splunk enable boot-start \
     -systemd-managed 1 \
+    -systemd-unit-file-name splunkd \
     -user splunk \
     -group splunk \
     --accept-license \
