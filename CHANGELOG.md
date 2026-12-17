@@ -603,6 +603,22 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
 </details>
 
+## 2026-12-16
+
+### 🚀 Updated Scripts
+
+  - #### 🐞 Bug Fixes
+
+    - Wazuh: stay on the 4.x line [@MickLesk](https://github.com/MickLesk) ([#19454](https://github.com/community-scripts/ProxmoxVE/pull/19454))
+
+  - #### ✨ New Features
+
+    - Zabbix: offer 8.0 LTS and take the version from var_zabbix_version [@MickLesk](https://github.com/MickLesk) ([#19455](https://github.com/community-scripts/ProxmoxVE/pull/19455))
+
+  - #### 🔧 Refactor
+
+    - Immich: bump to v3.4.3 [@MickLesk](https://github.com/MickLesk) ([#19463](https://github.com/community-scripts/ProxmoxVE/pull/19463))
+
 ## 2026-12-15
 
 ### 🚀 Updated Scripts
