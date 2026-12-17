@@ -39,6 +39,14 @@ function update_script() {
     systemctl stop soulsync
     msg_ok "Stopped Service"
 
+    if ! grep -q VIDEO_DATABASE_PATH /etc/systemd/system/soulsync.service; then
+      msg_info "Moving Video and Audiobook Data"
+      find /opt/soulsync/database -mindepth 1 -maxdepth 1 ! -name '*.py' ! -name '*.sql' ! -name __pycache__ -exec mv -n -t /opt/soulsync/data {} +
+      sed -i '/^Environment=PYTHONPATH=/a Environment=VIDEO_DATABASE_PATH=/opt/soulsync/data/video_library.db AUDIOBOOK_DATABASE_PATH=/opt/soulsync/data/audiobooks.db' /etc/systemd/system/soulsync.service
+      systemctl daemon-reload
+      msg_ok "Moved Video and Audiobook Data"
+    fi
+
     create_backup /opt/soulsync/config
 
     CLEAN_INSTALL=1 CLEAN_INSTALL_KEEP="data" fetch_and_deploy_gh_release "soulsync" "Nezreka/SoulSync" "tarball"
