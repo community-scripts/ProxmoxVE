@@ -44,6 +44,7 @@ function update_script() {
       msg_error "The FIDO MDS download was rate-limited (HTTP 429); Rauthy was not changed, try the update again later"
       exit 7
     fi
+    CARGO_PROFILE_DEV_DEBUG=0 $STD cargo run -p rauthy-i18n-prep --features rauthy-i18n/__i18n-prep
     CARGO_PROFILE_DEV_DEBUG=0 $STD cargo run --bin fido-mds-prep -- --source mds.jwt
     CARGO_PROFILE_RELEASE_LTO=thin CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 \
       $STD cargo build --release --bin rauthy
