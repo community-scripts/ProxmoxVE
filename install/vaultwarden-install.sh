@@ -118,6 +118,10 @@ setup_alpine() {
   $STD openssl req -x509 -nodes -days 365 -newkey rsa:4096 -keyout /etc/ssl/private/vaultwarden-selfsigned.key -out /etc/ssl/certs/vaultwarden-selfsigned.crt -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost"
   chown vaultwarden:vaultwarden /etc/ssl/certs/vaultwarden-selfsigned.crt
   chown vaultwarden:vaultwarden /etc/ssl/private/vaultwarden-selfsigned.key
+  # The openssl package ships /etc/ssl/private as root:root 0750, so the
+  # service user cannot traverse to its key file (fixes #19410).
+  chgrp vaultwarden /etc/ssl/private
+  chmod 0710 /etc/ssl/private
   msg_ok "Installed Alpine-Vaultwarden"
 
   msg_info "Installing Web-Vault"

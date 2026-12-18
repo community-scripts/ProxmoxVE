@@ -135,6 +135,8 @@ update_alpine() {
   case $CHOICE in
   1)
     $STD apk -U upgrade
+    chgrp vaultwarden /etc/ssl/private
+    chmod 0710 /etc/ssl/private
     rc-service vaultwarden restart -q
     msg_ok "Updated successfully!"
     exit
