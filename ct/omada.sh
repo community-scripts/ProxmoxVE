@@ -40,34 +40,38 @@ function update_script() {
 
   JAVA_VERSION="21" setup_java
 
-  OMADA_URL=$(curl -fsSL -A "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Safari/605.1.15" \
-    "https://support.omadanetworks.com/en/product/omada-software-controller/?resourceType=download" \
-    "https://support.omadanetworks.com/en/download/software/omada-controller/" |
-    grep -o 'https://static\.tp-link\.com/upload/software/[^"]*linux_x64[^"]*\.deb' |
-    sed -n 's/.*_v\([0-9.]*\)_linux.*/\1 &/p' |
-    sort -V | tail -n1 | cut -d' ' -f2)
-  OMADA_PKG=$(basename "${OMADA_URL}")
-  VERSION=$(sed -n 's/.*_v\([0-9.]*\)_linux.*/\1/p' <<<"${OMADA_PKG}")
+  omada_release=$(
+    user_agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Safari/605.1.15"
+    for url in \
+      "https://support.omadanetworks.com/en/product/omada-software-controller/?resourceType=download" \
+      "https://support.omadanetworks.com/en/download/software/omada-controller/"; do
+      page=$(curl -fsSL --max-time 30 -A "$user_agent" "$url") || continue
+      printf '%s\n' "$page"
+    done | tr "\"'" '\n' |
+      sed -nE 's|^https://static\.tp-link\.com/upload/software/[[:alnum:]_/-]+_v([0-9]+(\.[0-9]+)+)_linux_x64(_[0-9]+)?\.deb$|\1 &|p' |
+      sort -V | tail -n1
+  )
+  if [[ -z "$omada_release" ]]; then
+    msg_error "Could not find an Omada Controller Debian package on either download page"
+    exit 1
+  fi
+  read -r omada_version omada_url <<<"$omada_release"
 
-  CURRENT_VERSION=$(cat $HOME/.omada 2>/dev/null || echo "0")
-
-  if dpkg --compare-versions "${VERSION}" gt "${CURRENT_VERSION}"; then
-
+  current_version=$(cat "$HOME/.omada" 2>/dev/null || echo "0")
+  if dpkg --compare-versions "$omada_version" gt "$current_version"; then
     msg_info "Updating Omada Controller"
-
-    if [ -z "${OMADA_PKG}" ]; then
-      msg_error "Could not retrieve Omada package – server may be down."
-      exit
-    fi
-    curl -fsSL "${OMADA_URL}" -o "${OMADA_PKG}"
-    export DEBIAN_FRONTEND=noninteractive
-    $STD dpkg -i "${OMADA_PKG}"
-    rm -f "${OMADA_PKG}"
-    echo "${VERSION}" >$HOME/.omada
-    msg_ok "Updated Omada Controller to ${VERSION}"
+    (
+      omada_pkg=$(mktemp ./omada-XXXXXXXX.deb)
+      trap 'rm -f -- "$omada_pkg"' EXIT
+      curl_download "$omada_pkg" "$omada_url"
+      export DEBIAN_FRONTEND=noninteractive
+      $STD dpkg -i "$omada_pkg"
+    )
+    echo "$omada_version" >"$HOME/.omada"
+    msg_ok "Updated Omada Controller to ${omada_version}"
     msg_ok "Updated successfully!"
   else
-    msg_ok "No update available: ${APP} (${CURRENT_VERSION})"
+    msg_ok "No update available: ${APP} (${current_version})"
   fi
   exit
 }
