@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: CanbiZ (MickLesk)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://neko.m1k1o.net/
+# Source: https://neko.m1k1o.net/ | Github: https://github.com/m1k1o/neko
 
 APP="Neko"
 var_tags="${var_tags:-virtual-browser;webrtc;streaming}"

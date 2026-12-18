@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://netboot.xyz
+# Source: https://netboot.xyz | Github: https://github.com/netbootxyz/netboot.xyz
 
 APP="netboot.xyz"
 var_tags="${var_tags:-network;pxe;boot}"
