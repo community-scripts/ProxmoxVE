@@ -603,6 +603,32 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
 </details>
 
+## 2026-12-17
+
+### 🚀 Updated Scripts
+
+  - #### 🐞 Bug Fixes
+
+    - Splunk Enterprise: let Splunk generate splunk-launch.conf and set unit name [@rcastley](https://github.com/rcastley) ([#19472](https://github.com/community-scripts/ProxmoxVE/pull/19472))
+    - netalertx: set NETALERTX_PLUGINS_LOG so the SYNC hub processes node data [@ndsrf](https://github.com/ndsrf) ([#19469](https://github.com/community-scripts/ProxmoxVE/pull/19469))
+    - SoulSync: keep the video and audiobook databases in data/ [@MickLesk](https://github.com/MickLesk) ([#19465](https://github.com/community-scripts/ProxmoxVE/pull/19465))
+    - Lychee: do not build the optimize cache on update [@MickLesk](https://github.com/MickLesk) ([#19464](https://github.com/community-scripts/ProxmoxVE/pull/19464))
+
+  - #### 🔧 Refactor
+
+    - LibreChat: update Meilisearch on update [@MickLesk](https://github.com/MickLesk) ([#19466](https://github.com/community-scripts/ProxmoxVE/pull/19466))
+    - BentoPDF: disable the nginx package service on update [@MickLesk](https://github.com/MickLesk) ([#19467](https://github.com/community-scripts/ProxmoxVE/pull/19467))
+
+### 💾 Core
+
+  - Ask the website for a script's status instead of PocketBase [@MickLesk](https://github.com/MickLesk) ([core#355](https://github.com/community-scripts/core/pull/355))
+
+### 🧰 Tools
+
+  - #### 🐞 Bug Fixes
+
+    - update-lxcs: leave apt's error at the end of the output [@MickLesk](https://github.com/MickLesk) ([#19468](https://github.com/community-scripts/ProxmoxVE/pull/19468))
+
 ## 2026-12-16
 
 ### 🚀 Updated Scripts
