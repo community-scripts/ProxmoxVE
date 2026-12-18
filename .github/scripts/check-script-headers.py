@@ -107,7 +107,9 @@ def check_text(path, text, base_text, is_new, all_mode, profile):
     in_ct = path.startswith("ct/")
 
     # --- engine boot lines -------------------------------------------------
-    prelude = profile["prelude"]
+    # A script in a ct/ subfolder reaches ../core one level further up.
+    up = "../" * (path.count("/") + 1)
+    prelude = [w.replace("/../../core}", "/" + up + "core}") if w == BOOT_1 else w for w in profile["prelude"]]
     LICENSE = profile["license"]
     if in_ct:
         for k, want in enumerate(prelude):
