@@ -25,18 +25,21 @@ function update_script() {
   header_info
   check_container_storage
   check_container_resources
-  if [[ ! -f /root/.config/recyclarr/recyclarr.yml ]] && [[ ! -d /root/.config/recyclarr/configs ]]; then
+  RECYCLARR_DIR="/root/.config/recyclarr"
+  if [[ ! -f "$RECYCLARR_DIR/recyclarr.yml" ]] && [[ ! -d "$RECYCLARR_DIR/configs" ]]; then
     msg_error "No ${APP} Installation Found!"
     exit
   fi
   if check_for_gh_release "recyclarr" "recyclarr/recyclarr"; then
-
-    msg_info "Updating ${APP}"
+    if [[ -f /etc/systemd/system/recyclarr.service ]]; then
+      msg_info "Stopping Service"
+      systemctl stop recyclarr
+      msg_ok "Stopped Service"
+    fi
 
     fetch_and_deploy_gh_release "recyclarr" "recyclarr/recyclarr" "prebuild" "latest" "/usr/local/bin" "recyclarr-linux-$(arch_resolve "x64" "arm64").tar.xz"
 
     # Migrate includes from configs/ to includes/ (recyclarr v8)
-    RECYCLARR_DIR="/root/.config/recyclarr"
     mkdir -p "$RECYCLARR_DIR/includes"
     if [[ -d "$RECYCLARR_DIR/configs" ]]; then
       for item in "$RECYCLARR_DIR/configs"/*/; do
@@ -49,7 +52,85 @@ function update_script() {
       done
     fi
 
+    if [[ -f /etc/systemd/system/recyclarr.service ]]; then
+      msg_info "Starting Service"
+      systemctl start recyclarr
+      msg_ok "Started Service"
+    fi
     msg_ok "Updated successfully!"
+  fi
+
+  # Migrate the v8 cron setup to the v9 server with web UI
+  if [[ ! -f /etc/systemd/system/recyclarr.service ]]; then
+    msg_info "Migrating to Recyclarr Server (Web UI)"
+    ensure_dependencies git openssl
+    mkdir -p "$RECYCLARR_DIR"/{configs,includes}
+    rm -f /etc/cron.d/recyclarr
+
+    if [[ -f "$RECYCLARR_DIR/server.env" ]]; then
+      API_KEY=$(sed -n 's/^RECYCLARR_API_KEY=//p' "$RECYCLARR_DIR/server.env")
+    else
+      API_KEY=$(openssl rand -hex 32)
+      ADMIN_PASS=$(openssl rand -hex 12)
+      cat <<EOF >"$RECYCLARR_DIR/server.env"
+RECYCLARR_CONFIG_DIR=$RECYCLARR_DIR
+RECYCLARR_API_KEY=$API_KEY
+RECYCLARR_AUTH_USERNAME=admin
+RECYCLARR_AUTH_PASSWORD=$ADMIN_PASS
+EOF
+      chmod 600 "$RECYCLARR_DIR/server.env"
+      cat <<EOF >~/recyclarr.creds
+Recyclarr Web UI
+Username: admin
+Password: $ADMIN_PASS
+API Key: $API_KEY
+EOF
+    fi
+
+    if [[ -f "$RECYCLARR_DIR/settings.yml" ]] && grep -q '^server:' "$RECYCLARR_DIR/settings.yml"; then
+      msg_warn "settings.yml already has a 'server:' section; make sure it sets bind_address: 0.0.0.0 and enables the schedule"
+    else
+      [[ -s "$RECYCLARR_DIR/settings.yml" ]] && echo "" >>"$RECYCLARR_DIR/settings.yml"
+      cat <<EOF >>"$RECYCLARR_DIR/settings.yml"
+server:
+  bind_address: 0.0.0.0
+  port: 7982
+  schedule:
+    enabled: true
+    cron: "@daily"
+EOF
+    fi
+
+    if [[ ! -f "$RECYCLARR_DIR/cli.yml" ]]; then
+      cat <<EOF >"$RECYCLARR_DIR/cli.yml"
+server:
+  base_url: http://localhost:7982
+  api_key: $API_KEY
+EOF
+      chmod 600 "$RECYCLARR_DIR/cli.yml"
+    fi
+
+    cat <<EOF >/etc/systemd/system/recyclarr.service
+[Unit]
+Description=Recyclarr Server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=$RECYCLARR_DIR
+EnvironmentFile=$RECYCLARR_DIR/server.env
+ExecStart=/usr/local/bin/recyclarr serve
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
+EOF
+    systemctl daemon-reload
+    systemctl enable -q --now recyclarr
+    msg_ok "Migrated to Recyclarr Server"
+    msg_ok "Web UI: http://$(hostname -I | awk '{print $1}'):7982 (credentials in ~/recyclarr.creds)"
   fi
   exit
 }
@@ -60,5 +141,5 @@ description
 
 msg_ok "Completed successfully!\n"
 echo -e "${CREATING}${GN}${APP} setup has been successfully initialized!${CL}"
-echo -e "${INFO}${YW}Access it using the following IP:${CL}"
-echo -e "${GATEWAY}${BGN}${IP}${CL}"
+echo -e "${INFO}${YW}Access it using the following URL:${CL}"
+echo -e "${GATEWAY}${BGN}http://${IP}:7982${CL}"

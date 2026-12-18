@@ -15,35 +15,15 @@ update_os
 
 msg_info "Installing Dependencies"
 $STD apt install -y \
-  lsb-release \
   redis \
   apache2 \
-  composer \
   cron
 msg_ok "Installed Dependencies"
 
 setup_mariadb
 
-msg_info "Adding PHP Repository"
-$STD curl -sSLo /tmp/debsuryorg-archive-keyring.deb https://packages.sury.org/debsuryorg-archive-keyring.deb
-$STD dpkg -i /tmp/debsuryorg-archive-keyring.deb
-cat <<EOF >/etc/apt/sources.list.d/php.sources
-Types: deb
-URIs: https://packages.sury.org/php/
-Suites: $(lsb_release -sc)
-Components: main
-Signed-By: /usr/share/keyrings/deb.sury.org-php.gpg
-EOF
-apt_update_safe
-msg_ok "Added PHP Repository"
-
-msg_info "Installing PHP"
-$STD apt remove -y php8.2*
-$STD apt install -y \
-  php8.4 \
-  php8.4-{gd,mysql,mbstring,bcmath,xml,curl,zip,intl,fpm} \
-  libapache2-mod-php8.4
-msg_ok "Installed PHP"
+PHP_VERSION="8.4" PHP_APACHE="YES" PHP_FPM="YES" PHP_MODULE="mysql" setup_php
+setup_composer
 
 MARIADB_DB_NAME="panel" MARIADB_DB_USER="pterodactyl" MARIADB_DB_CREDS_FILE="$HOME/pterodactyl-panel.creds" setup_mariadb_db
 

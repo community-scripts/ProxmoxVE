@@ -61,6 +61,9 @@ function update_script() {
   # postinst loops forever unless its parent chain reaches PID 1 (not the case under pct exec)
   $STD systemd-run --wait --pipe --quiet --collect --setenv=DEBIAN_FRONTEND=noninteractive \
     apt-get install --only-upgrade -y inventree
+  # postinst reads the database keys in upper case, exports "null" and its own update step fails
+  $STD inventree run invoke update
+  systemctl restart inventree
   msg_ok "Updated InvenTree"
   msg_ok "Updated successfully!"
   exit

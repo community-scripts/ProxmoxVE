@@ -31,6 +31,8 @@ function update_script() {
     exit
   fi
 
+  setup_meilisearch
+
   if check_for_gh_tag "librechat" "danny-avila/LibreChat" "v"; then
     NODE_VERSION="24" setup_nodejs
 

@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MrNRod
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/Viren070/AIOStreams | Docs: https://docs.aiostreams.viren070.me/
+# Source: https://github.com/Viren070/AIOStreams | Docs: https://aiostreams.org/getting-started/
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color
@@ -22,6 +22,27 @@ msg_ok "Installed Dependencies"
 
 fetch_and_deploy_gh_release "aiostreams" "Viren070/AIOStreams" "tarball" "latest" "" "" "v"
 AIOSTREAMS_TAG="v$(cat ~/.aiostreams)"
+
+ENGINE_VERSION=$(sed -n 's/^ARG ENGINE_VERSION=//p' /opt/aiostreams/Dockerfile)
+if [[ -n "$ENGINE_VERSION" ]]; then
+  [[ -x /usr/local/bin/aiostreams-engine ]] || rm -f ~/.aiostreams-engine
+  fetch_and_deploy_gh_release "aiostreams-engine" "AIOStreams/engine" "prebuild" "$ENGINE_VERSION" "/usr/local/bin" "aiostreams-engine-linux-$(arch_resolve amd64 arm64).tar.gz"
+  chmod +x /usr/local/bin/aiostreams-engine
+fi
+
+IMPERSONATE_VERSION=$(sed -n 's/^ARG IMPERSONATE_VERSION=//p' /opt/aiostreams/Dockerfile)
+if [[ -n "$IMPERSONATE_VERSION" ]]; then
+  IMPERSONATE_BEFORE=$(cat ~/.impersonate 2>/dev/null || true)
+  fetch_and_deploy_gh_tag "impersonate" "AIOStreams/impersonate" "$IMPERSONATE_VERSION" "/opt/impersonate"
+  if [[ ! -x /usr/local/bin/impersonate || "$(cat ~/.impersonate 2>/dev/null)" != "$IMPERSONATE_BEFORE" ]]; then
+    GO_VERSION=$(sed -n 's/.*golang:\([0-9][0-9.]*\).*/\1/p' /opt/aiostreams/Dockerfile) setup_go
+    msg_info "Building impersonate"
+    cd /opt/impersonate
+    CGO_ENABLED=0 $STD go build -trimpath -ldflags="-s -w" -o /usr/local/bin/impersonate ./cmd/impersonate
+    $STD go clean -cache -modcache
+    msg_ok "Built impersonate"
+  fi
+fi
 
 PNPM_VERSION=$(sed -n 's/.*"packageManager": "pnpm@\([^"+]*\).*/\1/p' /opt/aiostreams/package.json)
 NODE_VERSION="24" NODE_MODULE="pnpm@${PNPM_VERSION:-11.0.8}" setup_nodejs

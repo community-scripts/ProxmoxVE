@@ -54,7 +54,6 @@ function update_script() {
     $STD php artisan config:clear
     $STD php artisan cache:clear
     $STD php artisan optimize:clear
-    $STD php artisan optimize
     chown -R www-data:www-data /opt/lychee
     chmod -R 775 /opt/lychee/storage /opt/lychee/bootstrap/cache \
       /opt/lychee/public/dist /opt/lychee/public/uploads

@@ -32,6 +32,7 @@ After=network-online.target
 Type=simple
 User=root
 WorkingDirectory=/root
+Environment=npm_config_legacy_peer_deps=true
 ExecStartPre=-/usr/bin/cameraui before-start
 ExecStart=/usr/bin/cameraui run --allow-root
 Restart=always

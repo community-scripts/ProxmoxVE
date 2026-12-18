@@ -18,6 +18,11 @@ $STD apt install -y redis-server
 systemctl enable -q --now redis-server
 msg_ok "Installed Dependencies"
 
+msg_info "Disabling Redis Persistence"
+$STD redis-cli -e CONFIG SET save "" appendonly no
+$STD redis-cli -e CONFIG REWRITE
+msg_ok "Disabled Redis Persistence"
+
 NODE_VERSION="22" NODE_MODULE="yarn" setup_nodejs
 
 fetch_and_deploy_gh_release "yopass" "jhaals/yopass" "tarball"
