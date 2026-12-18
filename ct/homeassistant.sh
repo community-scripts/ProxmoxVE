@@ -42,10 +42,28 @@ function update_script() {
   if [ "$UPD" == "1" ]; then
     msg_info "Updating All Containers"
     CONTAINER_LIST="${1:-$(docker ps -q)}"
+    EXCLUDE_FILE="/etc/homeassistant-update.exclude"
+    EXCLUDE_RAW="${var_exclude_images:-}"
+    if [[ -f "${EXCLUDE_FILE}" ]]; then
+      EXCLUDE_RAW+=$'\n'"$(sed 's/#.*//' "${EXCLUDE_FILE}")"
+    fi
+    read -r -d '' -a EXCLUDE_PATTERNS <<<"${EXCLUDE_RAW//,/ }" || true
+    FAILED_IMAGES=""
     for container in ${CONTAINER_LIST}; do
       CONTAINER_IMAGE="$(docker inspect --format "{{.Config.Image}}" --type container "${container}")"
       RUNNING_IMAGE="$(docker inspect --format "{{.Image}}" --type container "${container}")"
-      docker pull "${CONTAINER_IMAGE}"
+      for pattern in ${EXCLUDE_PATTERNS[@]+"${EXCLUDE_PATTERNS[@]}"}; do
+        # Unquoted so wildcards match
+        if [[ "${CONTAINER_IMAGE}" == ${pattern} || "${CONTAINER_IMAGE}" == ${pattern}:* || "${CONTAINER_IMAGE}" == ${pattern}@* ]]; then
+          msg_warn "Skipping excluded image ${CONTAINER_IMAGE}"
+          continue 2
+        fi
+      done
+      if ! docker pull "${CONTAINER_IMAGE}"; then
+        msg_warn "Could not pull ${CONTAINER_IMAGE}, leaving its container unchanged"
+        FAILED_IMAGES+=" ${CONTAINER_IMAGE}"
+        continue
+      fi
       LATEST_IMAGE="$(docker inspect --format "{{.Id}}" --type image "${CONTAINER_IMAGE}")"
       if [[ "${RUNNING_IMAGE}" != "${LATEST_IMAGE}" ]]; then
         pip install -U runlike --break-system-packages
@@ -55,6 +73,10 @@ function update_script() {
         eval "${DOCKER_COMMAND}"
       fi
     done
+    if [[ -n "${FAILED_IMAGES}" ]]; then
+      msg_error "Could not pull:${FAILED_IMAGES} (to skip, add to ${EXCLUDE_FILE})"
+      exit 1
+    fi
     msg_ok "Updated All Containers"
     exit
   fi

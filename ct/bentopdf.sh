@@ -140,6 +140,7 @@ Restart=always
 WantedBy=multi-user.target
 EOF
     systemctl daemon-reload
+    systemctl disable -q --now nginx
     systemctl start bentopdf
     msg_ok "Started Service"
     msg_ok "Updated successfully!"

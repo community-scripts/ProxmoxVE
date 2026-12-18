@@ -69,6 +69,7 @@ NETALERTX_CONFIG=/opt/netalertx_data/config
 NETALERTX_DB=/opt/netalertx_data/db
 NETALERTX_API=/opt/netalertx_data/api
 NETALERTX_LOG=/opt/netalertx_data/log
+NETALERTX_PLUGINS_LOG=/opt/netalertx_data/log/plugins
 NETALERTX_TMP=/opt/netalertx_data/tmp
 SYSTEM_SERVICES_RUN_TMP=/opt/netalertx_data/tmp
 VENDORSPATH_NEWEST=/opt/netalertx_data/tmp/ieee-oui.txt

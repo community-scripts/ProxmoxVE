@@ -33,7 +33,8 @@ sonar.web.host=0.0.0.0
 sonar.web.port=9000
 EOF
 chmod +x /opt/sonarqube/bin/linux-x86-64/sonar.sh
-echo ${RELEASE} >>~/.sonarqube
+RELEASE="${RELEASE#sonarqube-}"
+echo "${RELEASE%.zip}" >~/.sonarqube
 msg_ok "Configured SonarQube"
 
 msg_info "Creating Service"

@@ -34,7 +34,6 @@ fetch_and_deploy_gh_release "adventurelog" "seanmorley15/adventurelog" "tarball"
 
 msg_info "Installing AdventureLog (Patience)"
 SECRET_KEY="$(random_password 32)"
-echo "AdventureLog Secret: $SECRET_KEY" >>~/adventurelog.creds
 DJANGO_ADMIN_USER="djangoadmin"
 DJANGO_ADMIN_PASS="$(random_password 13)"
 cat <<EOF >/opt/adventurelog/backend/server/.env
@@ -88,7 +87,9 @@ user.is_superuser = True
 user.is_staff = True
 user.save()
 EOF
-cat <<EOF >~/adventurelog.creds
+cat <<EOF >>~/adventurelog.creds
+AdventureLog Secret: $SECRET_KEY
+
 Django-Credentials
 Django Admin User: $DJANGO_ADMIN_USER
 Django Admin Password: $DJANGO_ADMIN_PASS
@@ -117,7 +118,7 @@ After=network.target
 
 [Service]
 WorkingDirectory=/opt/adventurelog/frontend
-ExecStart=/usr/bin/node build 127.0.0.1:3000
+ExecStart=/usr/bin/node start.js
 Restart=always
 EnvironmentFile=/opt/adventurelog/frontend/.env
 

@@ -381,7 +381,7 @@ Restart=on-failure
 RestartSec=5
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=multi-user.target mariadb.service redis-server.service
 EOF
 
 cat <<EOF >/etc/systemd/system/romm-worker.service
@@ -400,7 +400,7 @@ Restart=on-failure
 RestartSec=5
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=multi-user.target mariadb.service redis-server.service
 EOF
 
 cat <<EOF >/etc/systemd/system/romm-scan-worker.service
@@ -419,7 +419,7 @@ Restart=on-failure
 RestartSec=5
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=multi-user.target mariadb.service redis-server.service
 EOF
 
 cat <<EOF >/etc/systemd/system/romm-scheduler.service
@@ -438,7 +438,7 @@ Restart=on-failure
 RestartSec=5
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=multi-user.target mariadb.service redis-server.service
 EOF
 
 cat <<EOF >/etc/systemd/system/romm-watcher.service
@@ -457,7 +457,7 @@ Restart=on-failure
 RestartSec=5
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=multi-user.target romm-backend.service
 EOF
 
 systemctl enable -q --now romm-backend romm-worker romm-scan-worker romm-scheduler romm-watcher

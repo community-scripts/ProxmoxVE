@@ -13,7 +13,7 @@ setting_up_container
 network_check
 update_os
 
-RELEASE=$(get_latest_github_release "wazuh/wazuh" | cut -d. -f1,2)
+RELEASE=$(get_latest_gh_tag "wazuh/wazuh" "v4." | sed "s/^v//" | cut -d. -f1,2)
 
 confirm_external_installer "https://wazuh.com/" "https://packages.wazuh.com/$RELEASE/wazuh-install.sh"
 

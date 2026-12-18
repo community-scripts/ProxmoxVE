@@ -52,6 +52,7 @@ User=root
 WorkingDirectory=/opt/soulsync
 ExecStart=/opt/soulsync/.venv/bin/python web_server.py
 Environment=PYTHONPATH=/opt/soulsync PYTHONUNBUFFERED=1 DATABASE_PATH=/opt/soulsync/data/music_library.db
+Environment=VIDEO_DATABASE_PATH=/opt/soulsync/data/video_library.db AUDIOBOOK_DATABASE_PATH=/opt/soulsync/data/audiobooks.db
 Restart=on-failure
 RestartSec=5
 

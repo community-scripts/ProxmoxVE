@@ -32,7 +32,7 @@ function update_script() {
   fi
 
   if [[ ! -f /etc/systemd/system/bgutil-provider.service ]]; then
-    NODE_VERSION="24" setup_nodejs
+    NODE_VERSION="26" setup_nodejs
 
     msg_info "Adding BgUtil POT Provider"
     ensure_dependencies ffmpeg libcairo2-dev libpango1.0-dev libjpeg-dev libgif-dev librsvg2-dev pkg-config
@@ -60,7 +60,7 @@ EOF
   fi
 
   if check_for_gh_release "tubearchivist" "tubearchivist/tubearchivist"; then
-    NODE_VERSION="24" setup_nodejs
+    NODE_VERSION="26" setup_nodejs
 
     msg_info "Stopping Services"
     systemctl stop bgutil-provider tubearchivist tubearchivist-celery tubearchivist-beat
