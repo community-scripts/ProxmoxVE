@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 
 # Creates a systemd service to disable NIC offloading features for Intel e1000e and e1000 interfaces
+# Copyright (c) 2021-2026 community-scripts ORG
 # Author: rcastley
 # License: MIT
 
