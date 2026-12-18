@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: andy-vdg
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://agentgateway.dev/
+# Source: https://agentgateway.dev/ | Github: https://github.com/agentgateway/agentgateway
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

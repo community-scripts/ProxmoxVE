@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: CanbiZ (MickLesk)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://neko.m1k1o.net/
+# Source: https://neko.m1k1o.net/ | Github: https://github.com/m1k1o/neko
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

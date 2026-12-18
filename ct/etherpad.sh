@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: John McLear (JohnMcLear)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://etherpad.org
+# Source: https://etherpad.org | Github: https://github.com/ether/etherpad
 
 APP="Etherpad"
 var_tags="${var_tags:-docs;collaboration;editor}"

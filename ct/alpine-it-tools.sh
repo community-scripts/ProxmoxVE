@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: nicedevil007 (NiceDevil)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://it-tools.tech/
+# Source: https://it-tools.tech/ | Github: https://github.com/sharevb/it-tools
 
 APP="Alpine-IT-Tools"
 var_tags="${var_tags:-alpine;development}"

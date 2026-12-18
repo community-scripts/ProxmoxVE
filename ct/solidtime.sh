@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://www.solidtime.io/
+# Source: https://www.solidtime.io/ | Github: https://github.com/solidtime-io/solidtime
 
 APP="SolidTime"
 var_tags="${var_tags:-time-tracking;productivity;business}"

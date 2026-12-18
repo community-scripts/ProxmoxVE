@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://snapotter.com
+# Source: https://snapotter.com | Github: https://github.com/snapotter-hq/SnapOtter
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color
