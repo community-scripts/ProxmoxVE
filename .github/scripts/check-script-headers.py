@@ -8,6 +8,7 @@ the script executes that code as root. This check pins them byte for byte and
 also pins the copyright and license lines.
 
 Modes
+  --repo OWNER/NAME           repository profile (required; the workflow passes its own)
   --all                       check every script in the working tree
   --base REV --head REV --files FILE
                               check the files listed in FILE ("status<TAB>path"
@@ -25,7 +26,6 @@ import sys
 from pathlib import Path
 from urllib.parse import urlsplit
 
-SCRIPT_DIRS = ("ct", "install", "vm", "tools", "turnkey", "misc")
 PROTECTED = (".github/workflows/", ".github/scripts/", ".github/CODEOWNERS")
 
 PREFIX = {"Copyright": "# Copyright (c)", "Author": "# Author:", "License": "# License:", "Source": "# Source:"}
@@ -36,7 +36,22 @@ BOOT_2 = (
     '"${COMMUNITY_SCRIPTS_CORE_URL:-https://raw.githubusercontent.com/community-scripts/core/main}/core/build.func")'
 )
 CORE_URL_DEFAULT = "https://raw.githubusercontent.com/community-scripts/core/main}"
-LICENSE = "# License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE"
+DEFAULT_URL_DEVSCRIPTS = '_CS_DEFAULT_URL="https://raw.githubusercontent.com/community-scripts/DevScripts/main"'
+
+# One profile per repository. The workflow passes the repository name it runs in,
+# so a pull request cannot pick its own profile. The file is identical in both repos.
+PROFILES = {
+    "community-scripts/ProxmoxVE": {
+        "dirs": ("ct", "install", "vm", "tools", "turnkey", "misc"),
+        "prelude": [BOOT_1, BOOT_2],
+        "license": "# License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE",
+    },
+    "community-scripts/DevScripts": {
+        "dirs": ("ct", "install", "vm", "tools"),
+        "prelude": [DEFAULT_URL_DEVSCRIPTS, BOOT_1, BOOT_2],
+        "license": "# License: MIT | https://github.com/community-scripts/DevScripts/raw/main/LICENSE",
+    },
+}
 COPYRIGHT_ORG = "# Copyright (c) 2021-2026 community-scripts ORG"
 # Only for scripts that already carried tteck's copyright on the base branch.
 COPYRIGHT_LEGACY = "# Copyright (c) 2021-2026 tteck | community-scripts ORG"
@@ -77,7 +92,7 @@ def safe(s, n=110):
     return re.sub(r"[`\r\n%]", " ", s)[:n]
 
 
-def check_text(path, text, base_text, is_new, all_mode):
+def check_text(path, text, base_text, is_new, all_mode, profile):
     """Return a list of (line number, message) for one file."""
     out = []
     L = text.split("\n")
@@ -92,19 +107,22 @@ def check_text(path, text, base_text, is_new, all_mode):
     in_ct = path.startswith("ct/") and path.count("/") == 1
 
     # --- engine boot lines -------------------------------------------------
+    prelude = profile["prelude"]
+    LICENSE = profile["license"]
     if in_ct:
-        if len(L) < 3 or L[1] != BOOT_1:
-            err(1, "line 2 must be the exact `_cs_boot=` line (pinned, see CONTRIBUTING)")
-        if len(L) < 3 or L[2] != BOOT_2:
-            err(2, "line 3 must be the exact `source \"$_cs_boot\" ... || source <(curl ...)` line")
-        start = 3
+        for k, want in enumerate(prelude):
+            if len(L) <= 1 + k or L[1 + k] != want:
+                err(1 + k, f"line {2 + k} must be exactly `{safe(want, 90)}` (pinned)")
+        start = 1 + len(prelude)
     else:
         start = 1
     for i, l in enumerate(L):
-        if in_ct and i in (1, 2):
+        if in_ct and 1 <= i <= len(prelude):
             continue
         if "_cs_boot" in l:
-            err(i, "`_cs_boot` is only allowed on lines 2-3 of a ct/ script")
+            err(i, "`_cs_boot` is only allowed in the pinned boot lines of a ct/ script")
+        elif l.startswith("_CS_DEFAULT_URL="):
+            err(i, "`_CS_DEFAULT_URL=` is only allowed in the pinned boot lines of a ct/ script")
         elif "COMMUNITY_SCRIPTS_CORE_DIR" in l:
             err(i, "`COMMUNITY_SCRIPTS_CORE_DIR` is only allowed in the ct/ boot line")
         elif not l.lstrip().startswith("#") and "build.func" in l:
@@ -130,8 +148,8 @@ def check_text(path, text, base_text, is_new, all_mode):
             err(idx["Copyright"], "Copyright, Author and License must be consecutive lines in that order")
         if idx["Source"] is not None and idx["Source"] != idx["License"] + 1:
             err(idx["Source"], "`# Source:` must directly follow the License line")
-        if in_ct and idx["Copyright"] != 3:
-            err(idx["Copyright"], "the header block must start on line 4, right after the boot lines")
+        if in_ct and idx["Copyright"] != start:
+            err(idx["Copyright"], f"the header block must start on line {start + 1}, right after the boot lines")
     if idx["Copyright"] is not None:
         line = L[idx["Copyright"]]
         legacy_ok = all_mode
@@ -177,31 +195,36 @@ def git_show(rev, path):
     return r.stdout.decode("utf-8", errors="replace")
 
 
-def is_script(path):
-    return path.endswith(".sh") and path.split("/")[0] in SCRIPT_DIRS
+def is_script(path, profile):
+    return path.endswith(".sh") and path.split("/")[0] in profile["dirs"]
 
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--repo", required=True, help="owner/name of the repository this runs in")
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--base")
     ap.add_argument("--head")
     ap.add_argument("--files")
     ap.add_argument("--report", help="write a markdown report to this path")
     a = ap.parse_args()
+    if a.repo not in PROFILES:
+        print(f"::notice::No header profile for {a.repo}; nothing to check.")
+        return 0
+    profile = PROFILES[a.repo]
 
     results = {}
     notices = []
     if a.all:
         paths = subprocess.run(["git", "ls-files"], capture_output=True, text=True, check=True).stdout.split("\n")
-        for p in sorted(x for x in paths if is_script(x)):
+        for p in sorted(x for x in paths if is_script(x, profile)):
             if not Path(p).is_file():
                 continue
             text = Path(p).read_text(encoding="utf-8", errors="replace")
-            r = check_text(p, text, None, False, True)
+            r = check_text(p, text, None, False, True, profile)
             if r:
                 results[p] = r
-        checked = sum(1 for x in paths if is_script(x))
+        checked = sum(1 for x in paths if is_script(x, profile))
     else:
         if not (a.base and a.head and a.files):
             ap.error("need --all, or --base, --head and --files")
@@ -213,7 +236,7 @@ def main():
             p, _, prev = rest.partition("\t")
             if p.startswith(PROTECTED):
                 notices.append(p)
-            if status == "removed" or not is_script(p):
+            if status == "removed" or not is_script(p, profile):
                 continue
             text = git_show(a.head, p)
             if text is None:
@@ -221,7 +244,7 @@ def main():
                 continue
             base_text = git_show(a.base, prev or p)
             checked += 1
-            r = check_text(p, text, base_text, base_text is None, False)
+            r = check_text(p, text, base_text, base_text is None, False, profile)
             if r:
                 results[p] = r
 

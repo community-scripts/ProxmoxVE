@@ -1,5 +1,8 @@
 name: Check Script Headers
 
+# Identical in ProxmoxVE and DevScripts; the script picks its rules from the
+# repository it runs in.
+#
 # Pins the header of every script a pull request touches: the `_cs_boot` lines of
 # ct/ scripts (they load the engine from community-scripts/core and run it as
 # root), the copyright and license lines, and look-alike organisation names in
@@ -31,7 +34,7 @@ concurrency:
 jobs:
   check:
     name: Check script headers
-    if: github.repository == 'community-scripts/ProxmoxVE'
+    if: contains(fromJSON('["community-scripts/ProxmoxVE", "community-scripts/DevScripts"]'), github.repository)
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
@@ -57,7 +60,7 @@ jobs:
         continue-on-error: true
         run: |
           python3 -I .github/scripts/check-script-headers.py \
-            --base "$BASE_SHA" --head "$HEAD_SHA" \
+            --repo "$REPO" --base "$BASE_SHA" --head "$HEAD_SHA" \
             --files "$RUNNER_TEMP/files.tsv" --report "$RUNNER_TEMP/report.md"
 
       - name: Comment on the pull request
