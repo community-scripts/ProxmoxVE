@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: Marcos Felipe (mfelipe)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/volcengine/OpenViking
+# Source: https://openviking.ai/ | Github: https://github.com/volcengine/OpenViking
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

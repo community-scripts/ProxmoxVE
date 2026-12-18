@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/Sync-in/server
+# Source: https://sync-in.com/ | Github: https://github.com/Sync-in/server
 
 APP="Sync-in"
 var_tags="${var_tags:-files;sync;collaboration}"

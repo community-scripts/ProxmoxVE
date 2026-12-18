@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: Tom Frenzel (tomfrenzel)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/chirpstack/chirpstack
+# Source: https://www.chirpstack.io/ | Github: https://github.com/chirpstack/chirpstack
 
 APP="ChirpStack"
 var_tags="${var_tags:-lorawan;iot}"

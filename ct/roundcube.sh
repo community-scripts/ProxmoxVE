@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/roundcube/roundcubemail
+# Source: https://roundcube.net/ | Github: https://github.com/roundcube/roundcubemail
 
 APP="Roundcube"
 var_tags="${var_tags:-mail;webmail}"

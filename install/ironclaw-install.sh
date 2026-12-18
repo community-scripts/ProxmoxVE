@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/nearai/ironclaw
+# Source: https://www.ironclaw.com/ | Github: https://github.com/nearai/ironclaw
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

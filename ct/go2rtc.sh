@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 tteck | community-scripts ORG
 # Author: tteck (tteckster)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/AlexxIT/go2rtc
+# Source: https://go2rtc.org/ | Github: https://github.com/AlexxIT/go2rtc
 
 APP="go2rtc"
 var_tags="${var_tags:-streaming;video}"

@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: vhsdream
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/iv-org/invidious
+# Source: https://invidious.io/ | Github: https://github.com/iv-org/invidious
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

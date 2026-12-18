@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: ethan-hgwr
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/gchq/CyberChef
+# Source: https://gchq.github.io/CyberChef | Github: https://github.com/gchq/CyberChef
 
 APP="CyberChef"
 var_tags="${var_tags:-security;data;tools}"

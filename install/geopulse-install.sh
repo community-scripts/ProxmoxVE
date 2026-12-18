@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: CrazyWolf13
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/tess1o/geopulse
+# Source: https://geopulse.cc/ | Github: https://github.com/tess1o/geopulse
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

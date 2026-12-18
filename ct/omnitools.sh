@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: Majiiin
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/iib0011/omni-tools
+# Source: https://omnitools.app/ | Github: https://github.com/iib0011/omni-tools
 
 APP="OmniTools"
 var_tags="${var_tags:-utilities;tools;converter}"

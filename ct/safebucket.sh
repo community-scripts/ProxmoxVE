@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: renizmy
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/safebucket/safebucket
+# Source: https://docs.safebucket.io/ | Github: https://github.com/safebucket/safebucket
 
 APP="Safebucket"
 var_tags="${var_tags:-files;sharing}"

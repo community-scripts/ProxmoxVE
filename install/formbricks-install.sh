@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/formbricks/formbricks
+# Source: https://formbricks.com/ | Github: https://github.com/formbricks/formbricks
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

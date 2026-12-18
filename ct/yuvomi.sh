@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/ulsklyc/yuvomi
+# Source: https://yuvomi.cloud/ | Github: https://github.com/ulsklyc/yuvomi
 
 APP="Yuvomi"
 var_tags="${var_tags:-family;planner;calendar}"

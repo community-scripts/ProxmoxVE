@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: wimb0
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/NLnetLabs/unbound
+# Source: https://nlnetlabs.nl/unbound | Github: https://github.com/NLnetLabs/unbound
 
 APP="Unbound"
 var_tags="${var_tags:-dns}"

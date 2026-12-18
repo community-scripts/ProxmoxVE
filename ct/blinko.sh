@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/blinkospace/blinko
+# Source: https://blinko.space/ | Github: https://github.com/blinkospace/blinko
 
 APP="Blinko"
 var_tags="${var_tags:-notes;ai;knowledge}"

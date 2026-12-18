@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: lukdz
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/pingdotgg/t3code
+# Source: https://t3.codes/ | Github: https://github.com/pingdotgg/t3code
 
 APP="T3Code"
 var_tags="${var_tags:-ai;dev-tools}"

@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: Slaviša Arežina (tremor021)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/YuukanOO/seelf
+# Source: https://yuukanoo.github.io/seelf/ | Github: https://github.com/YuukanOO/seelf
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

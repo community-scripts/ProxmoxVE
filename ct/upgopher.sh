@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: Eduard González (wanetty)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/wanetty/upgopher
+# Source: https://wanetty.github.io/upgopher/ | Github: https://github.com/wanetty/upgopher
 
 APP="Upgopher"
 var_tags="${var_tags:-file-sharing}"

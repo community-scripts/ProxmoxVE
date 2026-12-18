@@ -2,7 +2,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: Giovanni Pellerano (evilaliv3)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/globaleaks/globaleaks-whistleblowing-software
+# Source: https://globaleaks.org/ | Github: https://github.com/globaleaks/globaleaks-whistleblowing-software
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

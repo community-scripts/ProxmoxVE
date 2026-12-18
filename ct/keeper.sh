@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/ridafkih/keeper.sh
+# Source: https://www.keeper.sh/ | Github: https://github.com/ridafkih/keeper.sh
 
 APP="Keeper"
 var_tags="${var_tags:-calendar;sync}"
