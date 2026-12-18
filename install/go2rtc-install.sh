@@ -22,7 +22,7 @@ USE_ORIGINAL_FILENAME="true" fetch_and_deploy_gh_release "go2rtc" "AlexxIT/go2rt
 
 msg_info "Creating Service"
 cat <<EOF >/etc/systemd/system/go2rtc.service
-echo "[Unit]
+[Unit]
 Description=go2rtc service
 After=network.target
 
