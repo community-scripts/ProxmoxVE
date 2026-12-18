@@ -2,7 +2,6 @@
 
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk
-# Adapted from onethree7 (https://github.com/onethree7/proxmox-lxc-privilege-converter)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
 # Source: https://github.com/onethree7/proxmox-lxc-privilege-converter
 
