@@ -104,7 +104,7 @@ def check_text(path, text, base_text, is_new, all_mode, profile):
     if L[0] != SHEBANG:
         err(0, f"line 1 must be `{SHEBANG}`")
 
-    in_ct = path.startswith("ct/") and path.count("/") == 1
+    in_ct = path.startswith("ct/")
 
     # --- engine boot lines -------------------------------------------------
     prelude = profile["prelude"]
