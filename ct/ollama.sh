@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 tteck | community-scripts ORG
 # Author: havardthom | Co-Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://ollama.com/
+# Source: https://ollama.com/ | Github: https://github.com/ollama/ollama
 
 APP="Ollama"
 var_tags="${var_tags:-ai}"

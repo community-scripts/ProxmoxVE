@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: Marcos Felipe (mfelipe)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/volcengine/OpenViking
+# Source: https://openviking.ai/ | Github: https://github.com/volcengine/OpenViking
 
 APP="OpenViking"
 var_tags="${var_tags:-ai;memory;rag}"

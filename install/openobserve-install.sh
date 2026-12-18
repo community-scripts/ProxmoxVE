@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 tteck | community-scripts ORG
 # Author: tteck (tteckster)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://openobserve.ai/
+# Source: https://openobserve.ai/ | Github: https://github.com/openobserve/openobserve
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

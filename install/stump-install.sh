@@ -2,7 +2,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/stumpapp/stump
+# Source: https://stumpapp.dev/ | Github: https://github.com/stumpapp/stump
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: Slaviša Arežina (tremor021)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/rustdesk/rustdesk-server
+# Source: https://rustdesk.com/server | Github: https://github.com/rustdesk/rustdesk-server
 
 APP="RustDesk Server"
 var_tags="${var_tags:-remote-desktop}"

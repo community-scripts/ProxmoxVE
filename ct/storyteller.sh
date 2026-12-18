@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://gitlab.com/storyteller-platform/storyteller
+# Source: https://gitlab.com/storyteller-platform/storyteller | Github: https://github.com/readium/cli
 
 APP="Storyteller"
 var_tags="${var_tags:-media;ebook;audiobook}"

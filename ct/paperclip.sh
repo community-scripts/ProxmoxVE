@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: Fabian Pulch (fpulch)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/paperclipai/paperclip
+# Source: https://paperclip.ing/ | Github: https://github.com/paperclipai/paperclip
 
 APP="Paperclip"
 var_tags="${var_tags:-ai;automation;dev-tools}"

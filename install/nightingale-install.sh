@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/ccfos/nightingale
+# Source: https://n9e.io/ | Github: https://github.com/ccfos/nightingale
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

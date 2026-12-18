@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: finkerle
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/raydak-labs/configarr
+# Source: https://configarr.de/ | Github: https://github.com/raydak-labs/configarr
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

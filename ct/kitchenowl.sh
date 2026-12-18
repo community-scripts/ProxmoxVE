@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: snazzybean
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/TomBursch/kitchenowl
+# Source: https://kitchenowl.org/ | Github: https://github.com/TomBursch/kitchenowl
 
 APP="KitchenOwl"
 var_tags="${var_tags:-food;recipes}"

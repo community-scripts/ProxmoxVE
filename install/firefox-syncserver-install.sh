@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/mozilla-services/syncstorage-rs
+# Source: https://mozilla-services.github.io/syncstorage-rs/ | Github: https://github.com/mozilla-services/syncstorage-rs
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

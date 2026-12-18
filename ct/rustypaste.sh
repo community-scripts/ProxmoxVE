@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: GoldenSpringness
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/orhun/rustypaste
+# Source: https://blog.orhun.dev/blazingly-fast-file-sharing | Github: https://github.com/orhun/rustypaste
 
 APP="rustypaste"
 var_tags="${var_tags:-pastebin;storage}"

@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: Renan Bastos (renanbastos93)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/temporalio/temporal
+# Source: https://docs.temporal.io/ | Github: https://github.com/temporalio/temporal
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

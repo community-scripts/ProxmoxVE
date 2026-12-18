@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: a55uka (a55uka)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/TheSpaghettiDetective/obico-server
+# Source: https://www.obico.io/docs/server-guides/ | Github: https://github.com/TheSpaghettiDetective/obico-server
 
 APP="Obico"
 var_tags="${var_tags:-3d-printing;monitoring;ai}"

@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: CrazyWolf13
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/itskovacs/TRIP
+# Source: https://itskovacs-trip.netlify.app/ | Github: https://github.com/itskovacs/TRIP
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

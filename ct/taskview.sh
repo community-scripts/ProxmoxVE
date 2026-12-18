@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/Gimanh/taskview-community
+# Source: https://taskview.tech/ | Github: https://github.com/Gimanh/taskview-community
 
 APP="TaskView"
 var_tags="${var_tags:-project-management;tasks;kanban}"

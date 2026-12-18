@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ) | Co-Author: Tom Frenzel (tomfrenzel)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://openthread.io/guides/border-router
+# Source: https://openthread.io/guides/border-router | Github: https://github.com/openthread/ot-br-posix
 
 APP="OpenThread-BR"
 var_tags="${var_tags:-thread;iot;border-router;matter}"

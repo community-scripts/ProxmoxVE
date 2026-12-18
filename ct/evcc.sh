@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 tteck | community-scripts ORG
 # Author: MickLesk (Canbiz)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/evcc-io/evcc
+# Source: https://evcc.io/ | Github: https://github.com/evcc-io/evcc
 
 APP="evcc"
 var_tags="${var_tags:-solar;ev;automation}"

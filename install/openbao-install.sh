@@ -2,7 +2,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: Marc Went (Dunky13)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://openbao.org/
+# Source: https://openbao.org/ | Github: https://github.com/openbao/openbao
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

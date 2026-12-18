@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/lklynet/aurral
+# Source: https://aurral.org/ | Github: https://github.com/lklynet/aurral
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

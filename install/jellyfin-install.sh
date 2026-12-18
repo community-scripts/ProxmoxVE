@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://jellyfin.org/
+# Source: https://jellyfin.org/ | Github: https://github.com/jellyfin/jellyfin
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

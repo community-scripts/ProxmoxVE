@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: tremor021
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/element-hq/synapse
+# Source: https://element-hq.github.io/synapse | Github: https://github.com/element-hq/synapse
 
 APP="Element Synapse"
 var_tags="${var_tags:-server}"

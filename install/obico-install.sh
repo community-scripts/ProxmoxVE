@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: a55uka (a55uka)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/TheSpaghettiDetective/obico-server
+# Source: https://www.obico.io/docs/server-guides/ | Github: https://github.com/TheSpaghettiDetective/obico-server
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color
