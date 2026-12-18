@@ -147,7 +147,8 @@ EOF
       # pg_upgrade cannot carry vchord from one version to the next
       $STD sudo -u postgres psql -d immich -c "DROP EXTENSION IF EXISTS vchord CASCADE;"
       pg_lsclusters -h | grep -q "^${PG_TARGET} main " && $STD pg_dropcluster --stop "$PG_TARGET" main
-      if pg_upgradecluster -m upgrade -v "$PG_TARGET" "$PG_CURRENT" main &>/var/log/immich/pg_upgrade.log; then
+      # pg_createcluster refuses a locale from the environment (e.g. LANG forwarded by SSH) that is not installed
+      if (unset "${!LC_@}" && LANG=C.UTF-8 pg_upgradecluster -m upgrade -v "$PG_TARGET" "$PG_CURRENT" main &>/var/log/immich/pg_upgrade.log); then
         echo "$VCHORD_RELEASE" >~/.vectorchord
         sed -i "s|/usr/lib/postgresql/${PG_CURRENT}/bin|/usr/lib/postgresql/${PG_TARGET}/bin|" /etc/environment
         msg_ok "Upgraded PostgreSQL ${PG_CURRENT} to ${PG_TARGET}"
