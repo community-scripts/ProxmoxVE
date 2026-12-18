@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MrNRod
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/Viren070/AIOStreams | Docs: https://aiostreams.org/getting-started/
+# Source: https://aiostreams.org/getting-started/ | Github: https://github.com/Viren070/AIOStreams
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

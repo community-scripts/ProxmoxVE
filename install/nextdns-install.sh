@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: Nick Berardi (nberardi)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://nextdns.io | https://github.com/nextdns/nextdns
+# Source: https://nextdns.io | Github: https://github.com/nextdns/nextdns
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color
