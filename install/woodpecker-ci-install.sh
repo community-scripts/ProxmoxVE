@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/woodpecker-ci/woodpecker
+# Source: https://woodpecker-ci.org/ | Github: https://github.com/woodpecker-ci/woodpecker
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

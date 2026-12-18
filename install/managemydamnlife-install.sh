@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: vhsdream
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/intri-in/manage-my-damn-life-nextjs
+# Source: https://intri.in/manage-my-damn-life/ | Github: https://github.com/intri-in/manage-my-damn-life-nextjs
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

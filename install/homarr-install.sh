@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ) | Co-Author: CrazyWolf13
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/homarr-labs/homarr
+# Source: https://homarr.dev/ | Github: https://github.com/homarr-labs/homarr
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

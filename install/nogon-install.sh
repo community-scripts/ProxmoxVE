@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/asciimoo/nogon
+# Source: https://nogon.eu/ | Github: https://github.com/asciimoo/nogon
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

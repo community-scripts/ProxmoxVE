@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/kiwix/kiwix-tools
+# Source: https://download.kiwix.org/release/kiwix-tools/ | Github: https://github.com/kiwix/kiwix-tools
 
 APP="Kiwix"
 var_tags="${var_tags:-documentation;offline}"

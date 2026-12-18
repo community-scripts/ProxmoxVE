@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 tteck | community-scripts ORG
 # Author: tteck | Co-Author: MickLesk (Canbiz)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/sysadminsmedia/homebox
+# Source: https://homebox.software/ | Github: https://github.com/sysadminsmedia/homebox
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

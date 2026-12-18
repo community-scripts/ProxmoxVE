@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: Thiago Canozzo Lahr (tclahr)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/immichFrame/ImmichFrame
+# Source: https://immichframe.dev/ | Github: https://github.com/immichFrame/ImmichFrame
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

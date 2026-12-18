@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: Slaviša Arežina (tremor021)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/plankanban/planka
+# Source: https://planka.app/ | Github: https://github.com/plankanban/planka
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

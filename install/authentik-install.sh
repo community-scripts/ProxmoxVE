@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: Thieneret
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/goauthentik/authentik
+# Source: https://goauthentik.io/ | Github: https://github.com/goauthentik/authentik
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 

@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 tteck | community-scripts ORG
 # Author: tteck (tteckster)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/bastienwirtz/homer
+# Source: https://homer-demo.netlify.app/ | Github: https://github.com/bastienwirtz/homer
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

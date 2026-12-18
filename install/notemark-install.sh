@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/enchant97/note-mark
+# Source: https://notemark.docs.enchantedcode.co.uk/ | Github: https://github.com/enchant97/note-mark
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

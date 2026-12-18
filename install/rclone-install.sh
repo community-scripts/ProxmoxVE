@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: Slaviša Arežina (tremor021)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/rclone/rclone
+# Source: https://rclone.org/ | Github: https://github.com/rclone/rclone
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color
