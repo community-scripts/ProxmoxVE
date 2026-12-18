@@ -31,10 +31,9 @@ setup_ffmpeg
 fetch_and_deploy_gh_release "yt-dlp" "yt-dlp/yt-dlp" "singlefile" "latest" "/usr/local/bin" "$(arch_resolve "yt-dlp_linux" "yt-dlp_linux_aarch64")"
 fetch_and_deploy_gh_release "pinepods" "madeofpendletonwool/PinePods" "tarball"
 
-PYTHON_VERSION=$(sed -n 's/^FROM python:\([0-9.]*\)-.*/\1/p' /opt/pinepods/dockerfile)
 TRUNK_VERSION=$(sed -n 's#.*trunk/releases/download/\(v[0-9.]*\)/.*#\1#p' /opt/pinepods/dockerfile)
-if [[ -z "$PYTHON_VERSION" || -z "$TRUNK_VERSION" ]]; then
-  msg_error "Could not read the Python or trunk version from the PinePods dockerfile"
+if [[ -z "$TRUNK_VERSION" ]]; then
+  msg_error "Could not read the trunk version from the PinePods dockerfile"
   exit 1
 fi
 setup_uv
@@ -54,8 +53,8 @@ rm -rf /opt/pinepods/web/target /opt/pinepods/web/dist /opt/pinepods/rust-api/ta
 msg_ok "Built PinePods"
 
 msg_info "Setting up Python Runtime"
-$STD uv venv --python "$PYTHON_VERSION" /opt/pinepods/.venv
-$STD uv pip install --python /opt/pinepods/.venv/bin/python -r /opt/pinepods/requirements.txt
+cd /opt/pinepods
+$STD uv sync --locked --no-dev
 msg_ok "Set up Python Runtime"
 
 msg_info "Configuring PinePods"
