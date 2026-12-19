@@ -603,6 +603,23 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
 </details>
 
+## 2026-12-19
+
+### 🚀 Updated Scripts
+
+  - #### 🐞 Bug Fixes
+
+    - PinePods: install Python dependencies with uv sync [@johanngrobe](https://github.com/johanngrobe) ([#19491](https://github.com/community-scripts/ProxmoxVE/pull/19491))
+
+  - #### 🔧 Refactor
+
+    - Immich: add the Jellyfin repository if it is missing [@MickLesk](https://github.com/MickLesk) ([#19502](https://github.com/community-scripts/ProxmoxVE/pull/19502))
+    - Standardize script headers [@CrazyWolf13](https://github.com/CrazyWolf13) ([#19494](https://github.com/community-scripts/ProxmoxVE/pull/19494))
+
+### 📂 Github
+
+  - CI: pin script headers and the _cs_boot lines [@CrazyWolf13](https://github.com/CrazyWolf13) ([#19495](https://github.com/community-scripts/ProxmoxVE/pull/19495))
+
 ## 2026-12-18
 
 ### 🆕 New Scripts
