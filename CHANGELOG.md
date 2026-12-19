@@ -603,6 +603,43 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
 </details>
 
+## 2026-12-18
+
+### 🆕 New Scripts
+
+  - Kali Linux VM ([#19489](https://github.com/community-scripts/ProxmoxVE/pull/19489))
+  - EasyAppointments [@MickLesk](https://github.com/MickLesk) ([#19488](https://github.com/community-scripts/ProxmoxVE/pull/19488))
+
+### 🚀 Updated Scripts
+
+  - #### 🐞 Bug Fixes
+
+    - Omada: cleanup - drop the legacy libssl1.1 install for MongoDB 8.0 [@karl-oscar233](https://github.com/karl-oscar233) ([#19492](https://github.com/community-scripts/ProxmoxVE/pull/19492))
+    - Vaultwarden: allow Alpine service to traverse TLS key directory [@thetinyagent](https://github.com/thetinyagent) ([#19462](https://github.com/community-scripts/ProxmoxVE/pull/19462))
+    - Wazuh: default to 8 GB RAM [@MickLesk](https://github.com/MickLesk) ([#19475](https://github.com/community-scripts/ProxmoxVE/pull/19475))
+    - Rauthy: generate the translation bundles before building [@MickLesk](https://github.com/MickLesk) ([#19476](https://github.com/community-scripts/ProxmoxVE/pull/19476))
+
+  - #### ✨ New Features
+
+    - feat(pelican-panel): support X-Forwarded-Proto in Apache config [@palette-dev](https://github.com/palette-dev) ([#19458](https://github.com/community-scripts/ProxmoxVE/pull/19458))
+    - Immich: bump to v4.0.0 [@MickLesk](https://github.com/MickLesk) ([#19366](https://github.com/community-scripts/ProxmoxVE/pull/19366))
+
+  - #### 🔧 Refactor
+
+    - go2rtc: update the binary the service runs [@MickLesk](https://github.com/MickLesk) ([#19487](https://github.com/community-scripts/ProxmoxVE/pull/19487))
+
+### 💾 Core
+
+  - Report tools and add-ons that arm catch_errors after their telemetry [@MickLesk](https://github.com/MickLesk) ([core#356](https://github.com/community-scripts/core/pull/356))
+
+### 🧰 Tools
+
+  - pgAdmin (Addon) ([#19485](https://github.com/community-scripts/ProxmoxVE/pull/19485))
+
+  - #### 🐞 Bug Fixes
+
+    - PBS Post Install: install whiptail when it is missing [@MickLesk](https://github.com/MickLesk) ([#19486](https://github.com/community-scripts/ProxmoxVE/pull/19486))
+
 ## 2026-12-17
 
 ### 🚀 Updated Scripts
