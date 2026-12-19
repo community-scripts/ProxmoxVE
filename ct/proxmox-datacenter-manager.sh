@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: CrazyWolf13
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: Proxmox Server Solution GmbH
+# Source: https://www.proxmox.com/en/products/proxmox-datacenter-manager/overview
 
 APP="Proxmox-Datacenter-Manager"
 var_tags="${var_tags:-datacenter}"

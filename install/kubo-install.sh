@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 
-# Copyright (c) 2021-2026 tteck
-# Author: tteck (tteckster)
-# Co-Author: ulmentflam
+# Copyright (c) 2021-2026 tteck | community-scripts ORG
+# Author: tteck (tteckster) | Co-Author: ulmentflam
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
 # Source: https://github.com/ipfs/kubo
 
