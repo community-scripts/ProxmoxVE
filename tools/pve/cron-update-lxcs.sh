@@ -69,12 +69,41 @@ review_script() {
   echo ""
 }
 
-remove_legacy_cron() {
-  if crontab -l -u root 2>/dev/null | grep -q "update-lxcs-cron.sh"; then
-    (crontab -l -u root 2>/dev/null | grep -v "update-lxcs-cron.sh") | crontab -u root -
-    ok "Removed legacy curl-based cron entry"
+# Prepare the whole replacement before writing. Removing the last job leaves a valid empty table.
+update_cron() (
+  local tmp error
+  tmp=$(mktemp -d)
+  trap 'rm -f "$tmp/current" "$tmp/next"; rmdir "$tmp"' EXIT
+
+  if ! error=$(LC_ALL=C crontab -l -u root 2>&1 >"$tmp/current"); then
+    if [[ "$error" != "no crontab for root" || -s "$tmp/current" ]]; then
+      err "Could not read root's crontab: $error"
+      exit 1
+    fi
   fi
-}
+
+  awk -v worker="$LOCAL_SCRIPT" -v entry="${1:-}" '
+    /^[[:space:]]*([#[:alpha:]_]|$)/ { print; next }
+    {
+      cmd = ($1 ~ /^@/ ? 2 : 6)
+      if ($cmd ~ /^PATH=/) cmd++
+      if ($cmd == worker) next
+      if (($cmd == "bash" || $cmd == "/bin/bash") && $(cmd+1) == "-c" &&
+          $(cmd+2) ~ /^"\$\((curl|wget)$/ && /\/update-lxcs-cron\.sh[)[:space:]]/) next
+      print
+    }
+    END { if (entry != "") print entry }
+  ' "$tmp/current" >"$tmp/next"
+
+  if cmp -s "$tmp/current" "$tmp/next"; then
+    return 0
+  elif [[ $? -ne 1 ]]; then
+    err "Could not compare crontabs"
+    exit 1
+  fi
+  crontab -u root - <"$tmp/next"
+  [[ -n "${1:-}" ]] || ok "Removed cron schedule"
+)
 
 add() {
   info "Downloading update script..."
@@ -104,8 +133,6 @@ add() {
     exit 0
   fi
 
-  remove_legacy_cron
-
   install -m 0755 "$tmp" "$LOCAL_SCRIPT"
   rm -f "$tmp"
   ok "Installed script to ${LOCAL_SCRIPT}"
@@ -128,10 +155,7 @@ CONF
     ok "Created config ${CONF_FILE}"
   fi
 
-  (
-    crontab -l -u root 2>/dev/null | grep -v "${LOCAL_SCRIPT}" || true
-    echo "${CRON_ENTRY}"
-  ) | crontab -u root -
+  update_cron "$CRON_ENTRY"
   ok "Added cron schedule: Every Sunday at midnight"
   echo ""
   echo -e " \e[36mLocal script:\e[0m ${LOCAL_SCRIPT}"
@@ -141,11 +165,7 @@ CONF
 }
 
 remove() {
-  if crontab -l -u root 2>/dev/null | grep -q "${LOCAL_SCRIPT}"; then
-    (crontab -l -u root 2>/dev/null | grep -v "${LOCAL_SCRIPT}") | crontab -u root -
-    ok "Removed cron schedule"
-  fi
-  remove_legacy_cron
+  update_cron
   [[ -f "$LOCAL_SCRIPT" ]] && rm -f "$LOCAL_SCRIPT" && ok "Removed ${LOCAL_SCRIPT}"
   [[ -f "$LOG_FILE" ]] && rm -f "$LOG_FILE" && ok "Removed ${LOG_FILE}"
   echo -e "\n Cron Update LXCs has been fully removed."
