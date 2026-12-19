@@ -30,7 +30,7 @@ function update_script() {
     exit
   fi
 
-  ensure_dependencies libgssapi-krb5-2
+  ensure_dependencies libgssapi-krb5-2 jq
 
   if check_for_gh_release "mail-archiver" "s1t5/mail-archiver"; then
     msg_info "Stopping Mail-Archiver"
@@ -46,10 +46,15 @@ function update_script() {
     cd /opt/mail-archiver-build
     $STD dotnet restore
     $STD dotnet publish -c Release -o /opt/mail-archiver
+    cp /opt/mail-archiver-build/appsettings.json /opt/mail-archiver-appsettings.json
     rm -rf /opt/mail-archiver-build
     msg_ok "Updated Mail-Archiver"
 
     restore_backup
+    jq -s '.[0] as $new | ($new * .[1]) | .ReleaseNotes.AppVersion = $new.ReleaseNotes.AppVersion' \
+      /opt/mail-archiver-appsettings.json /opt/mail-archiver/appsettings.json >/opt/mail-archiver-appsettings.merged &&
+      mv /opt/mail-archiver-appsettings.merged /opt/mail-archiver/appsettings.json
+    rm -f /opt/mail-archiver-appsettings.json /opt/mail-archiver-appsettings.merged
 
     msg_info "Starting Mail-Archiver"
     systemctl start mail-archiver
