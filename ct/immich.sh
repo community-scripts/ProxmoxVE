@@ -67,6 +67,16 @@ EOF
     msg_ok "Added Debian Testing repo"
   fi
 
+  if ! grep -qs "repo.jellyfin.org" /etc/apt/sources.list.d/*.{sources,list}; then
+    msg_info "Adding Jellyfin repo"
+    setup_deb822_repo \
+      "jellyfin" \
+      "https://repo.jellyfin.org/jellyfin_team.gpg.key" \
+      "https://repo.jellyfin.org/debian" \
+      "$(get_os_info codename)"
+    msg_ok "Added Jellyfin repo"
+  fi
+
   if ! dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libmimalloc3 2>/dev/null)" ge 3.1 ||
     ! dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libde265-dev 2>/dev/null)" ge 1.0.16; then
     msg_info "Installing/upgrading Testing repo packages"
