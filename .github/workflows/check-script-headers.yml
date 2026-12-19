@@ -1,0 +1,84 @@
+name: Check Script Headers
+
+# Identical in ProxmoxVE and DevScripts; the script picks its rules from the
+# repository it runs in.
+#
+# Pins the header of every script a pull request touches: the `_cs_boot` lines of
+# ct/ scripts (they load the engine from community-scripts/core and run it as
+# root), the copyright and license lines, and look-alike organisation names in
+# URLs. A failing run comments on the pull request and fails the check; make the
+# check "Check script headers" required in the branch protection rules so it
+# also blocks the merge.
+#
+# Safety: pull_request_target runs this file and the check script from the BASE
+# branch, never from the pull request. The pull request's files are only fetched
+# and read as text with `git show`; nothing from it is executed.
+#
+# No `paths:` filter on purpose: a required check that is skipped by a path
+# filter leaves the pull request waiting forever. The script ignores files it
+# does not cover.
+
+on:
+  pull_request_target:
+    branches: ["main"]
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: check-script-headers-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Check script headers
+    if: contains(fromJSON('["community-scripts/ProxmoxVE", "community-scripts/DevScripts"]'), github.repository)
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - name: Check out the base branch (trusted code)
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Fetch the pull request as data
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          git fetch --no-tags --depth=1 origin "refs/pull/${PR}/head"
+          echo "HEAD_SHA=$(git rev-parse FETCH_HEAD)" >> "$GITHUB_ENV"
+          gh api --paginate "repos/${REPO}/pulls/${PR}/files" \
+            --jq '.[] | [.status, .filename, (.previous_filename // "")] | @tsv' > "$RUNNER_TEMP/files.tsv"
+
+      - name: Check the headers
+        id: check
+        continue-on-error: true
+        run: |
+          python3 -I .github/scripts/check-script-headers.py \
+            --repo "$REPO" --base "$BASE_SHA" --head "$HEAD_SHA" \
+            --files "$RUNNER_TEMP/files.tsv" --report "$RUNNER_TEMP/report.md"
+
+      - name: Comment on the pull request
+        if: always()
+        run: |
+          [ -f "$RUNNER_TEMP/report.md" ] || exit 0
+          marker='<!-- script-header-check -->'
+          { echo "$marker"; cat "$RUNNER_TEMP/report.md"; } > "$RUNNER_TEMP/comment.md"
+          id=$(gh api --paginate "repos/${REPO}/issues/${PR}/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"${marker}\"))) | .id" | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/${REPO}/issues/comments/${id}" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null
+          elif [ "${{ steps.check.outcome }}" = "failure" ]; then
+            gh api -X POST "repos/${REPO}/issues/${PR}/comments" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null
+          fi
+
+      - name: Fail the check when a header is wrong
+        if: steps.check.outcome == 'failure'
+        run: |
+          echo "::error::Script header check failed. See the pull request comment for the lines to fix."
+          exit 1
