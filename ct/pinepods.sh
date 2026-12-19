@@ -9,7 +9,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 APP="PinePods"
 var_tags="${var_tags:-podcast;media}"
 var_cpu="${var_cpu:-4}"
-var_ram="${var_ram:-4096}"
+var_ram="${var_ram:-6144}"
 var_disk="${var_disk:-10}"
 var_os="${var_os:-debian}"
 var_version="${var_version:-13}"
@@ -38,10 +38,9 @@ function update_script() {
 
     RUST_PROFILE="minimal" setup_rust
     CLEAN_INSTALL=1 CLEAN_INSTALL_KEEP="downloads backups local-media" fetch_and_deploy_gh_release "pinepods" "madeofpendletonwool/PinePods" "tarball"
-    PYTHON_VERSION=$(sed -n 's/^FROM python:\([0-9.]*\)-.*/\1/p' /opt/pinepods/dockerfile)
     TRUNK_VERSION=$(sed -n 's#.*trunk/releases/download/\(v[0-9.]*\)/.*#\1#p' /opt/pinepods/dockerfile)
-    if [[ -z "$PYTHON_VERSION" || -z "$TRUNK_VERSION" ]]; then
-      msg_error "Could not read the Python or trunk version from the PinePods dockerfile"
+    if [[ -z "$TRUNK_VERSION" ]]; then
+      msg_error "Could not read the trunk version from the PinePods dockerfile"
       exit 1
     fi
     setup_uv
@@ -62,8 +61,8 @@ function update_script() {
     msg_ok "Rebuilt PinePods"
 
     msg_info "Updating Python Runtime"
-    $STD uv venv --python "$PYTHON_VERSION" /opt/pinepods/.venv
-    $STD uv pip install --python /opt/pinepods/.venv/bin/python -r /opt/pinepods/requirements.txt
+    cd /opt/pinepods
+    $STD uv sync --locked --no-dev
     msg_ok "Updated Python Runtime"
 
     msg_info "Starting PinePods"
