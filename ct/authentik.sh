@@ -61,12 +61,12 @@ function update_script() {
   RUST_PROFILE="minimal" RUST_TOOLCHAIN="stable" setup_rust
   setup_yq
 
-  AUTHENTIK_VERSIONS=("version/2026.11.0")
+  AUTHENTIK_VERSIONS=("version/2026.11.1")
   # authentik only updates from the previous major release
   if [[ $MAJOR == 2026 && $MINOR -lt 8 ]]; then
-    AUTHENTIK_VERSIONS=("version/2026.8.7" "version/2026.11.0")
+    AUTHENTIK_VERSIONS=("version/2026.8.7" "version/2026.11.1")
   fi
-  # Source: https://github.com/goauthentik/fips/blob/main/Makefile#L28
+  # Source: https://github.com/goauthentik/base-images/blob/main/Makefile#L26
   XMLSEC_VERSION="1.3.13"
 
   if check_for_gh_release "geoipupdate" "maxmind/geoipupdate"; then
