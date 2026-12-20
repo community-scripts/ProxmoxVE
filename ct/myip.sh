@@ -37,9 +37,16 @@ function update_script() {
     systemctl stop myip
     msg_ok "Stopped Services"
 
-    cp /opt/myip/.env /opt
-    CLEAN_INSTALL=1 fetch_and_deploy_gh_release "myip" "jason5ng32/MyIP" "tarball"
-    mv /opt/.env /opt/myip
+    create_backup /opt/myip/.env
+    CLEAN_INSTALL=1 CLEAN_INSTALL_KEEP="common/maxmind-db common/as-org-db common/as-rel-db common/peeringdb-db common/oui-db common/source-limits-db" \
+      fetch_and_deploy_gh_release "myip" "jason5ng32/MyIP" "tarball"
+    restore_backup
+
+    msg_info "Rebuilding MyIP"
+    cd /opt/myip
+    $STD npm install
+    $STD npm run build
+    msg_ok "Rebuilt MyIP"
 
     msg_info "Starting Services"
     systemctl start myip
