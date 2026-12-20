@@ -90,6 +90,14 @@ while true; do
       continue
     fi
 
+    # Skip instances locked by Proxmox (backup, snapshot, migrate, etc.) so
+    # stop-mode backups and maintenance tasks do not trigger start/restart errors.
+    lock=$(value_of lock | tr -d '[:space:]')
+    if [ -n "$lock" ]; then
+      echo "$(date): Skipping $instance because it is locked ($lock)"
+      continue
+    fi
+
     # Responsiveness check and restart if needed
     if [ "$type" == "vm" ]; then
       if ! qm status "$instance" 2>/dev/null | grep -q "status: running"; then
