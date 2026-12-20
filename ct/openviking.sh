@@ -49,6 +49,13 @@ function update_script() {
     msg_info "Starting Service"
     systemctl start openviking
     msg_ok "Started Service"
+
+    # The PyPI package can lag behind the GitHub release.
+    local openviking_version
+    openviking_version=$(/opt/openviking/bin/python -I -c 'from importlib.metadata import version; print(version("openviking"))')
+    cat <<EOF >~/.openviking-server
+${openviking_version}
+EOF
     msg_ok "Updated successfully!"
   fi
   exit
