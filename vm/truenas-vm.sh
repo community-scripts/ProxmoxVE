@@ -33,7 +33,8 @@ function truenas_iso_lookup() {
   local BASE_URL="https://download.truenas.com"
   local current_year=$(date +%y)
   local last_year=$(date -d "1 year ago" +%y)
-  local year_pattern="${current_year}\.|${last_year}\."
+  local next_year=$(date -d "1 year" +%y)
+  local year_pattern="${current_year}\.|${last_year}\.|${next_year}\."
 
   declare -A latest_stables
   local pre_releases=()
