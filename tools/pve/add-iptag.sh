@@ -557,9 +557,7 @@ is_valid_ipv4() {
 
 # Get VM IPs using improved methods
 get_vm_ips() {
-    local vmid=$1 ips=""
-    local vm_config="/etc/pve/qemu-server/${vmid}.conf"
-    [[ ! -f "$vm_config" ]] && return
+    local vmid=$1 config="$2" ips=""
     
     debug_log "vm $vmid: starting IP detection"
     
@@ -576,14 +574,15 @@ get_vm_ips() {
     fi
     
     # Get MAC addresses from config
-    local mac_addresses=$(grep -E "^net[0-9]+:" "$vm_config" | grep -oE "([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}" | head -3)
+    local mac_addresses
+    mac_addresses=$(grep -E "^net[0-9]+:" <<< "$config" | grep -oE "([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}" | head -3)
     debug_log "vm $vmid: found MACs: $mac_addresses"
     
     # Method 1: QEMU guest agent (most reliable for current IP). Only query it
     # when the agent is actually enabled in the VM config, otherwise the call
     # blocks until the timeout on every VM without an agent.
     local agent_enabled=0
-    if [[ "$(grep -E '^agent:' "$vm_config" 2>/dev/null)" =~ (^agent:[[:space:]]*1|enabled=1) ]]; then
+    if [[ "$(grep '^agent:' <<< "$config")" =~ (^agent:[[:space:]]*1|enabled=1) ]]; then
         agent_enabled=1
     fi
     if [[ "$agent_enabled" == "1" ]] && command -v qm >/dev/null 2>&1; then
@@ -666,8 +665,6 @@ get_vm_ips() {
     echo "$unique_ips"
 }
 
-# Cache for configs to avoid repeated reads
-declare -A CONFIG_CACHE
 declare -A IP_CACHE
 # Status cache populated once per check from `pct list` / `qm list` to avoid
 # spawning an expensive `pct status` / `qm status` (Perl) per guest each cycle.
@@ -676,8 +673,19 @@ declare -A STATUS_CACHE
 # Update tags for container or VM
 update_tags() {
     local type="$1" vmid="$2"
-    local current_ips_full
-    local current_tags_raw=""
+    local config_file network_config current_ips_full current_tags_raw
+
+    if [[ "$type" == "lxc" ]]; then
+        config_file="/etc/pve/lxc/${vmid}.conf"
+    else
+        config_file="/etc/pve/qemu-server/${vmid}.conf"
+    fi
+
+    # Active settings end at the first section header (pending changes or snapshots).
+    if ! network_config=$(sed -En '/^\[/q; /^(agent|net[0-9]+):/p' "$config_file" 2>/dev/null); then
+        log_warning "Skipping $type $vmid: cannot read $config_file"
+        return
+    fi
 
     # Get IPs with caching
     local cache_key="${type}_${vmid}"
@@ -686,25 +694,15 @@ update_tags() {
         debug_log "$type $vmid: using cached IPs"
     else
         if [[ "$type" == "lxc" ]]; then
-            current_ips_full=$(get_lxc_ips "${vmid}")
+            current_ips_full=$(get_lxc_ips "$vmid" "$network_config")
         else
-            current_ips_full=$(get_vm_ips "${vmid}")
+            current_ips_full=$(get_vm_ips "$vmid" "$network_config")
         fi
         IP_CACHE[$cache_key]="$current_ips_full"
     fi
 
-    # Get current tags (optimized file reading)
-    if [[ "$type" == "lxc" ]]; then
-        local config_file="/etc/pve/lxc/${vmid}.conf"
-        if [[ -f "$config_file" ]]; then
-            current_tags_raw=$(grep "^tags:" "$config_file" 2>/dev/null | cut -d: -f2 | sed 's/^[[:space:]]*//')
-        fi
-    else
-        local vm_config="/etc/pve/qemu-server/${vmid}.conf"
-        if [[ -f "$vm_config" ]]; then
-            current_tags_raw=$(grep "^tags:" "$vm_config" 2>/dev/null | cut -d: -f2 | sed 's/^[[:space:]]*//')
-        fi
-    fi
+    # Read active tags after the probes so edits made while waiting are preserved.
+    current_tags_raw=$(sed -n '/^\[/q; s/^tags:[[:space:]]*//p' "$config_file" 2>/dev/null) || return
 
     local current_tags=() next_tags=() current_ip_tags=()
     if [[ -n "$current_tags_raw" ]]; then
@@ -917,7 +915,6 @@ check() {
     log_info "Starting periodic check"
     
     # Clear caches before each run
-    CONFIG_CACHE=()
     IP_CACHE=()
     STATUS_CACHE=()
     
@@ -960,7 +957,7 @@ main() {
 
 # Simple LXC IP detection
 get_lxc_ips() {
-    local vmid=$1
+    local vmid=$1 config="$2"
     
     debug_log "lxc $vmid: starting IP detection"
     
@@ -978,22 +975,21 @@ get_lxc_ips() {
     local ips=""
     
     # Method 1: Check Proxmox config for ALL static IPs (multiple interfaces)
-    local pve_lxc_config="/etc/pve/lxc/${vmid}.conf"
-    if [[ -f "$pve_lxc_config" ]]; then
-        local static_ips=$(grep -E "^net[0-9]+:" "$pve_lxc_config" 2>/dev/null | grep -oE 'ip=([0-9]{1,3}\.){3}[0-9]{1,3}' | cut -d'=' -f2)
-        if [[ -n "$static_ips" ]]; then
-            while IFS= read -r ip; do
-                if [[ "$ip" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
-                    debug_log "lxc $vmid: found static IP $ip in config"
-                    ips="${ips}${ips:+ }${ip}"
-                fi
-            done <<< "$static_ips"
-        fi
+    local static_ips
+    static_ips=$(grep -oE 'ip=([0-9]{1,3}\.){3}[0-9]{1,3}' <<< "$config" | cut -d'=' -f2)
+    if [[ -n "$static_ips" ]]; then
+        while IFS= read -r ip; do
+            if [[ "$ip" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
+                debug_log "lxc $vmid: found static IP $ip in config"
+                ips="${ips}${ips:+ }${ip}"
+            fi
+        done <<< "$static_ips"
     fi
     
     # Method 2: ARP table lookup for ALL MAC addresses if no static IPs found
-    if [[ -z "$ips" && -f "$pve_lxc_config" ]]; then
-        local mac_addrs=$(grep -Eo 'hwaddr=([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}' "$pve_lxc_config" | cut -d'=' -f2)
+    if [[ -z "$ips" ]]; then
+        local mac_addrs
+        mac_addrs=$(grep -Eo 'hwaddr=([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}' <<< "$config" | cut -d'=' -f2)
         if [[ -n "$mac_addrs" ]]; then
             # Snapshot the neighbor table once instead of per MAC
             local neigh_table
