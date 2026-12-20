@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/sebadob/rauthy
+# Source: https://sebadob.github.io/rauthy/ | Github: https://github.com/sebadob/rauthy
 
 APP="Rauthy"
 var_tags="${var_tags:-auth;sso;oidc}"

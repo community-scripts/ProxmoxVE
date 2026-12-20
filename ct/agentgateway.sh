@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: andy-vdg
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://agentgateway.dev/
+# Source: https://agentgateway.dev/ | Github: https://github.com/agentgateway/agentgateway
 
 APP="agentgateway"
 var_tags="${var_tags:-ai;proxy;mcp}"

@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: esatbayhan
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://www.firecrawl.dev/
+# Source: https://www.firecrawl.dev/ | Github: https://github.com/firecrawl/firecrawl
 
 APP="Firecrawl"
 var_tags="${var_tags:-scraping;ai;crawler}"

@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: bysinka-95
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/grafana/loki
+# Source: https://grafana.com/oss/loki | Github: https://github.com/grafana/loki
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

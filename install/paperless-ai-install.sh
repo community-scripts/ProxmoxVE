@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/clusterzx/paperless-ai
+# Source: https://clusterzx.github.io/paperless-ai/ | Github: https://github.com/clusterzx/paperless-ai
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

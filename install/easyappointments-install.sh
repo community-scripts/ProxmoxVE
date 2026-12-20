@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/alextselegidis/easyappointments
+# Source: https://easyappointments.org/ | Github: https://github.com/alextselegidis/easyappointments
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

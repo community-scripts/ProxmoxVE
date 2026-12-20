@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 tteck | community-scripts ORG
 # Author: tteck (tteckster)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/TriliumNext/Trilium
+# Source: https://triliumnotes.org/ | Github: https://github.com/TriliumNext/Trilium
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/EgalitarianMonkey/hometube
+# Source: https://hometube.latentnoise.dev/ | Github: https://github.com/EgalitarianMonkey/hometube
 
 APP="HomeTube"
 var_tags="${var_tags:-media;youtube;downloader}"

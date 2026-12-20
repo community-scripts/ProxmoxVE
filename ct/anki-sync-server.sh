@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://docs.ankiweb.net/sync-server.html
+# Source: https://docs.ankiweb.net/sync-server.html | Github: https://github.com/ankitects/anki
 
 APP="Anki-Sync-Server"
 var_tags="${var_tags:-anki;flashcards;sync}"

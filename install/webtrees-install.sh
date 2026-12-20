@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: sudofly
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://webtrees.net/
+# Source: https://webtrees.net/ | Github: https://github.com/fisharebest/webtrees
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://www.mumble.info/
+# Source: https://www.mumble.info/ | Github: https://github.com/mumble-voip/mumble
 
 APP="Mumble"
 var_tags="${var_tags:-voice;chat;gaming}"

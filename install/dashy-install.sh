@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 tteck | community-scripts ORG
 # Author: tteck (tteckster) | Co-Author: CrazyWolf13
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://dashy.to/
+# Source: https://dashy.to/ | Github: https://github.com/lissy93/dashy
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

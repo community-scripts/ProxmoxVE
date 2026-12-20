@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: Snarkenfaugister
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/pocket-id/pocket-id
+# Source: https://pocket-id.org/ | Github: https://github.com/pocket-id/pocket-id
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

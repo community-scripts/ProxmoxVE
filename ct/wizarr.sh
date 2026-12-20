@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: vhsdream
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/wizarrrr/wizarr
+# Source: https://docs.wizarr.dev/ | Github: https://github.com/wizarrrr/wizarr
 
 APP="Wizarr"
 var_tags="${var_tags:-media;arr}"

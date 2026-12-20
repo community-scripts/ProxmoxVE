@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: untect
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/madeofpendletonwool/PinePods
+# Source: https://pinepods.online/ | Github: https://github.com/madeofpendletonwool/PinePods
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

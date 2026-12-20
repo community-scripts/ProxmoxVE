@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 tteck | community-scripts ORG
 # Author: tteck (tteckster) | Co-Author: ulmentflam
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/ipfs/kubo
+# Source: https://docs.ipfs.tech/how-to/command-line-quick-start/ | Github: https://github.com/ipfs/kubo
 
 APP="Kubo"
 var_tags="${var_tags:-sharing}"

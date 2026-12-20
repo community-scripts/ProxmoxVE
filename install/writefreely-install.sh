@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: StellaeAlis
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/writefreely/writefreely
+# Source: https://writefreely.org/ | Github: https://github.com/writefreely/writefreely
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

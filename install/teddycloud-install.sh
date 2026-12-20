@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: Dominik Siebel (dsiebel)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/toniebox-reverse-engineering/teddycloud
+# Source: https://toniebox-reverse-engineering.github.io/docs/tools/teddycloud/ | Github: https://github.com/toniebox-reverse-engineering/teddycloud
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

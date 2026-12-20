@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: AlphaLawless
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/alexjustesen/speedtest-tracker
+# Source: https://speedtest-tracker.dev/ | Github: https://github.com/alexjustesen/speedtest-tracker
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: Nicolas Pastorello (opastorello)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://anubis.techaro.lol/
+# Source: https://anubis.techaro.lol/ | Github: https://github.com/TecharoHQ/anubis
 
 APP="Anubis"
 var_tags="${var_tags:-proxy;security}"

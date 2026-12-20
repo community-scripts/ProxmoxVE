@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/rustfs/rustfs
+# Source: https://rustfs.com/download/ | Github: https://github.com/rustfs/rustfs
 
 APP="RustFS"
 var_tags="${var_tags:-storage;s3}"

@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/chroma-core/chroma
+# Source: https://www.trychroma.com/ | Github: https://github.com/chroma-core/chroma
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

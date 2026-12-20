@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/ShokoAnime/ShokoServer
+# Source: https://shokoanime.com/ | Github: https://github.com/ShokoAnime/ShokoServer
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

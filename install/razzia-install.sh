@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: Owen Voke (owenvoke)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/Ralex91/Razzia
+# Source: https://razzia.app/ | Github: https://github.com/Ralex91/Razzia
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

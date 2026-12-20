@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: Yusuf Gundogdu (yusuf-gundogdu)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://libredb.org
+# Source: https://libredb.org | Github: https://github.com/libredb/libredb-studio
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: Jamie (jamiej)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/lemonade-sdk/lemonade
+# Source: https://lemonade-server.ai/ | Github: https://github.com/lemonade-sdk/lemonade
 
 APP="Lemonade-Server"
 var_tags="${var_tags:-ai}"

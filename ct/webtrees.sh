@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: sudofly
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://webtrees.net/
+# Source: https://webtrees.net/ | Github: https://github.com/fisharebest/webtrees
 
 APP="Webtrees"
 var_tags="${var_tags:-genealogy;cms}"

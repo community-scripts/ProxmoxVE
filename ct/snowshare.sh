@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: TuroYT
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/TuroYT/snowshare
+# Source: https://s.romain-pinsolle.fr/ | Github: https://github.com/TuroYT/snowshare
 
 APP="SnowShare"
 var_tags="${var_tags:-file-sharing}"

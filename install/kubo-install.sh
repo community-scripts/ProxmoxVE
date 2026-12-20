@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 tteck | community-scripts ORG
 # Author: tteck (tteckster) | Co-Author: ulmentflam
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/ipfs/kubo
+# Source: https://docs.ipfs.tech/how-to/command-line-quick-start/ | Github: https://github.com/ipfs/kubo
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color
