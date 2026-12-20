@@ -195,6 +195,7 @@ msg_ok "Created Service"
 msg_info "Starting Services"
 sed -i 's/user npm/user root/g; s/^pid/#pid/g' /usr/local/openresty/nginx/conf/nginx.conf
 sed -r -i 's/^([[:space:]]*)su npm npm/\1#su npm npm/g;' /etc/logrotate.d/nginx-proxy-manager
+sed -i 's|kill -USR1 `cat /run/nginx/nginx.pid 2>/dev/null` 2>/dev/null|/usr/local/openresty/nginx/sbin/nginx -s reopen 2>/dev/null|' /etc/logrotate.d/nginx-proxy-manager
 systemctl enable -q --now openresty
 systemctl enable -q --now npm
 msg_ok "Started Services"
