@@ -167,9 +167,9 @@ EOF
     fi
     VCHORD_RELEASE="1.1.1"
     PG_VERSION=$(ls /etc/postgresql/ 2>/dev/null | sort -V | tail -1)
-    PG_VERSION=${PG_VERSION:-16}
     [[ -f ~/.vchord_version ]] && mv ~/.vchord_version ~/.vectorchord
-    if check_for_gh_release "VectorChord" "supervc-stack/VectorChord" "${VCHORD_RELEASE}" "updated together with Immich after testing"; then
+    # no local cluster means the database lives on another host; leave VectorChord to it
+    if [[ -n "$PG_VERSION" ]] && check_for_gh_release "VectorChord" "supervc-stack/VectorChord" "${VCHORD_RELEASE}" "updated together with Immich after testing"; then
       # dead tuples in smart_search/face_search make the REINDEX below fail with
       # "missing chunk ... for toast value" on VectorChord 1.0.0 (#15588); must vacuum
       # while still on the old extension version, a post-upgrade vacuum errors instead
@@ -406,6 +406,10 @@ EOF
     fi
     if grep -q "^ExecStart=${INSTALL_DIR}/ml_start.sh" /etc/systemd/system/immich-ml.service; then
       sed -i "s|^ExecStart=.*|ExecStart=${ML_DIR}/ml_start.sh|" /etc/systemd/system/immich-ml.service
+      systemctl daemon-reload
+    fi
+    if grep -q '^Requires=postgresql.service' /etc/systemd/system/immich-web.service; then
+      sed -i 's/^Requires=postgresql.service/Wants=postgresql.service/' /etc/systemd/system/immich-web.service
       systemctl daemon-reload
     fi
 

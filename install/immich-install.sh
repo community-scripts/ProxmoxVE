@@ -464,7 +464,7 @@ cat <<EOF >/etc/systemd/system/immich-web.service
 Description=Immich Web Service
 After=network.target
 Requires=redis-server.service
-Requires=postgresql.service
+Wants=postgresql.service
 Requires=immich-ml.service
 
 [Service]
