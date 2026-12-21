@@ -22,7 +22,8 @@ confirm_external_installer "https://iobroker.net/" "https://iobroker.net/install
 NODE_VERSION="24" NPM_VERSION="11" setup_nodejs
 
 msg_info "Installing ioBroker (Patience)"
-$STD bash <(curl -fsSL https://iobroker.net/install.sh)
+$STD bash <(curl -fsSL https://iobroker.net/install.sh) --no-autostart
+systemctl start iobroker
 msg_ok "Installed ioBroker"
 
 motd_ssh
