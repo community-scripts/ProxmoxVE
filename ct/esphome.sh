@@ -15,6 +15,7 @@ var_os="${var_os:-debian}"
 var_version="${var_version:-13}"
 var_arm64="${var_arm64:-yes}"
 var_unprivileged="${var_unprivileged:-1}"
+export var_remote_build_only="${var_remote_build_only:-no}"
 
 header_info "$APP"
 variables
@@ -98,5 +99,12 @@ description
 
 msg_ok "Completed successfully!\n"
 echo -e "${CREATING}${GN}${APP} setup has been successfully initialized!${CL}"
-echo -e "${INFO}${YW}Access it using the following URL:${CL}"
-echo -e "${GATEWAY}${BGN}http://${IP}:6052${CL}"
+if [[ "$var_remote_build_only" == "yes" ]]; then
+  echo -e "${INFO}${YW}In ESPHome Device Builder, open Settings > Send builds and pair with ${IP} (default port 6055).${CL}"
+  echo -e "${INFO}${YW}Run this in the container to verify the fingerprint and get the one-time pairing key:${CL}"
+  echo -e "${TAB3}${BGN}journalctl -u esphome-device-builder -b -n 50 --no-pager${CL}"
+  echo -e "${INFO}${YW}If the pairing window expires, run systemctl restart esphome-device-builder and check the log again.${CL}"
+else
+  echo -e "${INFO}${YW}Access it using the following URL:${CL}"
+  echo -e "${GATEWAY}${BGN}http://${IP}:6052${CL}"
+fi
