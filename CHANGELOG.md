@@ -606,6 +606,26 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
 </details>
 
+## 2026-12-20
+
+### 🆕 New Scripts
+
+  - TryPost [@MickLesk](https://github.com/MickLesk) ([#19514](https://github.com/community-scripts/ProxmoxVE/pull/19514))
+
+### 🚀 Updated Scripts
+
+  - #### 🐞 Bug Fixes
+
+    - MyIP: rebuild the app and preserve local data on update [@karl-oscar233](https://github.com/karl-oscar233) ([#19513](https://github.com/community-scripts/ProxmoxVE/pull/19513))
+    - TRIP: rebuild the virtual environment and keep settings on update [@karl-oscar233](https://github.com/karl-oscar233) ([#19507](https://github.com/community-scripts/ProxmoxVE/pull/19507))
+    - truenas-vm: update ISO lookup to include next year [@juronja](https://github.com/juronja) ([#19512](https://github.com/community-scripts/ProxmoxVE/pull/19512))
+    - pricebuddy: bump PHP to 8.5 [@4evour](https://github.com/4evour) ([#19511](https://github.com/community-scripts/ProxmoxVE/pull/19511))
+    - mail-archiver: keep the new version and new settings on update [@MickLesk](https://github.com/MickLesk) ([#19503](https://github.com/community-scripts/ProxmoxVE/pull/19503))
+
+  - #### 🔧 Refactor
+
+    - Add website and GitHub URLs to Source lines [@CrazyWolf13](https://github.com/CrazyWolf13) ([#19496](https://github.com/community-scripts/ProxmoxVE/pull/19496))
+
 ## 2026-12-19
 
 ### 🚀 Updated Scripts
