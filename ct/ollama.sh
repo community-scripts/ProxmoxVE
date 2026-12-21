@@ -43,12 +43,13 @@ function update_script() {
       msg_error "Download or deployment failed – check network connectivity and GitHub API availability (installed Ollama left unchanged)"
       exit 250
     fi
-    # If /dev/kfd exists assume an AMD GPU is installed, and install ROCM support for ollama
+    # If /dev/kfd exists assume an AMD GPU is installed, and install ROCm suport for Ollama
     # FORCE_UPDATE: the staging dir is always fresh, but fetch_and_deploy_gh_release skips
     # ROCm if ~/.ollama-rocm-com already holds the latest version, which would leave ROCm out
     if [[ -e /dev/kfd ]]; then
-      if ! FORCE_UPDATE=1 fetch_and_deploy_gh_release "ollama-rocm-com" "ollama/ollama" "prebuild" "latest" "$OLLAMA_INSTALL_DIR/lib" "ollama-linux-amd64-rocm.tar.zst"; then
-        msg_error "Failed to download or deploy Ollama AMD ROCM suport – check network connectivity and GitHub API availability"
+      if ! FORCE_UPDATE=1 fetch_and_deploy_gh_release "ollama-rocm-com" "ollama/ollama" "prebuild" "latest" "$OLLAMA_STAGING_DIR/lib" "ollama-linux-amd64-rocm.tar.zst"; then
+        rm -rf "$OLLAMA_STAGING_DIR"
+        msg_error "Download or deployment of Ollama ROCm support failed – check network connectivity and GitHub API availability (installed Ollama left unchanged)"
         exit 250
       fi
     fi
