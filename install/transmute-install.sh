@@ -14,7 +14,7 @@ network_check
 update_os
 
 PYTHON_VERSION="3.13" setup_uv
-NODE_VERSION="25" setup_nodejs
+NODE_VERSION="26" setup_nodejs
 setup_ffmpeg
 setup_gs
 
