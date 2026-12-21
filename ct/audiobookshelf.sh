@@ -31,7 +31,7 @@ function update_script() {
   fi
 
   msg_info "Updating AudiobookShelf"
-  apt_update_safe
+  $STD apt-get update --allow-releaseinfo-change
   $STD apt upgrade -y
   msg_ok "Updated AudiobookShelf"
   msg_ok "Updated successfully!"
