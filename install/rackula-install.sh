@@ -14,7 +14,9 @@ network_check
 update_os
 
 msg_info "Installing Dependencies"
-$STD apt install -y nginx
+$STD apt install -y \
+  nginx \
+  unzip
 msg_ok "Installed Dependencies"
 
 msg_info "Installing Bun"
