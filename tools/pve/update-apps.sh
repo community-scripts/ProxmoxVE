@@ -605,6 +605,18 @@ for container in $CHOICE; do
     UPDATE_BUILD_RESOURCES=1
   fi
 
+  case "$os" in
+  alpine) update_shell=ash ;;
+  archlinux | fedora | rocky | centos | alma | ubuntu | debian | devuan | opensuse) update_shell=bash ;;
+  *) update_shell="" ;;
+  esac
+  if [[ -z "$update_shell" ]] && [[ "$var_dry_run" != "yes" ]]; then
+    echo -e "${YW}[WARN]${CL} Container $container skipped (unsupported ostype '${os:-unknown}')"
+    log_result "$container" "$service" "SKIPPED" "Unsupported ostype '${os:-unknown}'"
+    log_write "Container $container ($service): SKIPPED — unsupported ostype '${os:-unknown}'"
+    continue
+  fi
+
   #3) if build resources are different than run resources, then:
   if [ "$UPDATE_BUILD_RESOURCES" -eq "1" ] && [[ "$var_dry_run" != "yes" ]]; then
     pct set "$container" --cores "$build_cpu" --memory "$build_ram"
@@ -624,17 +636,10 @@ for container in $CHOICE; do
   # Prepend a no-op 'clear' wrapper to PATH so update scripts calling clear
   # don't fail without a TTY — works for all shells incl. ash (no export -f)
   SETUP_CMD="mkdir -p /tmp/.nc; printf '#!/bin/sh\n:\n' > /tmp/.nc/clear; chmod +x /tmp/.nc/clear; export PATH=/tmp/.nc:\$PATH; export TERM=dumb; "
-  case "$os" in
-  alpine) update_shell=ash ;;
-  archlinux | fedora | rocky | centos | alma | ubuntu | debian | devuan | opensuse) update_shell=bash ;;
-  *) update_shell="" ;;
-  esac
   update_out=$(mktemp)
   exit_code=0
-  if [[ -n "$update_shell" ]]; then
-    pct exec "$container" -- "$update_shell" -c "${SETUP_CMD}${UPDATE_CMD}" 2>&1 | tee "$update_out"
-    exit_code=${PIPESTATUS[0]}
-  fi
+  pct exec "$container" -- "$update_shell" -c "${SETUP_CMD}${UPDATE_CMD}" 2>&1 | tee "$update_out"
+  exit_code=${PIPESTATUS[0]}
   # The engine in the container leaves what failed in an .errinfo file; without it
   # the report says only "exit code: 1".
   update_detail=""
