@@ -62,6 +62,7 @@ msg_info "Installing ConvertX"
 cd /opt/convertx
 mkdir -p data
 $STD bun install
+$STD bun run build:bin
 
 JWT_SECRET=$(random_password 32)
 cat <<EOF >/opt/convertx/.env
@@ -81,7 +82,8 @@ After=network.target
 Type=exec
 WorkingDirectory=/opt/convertx
 EnvironmentFile=/opt/convertx/.env
-ExecStart=/bin/bun dev
+Environment=NODE_ENV=production
+ExecStart=/opt/convertx/dist/convertx
 Restart=always
 
 [Install]
