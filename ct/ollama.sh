@@ -43,6 +43,13 @@ function update_script() {
       msg_error "Download or deployment failed – check network connectivity and GitHub API availability (installed Ollama left unchanged)"
       exit 250
     fi
+    # If /dev/kfd exists assume an AMD GPU is installed, and install ROCM support for ollama
+    if [[ -e /dev/kfd ]]; then
+      if ! fetch_and_deploy_gh_release "ollama-rocm-com" "ollama/ollama" "prebuild" "latest" "$OLLAMA_INSTALL_DIR/lib" "ollama-linux-amd64-rocm.tar.zst"; then
+        msg_error "Failed to download or deploy Ollama AMD ROCM suport – check network connectivity and GitHub API availability"
+        exit 250
+      fi
+    fi
 
     msg_info "Stopping Services"
     systemctl stop ollama
