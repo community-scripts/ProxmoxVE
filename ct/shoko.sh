@@ -31,6 +31,12 @@ function update_script() {
     exit
   fi
 
+  local runtime_installed=false
+  if ! is_package_installed "aspnetcore-runtime-10.0"; then
+    DOTNET_VERSION="10" DOTNET_TYPE="aspnetcore" setup_dotnet
+    runtime_installed=true
+  fi
+
   if check_for_gh_release "shoko" "ShokoAnime/ShokoServer"; then
     msg_info "Stopping Service"
     systemctl stop shoko
@@ -43,6 +49,8 @@ function update_script() {
     systemctl start shoko
     msg_ok "Started Service"
     msg_ok "Updated successfully!"
+  elif [[ "$runtime_installed" == true ]] && systemctl is-failed --quiet shoko; then
+    systemctl start shoko
   fi
   exit
 }
