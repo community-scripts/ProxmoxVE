@@ -36,23 +36,13 @@ function update_script() {
 
   if check_for_gh_release "firefly" "firefly-iii/firefly-iii"; then
     systemctl stop apache2
-    cp /opt/firefly/.env /opt/.env
-    rm -rf /opt/storage
-    cp -r /opt/firefly/storage /opt/storage
 
-    if [[ -d /opt/firefly/dataimporter ]]; then
-      cp /opt/firefly/dataimporter/.env /opt/dataimporter.env
-      IMPORTER_INSTALLED=1
-    fi
-
-    fetch_and_deploy_gh_release "firefly" "firefly-iii/firefly-iii" "prebuild" "latest" "/opt/firefly" "FireflyIII-*.zip"
+    create_backup /opt/firefly/.env /opt/firefly/storage
+    CLEAN_INSTALL=1 CLEAN_INSTALL_KEEP="dataimporter" fetch_and_deploy_gh_release "firefly" "firefly-iii/firefly-iii" "prebuild" "latest" "/opt/firefly" "FireflyIII-*.zip"
+    restore_backup
     setup_composer
 
     msg_info "Updating Firefly"
-    rm -rf /opt/firefly/storage
-    cp -r /opt/storage /opt/firefly/storage
-    cp /opt/.env /opt/firefly/.env
-
     chown -R www-data:www-data /opt/firefly
     chmod -R 775 /opt/firefly/storage
     mkdir -p /opt/firefly/storage/framework/cache/data
@@ -78,17 +68,18 @@ function update_script() {
     $STD runuser -u www-data -- php artisan optimize
     msg_ok "Updated Firefly"
 
-    if [[ "${IMPORTER_INSTALLED:-0}" -eq 1 ]]; then
+    if [[ -d /opt/firefly/dataimporter ]]; then
+      create_backup /opt/firefly/dataimporter/.env /opt/firefly/dataimporter/storage
       CLEAN_INSTALL=1 fetch_and_deploy_gh_release "dataimporter" "firefly-iii/data-importer" "prebuild" "latest" "/opt/firefly/dataimporter" "DataImporter-v*.tar.gz"
+      restore_backup
 
       msg_info "Updating Firefly Importer"
-      if [[ -f /opt/dataimporter.env ]]; then
-        cp /opt/dataimporter.env /opt/firefly/dataimporter/.env
-      fi
       chown -R www-data:www-data /opt/firefly/dataimporter
+      cd /opt/firefly/dataimporter
+      $STD runuser -u www-data -- php artisan cache:clear file
+      $STD runuser -u www-data -- php artisan view:clear
       msg_ok "Updated Firefly Importer"
     fi
-    rm -rf /opt/storage /opt/.env /opt/dataimporter.env
     systemctl start apache2
     msg_ok "Updated successfully!"
   fi
