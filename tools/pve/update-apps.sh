@@ -531,7 +531,10 @@ for container in $CHOICE; do
   fi
 
   #0.5) Rewrite a retired Gitea base before anything reads it.
-  repair_update_url "$container"
+  # Dry-run leaves the container untouched; detect_service still finds /ct/<name>.sh in a Gitea URL.
+  if [[ "$var_dry_run" != "yes" ]]; then
+    repair_update_url "$container"
+  fi
 
   #1) Detect service using the service name in the update command
   detect_service $container
