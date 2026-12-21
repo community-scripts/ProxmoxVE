@@ -681,6 +681,14 @@ for container in $CHOICE; do
     log_result "$container" "$service" "SKIPPED" "Storage critically low on /boot (>80%)"
     log_write "Container $container ($service): SKIPPED — storage critically low on /boot"
   elif [ "$BACKUP_CHOICE" == "yes" ]; then
+    # vzdump skips volume mount points without backup=1, and pct restore --force deletes them.
+    unbacked_mps=$(pct config "$container" | awk -F': ' '/^mp[0-9]+: / && $2 !~ /^\// && $2 !~ /(^|,)backup=1(,|$)/ {printf "%s ", $1}')
+    if [[ -n "$unbacked_mps" ]]; then
+      msg_error "Update failed for container $container ($service, exit code: $exit_code)${update_detail:+: $update_detail} — not restored automatically: mount points ${unbacked_mps% } are not in the backup and pct restore --force would delete them. Restore the backup from $STORAGE_CHOICE by hand"
+      log_result "$container" "$service" "FAILED" "Update failed (exit $exit_code) — not restored, mount points ${unbacked_mps% } not in backup"
+      log_write "Container $container ($service): FAILED — not restored, mount points ${unbacked_mps% } not in backup"
+      exit 235
+    fi
     msg_error "Update failed for container $container ($service, exit code: $exit_code)${update_detail:+: $update_detail} — attempting restore"
     log_write "Container $container ($service): FAILED (exit $exit_code) — attempting restore"
     msg_info "Restoring LXC $container from backup ($STORAGE_CHOICE)"
