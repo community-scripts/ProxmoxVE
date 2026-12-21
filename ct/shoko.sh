@@ -31,7 +31,6 @@ function update_script() {
     exit
   fi
 
-  # Shoko 6 may already be installed with only the .NET 8 runtime.
   local runtime_installed=false
   if ! is_package_installed "aspnetcore-runtime-10.0"; then
     DOTNET_VERSION="10" DOTNET_TYPE="aspnetcore" setup_dotnet
