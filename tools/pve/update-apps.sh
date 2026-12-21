@@ -196,6 +196,15 @@ function repair_update_url() {
   log_write "Container $container: rewrote the retired Gitea base in /usr/bin/update"
 }
 
+# Shut down a container this run started (uses the loop's $template and $status).
+function shutdown_if_started() {
+  local container="$1"
+  if [ "$template" == "false" ] && [ "$status" == "status: stopped" ]; then
+    echo -e "${BL}[Info]${GN} Shutting down${BL} $container ${CL} \n"
+    pct shutdown "$container" &>/dev/null &
+  fi
+}
+
 function detect_service() {
   local container="$1"
   local tmpdir update_file
@@ -541,6 +550,7 @@ for container in $CHOICE; do
     echo -e "${RD}[ERROR]${CL} Could not detect a valid service name for container $container"
     log_result "$container" "(unknown)" "ERROR" "Invalid or missing service name in /usr/bin/update"
     log_write "Container $container: ERROR — invalid or missing service name"
+    shutdown_if_started "$container"
     continue
   fi
 
@@ -549,6 +559,7 @@ for container in $CHOICE; do
     echo -e "${RD}[ERROR]${CL} Service '${service}' does not resolve to ct/${service}.sh"
     log_result "$container" "${service}" "ERROR" "No matching ct/${service}.sh script found"
     log_write "Container $container: ERROR — ct/${service}.sh not found"
+    shutdown_if_started "$container"
     continue
   fi
   if [ "${resolved_service}" != "${service}" ]; then
@@ -568,6 +579,7 @@ for container in $CHOICE; do
     echo -e "${RD}[ERROR]${CL} Failed to download ct/${service}.sh"
     log_result "$container" "${service}" "ERROR" "Failed to download ct/${service}.sh"
     log_write "Container $container (${service}): ERROR — failed to download install script"
+    shutdown_if_started "$container"
     continue
   fi
 
@@ -616,6 +628,7 @@ for container in $CHOICE; do
     dry_run_container "$container" "$service"
     log_result "$container" "$service" "DRY-RUN" "${DRY_RUN_RESULT:-version check only}"
     log_write "Container $container ($service): DRY-RUN — ${DRY_RUN_RESULT:-version check only}"
+    shutdown_if_started "$container"
     continue
   fi
 
@@ -659,10 +672,7 @@ for container in $CHOICE; do
     containers_needing_reboot+=("$container ($container_hostname)")
   fi
 
-  if [ "$template" == "false" ] && [ "$status" == "status: stopped" ]; then
-    echo -e "${BL}[Info]${GN} Shutting down${BL} $container ${CL} \n"
-    pct shutdown $container &>/dev/null &
-  fi
+  shutdown_if_started "$container"
 
   if [ $exit_code -eq 0 ]; then
     msg_ok "Updated container $container"
