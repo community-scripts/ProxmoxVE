@@ -68,7 +68,7 @@ function update_script() {
     $STD runuser -u www-data -- php artisan optimize
     msg_ok "Updated Firefly"
 
-    if [[ -d /opt/firefly/dataimporter ]]; then
+    if [[ -f /opt/firefly/dataimporter/.env && (-f /opt/firefly/dataimporter/artisan || -f "$HOME/.dataimporter.pending") ]]; then
       create_backup /opt/firefly/dataimporter/.env /opt/firefly/dataimporter/storage
       CLEAN_INSTALL=1 fetch_and_deploy_gh_release "dataimporter" "firefly-iii/data-importer" "prebuild" "latest" "/opt/firefly/dataimporter" "DataImporter-v*.tar.gz"
       restore_backup
@@ -79,6 +79,8 @@ function update_script() {
       $STD runuser -u www-data -- php artisan cache:clear file
       $STD runuser -u www-data -- php artisan view:clear
       msg_ok "Updated Firefly Importer"
+    elif [[ -d /opt/firefly/dataimporter ]]; then
+      msg_warn "Skipping incomplete Firefly Data Importer installation in /opt/firefly/dataimporter"
     fi
     systemctl start apache2
     msg_ok "Updated successfully!"
