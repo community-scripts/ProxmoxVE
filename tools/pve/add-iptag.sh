@@ -542,17 +542,11 @@ ip_in_cidrs() {
     return 1
 }
 
-# Check if IP is valid
+# Match only canonical decimal octets. Padded labels such as 01.02.03.04
+# are not IP tags and must not enter Bash arithmetic as octal numbers.
+readonly IPV4_OCTET='(0|[1-9][0-9]?|1[0-9]{2}|2[0-4][0-9]|25[0-5])'
 is_valid_ipv4() {
-    local ip="$1"
-    [[ "$ip" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] || return 1
-    
-    local IFS='.' parts
-    read -ra parts <<< "$ip"
-    for part in "${parts[@]}"; do
-        (( part >= 0 && part <= 255 )) || return 1
-    done
-    return 0
+    [[ "$1" =~ ^$IPV4_OCTET(\.$IPV4_OCTET){3}$ ]]
 }
 
 # Full addresses can always be replaced. The two short formats can replace
@@ -561,8 +555,7 @@ is_ip_tag() {
     is_valid_ipv4 "$1" && return 0
     case "${TAG_FORMAT:-$DEFAULT_TAG_FORMAT}" in
         last_octet|last_two_octets)
-            local octet='(0|[1-9][0-9]?|1[0-9]{2}|2[0-4][0-9]|25[0-5])'
-            [[ "$1" =~ ^$octet(\.$octet)?$ ]]
+            [[ "$1" =~ ^$IPV4_OCTET(\.$IPV4_OCTET)?$ ]]
             ;;
         *) return 1 ;;
     esac
@@ -1008,7 +1001,7 @@ get_lxc_ips() {
         if [[ -n "$mac_addrs" ]]; then
             # Snapshot the neighbor table once instead of per MAC
             local neigh_table
-            neigh_table=$(ip neighbor show 2>/dev/null)
+            neigh_table=$(ip neighbor show 2>/dev/null) || neigh_table=""
             while IFS= read -r mac_addr; do
                 [[ -z "$mac_addr" ]] && continue
                 local arp_ip=$(echo "$neigh_table" | grep -i "$mac_addr" | grep -oE '([0-9]{1,3}\.){3}[0-9]{1,3}' | head -1)
@@ -1024,8 +1017,9 @@ get_lxc_ips() {
     # Earlier methods can find only the primary net0/eth0 address; this probe
     # also discovers Docker bridges, Tailscale, and other guest interfaces.
     if [[ "${STATUS_CACHE[lxc_${vmid}]:-}" == "running" ]]; then
-        local container_ips=$(timeout 5s pct exec "$vmid" -- ip -4 addr show 2>/dev/null | grep -oE 'inet ([0-9]{1,3}\.){3}[0-9]{1,3}' | awk '{print $2}' | grep -v '127.0.0.1')
-        if [[ -n "$container_ips" ]]; then
+        local container_output container_ips
+        if container_output=$(timeout 5s pct exec "$vmid" -- ip -4 addr show 2>/dev/null); then
+            container_ips=$(grep -oE 'inet ([0-9]{1,3}\.){3}[0-9]{1,3}' <<< "$container_output" | awk '{print $2}' | grep -vxF '127.0.0.1')
             while IFS= read -r ip; do
                 if is_valid_ipv4 "$ip"; then
                     debug_log "lxc $vmid: found IP $ip via pct exec"
