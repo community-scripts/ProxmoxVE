@@ -37,8 +37,15 @@ function update_script() {
     systemctl stop joplin-server
     msg_ok "Stopped Services"
 
+    STORAGE_KEEP=""
+    while IFS= read -r STORAGE_PATH; do
+      if [[ "$STORAGE_PATH" == /opt/joplin-server/?* ]]; then
+        STORAGE_KEEP+=" ${STORAGE_PATH#/opt/joplin-server/}"
+      fi
+    done < <(sed -n 's/^STORAGE_DRIVER\(_FALLBACK\)\?=.*Path=\([^;"'"'"']*\).*/\2/p' /opt/joplin-server/.env)
+
     create_backup /opt/joplin-server/.env
-    CLEAN_INSTALL=1 fetch_and_deploy_gh_release "joplin-server" "laurent22/joplin" "tarball"
+    CLEAN_INSTALL=1 CLEAN_INSTALL_KEEP="${STORAGE_KEEP# }" fetch_and_deploy_gh_release "joplin-server" "laurent22/joplin" "tarball"
     restore_backup
 
     msg_info "Updating Joplin-Server"
