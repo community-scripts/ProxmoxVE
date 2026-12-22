@@ -14,10 +14,6 @@ network_check
 update_os
 
 PHP_VERSION="8.4" PHP_APACHE="YES" PHP_MODULE="xml,intl" setup_php
-if [[ "${var_freshrss_db:-sqlite}" == "postgresql" ]]; then
-  PG_VERSION="16" setup_postgresql
-  PG_DB_NAME="freshrss" PG_DB_USER="freshrss_usr" setup_postgresql_db
-fi
 
 fetch_and_deploy_gh_release "freshrss" "FreshRSS/FreshRSS" "tarball"
 
