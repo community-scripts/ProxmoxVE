@@ -606,6 +606,39 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
 </details>
 
+## 2026-12-21
+
+### 🚀 Updated Scripts
+
+  - #### 🐞 Bug Fixes
+
+    - jumpserver: take usql from the KoKo build [@MickLesk](https://github.com/MickLesk) ([#19541](https://github.com/community-scripts/ProxmoxVE/pull/19541))
+    - iobroker: start the service after the installer has set up [@MickLesk](https://github.com/MickLesk) ([#19542](https://github.com/community-scripts/ProxmoxVE/pull/19542))
+    - fix(nginxproxymanager): reopen OpenResty logs on logrotate [@wtangofoxtrot](https://github.com/wtangofoxtrot) ([#19516](https://github.com/community-scripts/ProxmoxVE/pull/19516))
+    - endurain: bump Python from 3.13 to 3.15 [@github-actions](https://github.com/apps/github-actions) ([#19531](https://github.com/community-scripts/ProxmoxVE/pull/19531))
+    - Shoko: install ASP.NET Core 10 for Shoko 6 and repair existing installs [@karl-oscar233](https://github.com/karl-oscar233) ([#19524](https://github.com/community-scripts/ProxmoxVE/pull/19524))
+    - frigate: bump Node.js from 20 to 22 [@github-actions](https://github.com/apps/github-actions) ([#19528](https://github.com/community-scripts/ProxmoxVE/pull/19528))
+    - endurain: bump Node.js from 24 to 26 [@github-actions](https://github.com/apps/github-actions) ([#19527](https://github.com/community-scripts/ProxmoxVE/pull/19527))
+    - transmute: bump Node.js from 25 to 26 [@github-actions](https://github.com/apps/github-actions) ([#19529](https://github.com/community-scripts/ProxmoxVE/pull/19529))
+
+  - #### ✨ New Features
+
+    - ESPHome: support headless Device Builder installs [@karl-oscar233](https://github.com/karl-oscar233) ([#19505](https://github.com/community-scripts/ProxmoxVE/pull/19505))
+
+  - #### 🔧 Refactor
+
+    - Audiobookshelf: accept the repository's new release info on update [@MickLesk](https://github.com/MickLesk) ([#19538](https://github.com/community-scripts/ProxmoxVE/pull/19538))
+
+### 💾 Core
+
+  - update: find scripts that moved from DevScripts [@MickLesk](https://github.com/MickLesk) ([core#359](https://github.com/community-scripts/core/pull/359))
+
+### 🧰 Tools
+
+  - #### 🐞 Bug Fixes
+
+    - monitor-all: skip instances locked by Proxmox [@higyigma](https://github.com/higyigma) ([#19520](https://github.com/community-scripts/ProxmoxVE/pull/19520))
+
 ## 2026-12-20
 
 ### 🆕 New Scripts
