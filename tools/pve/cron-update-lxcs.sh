@@ -69,46 +69,76 @@ review_script() {
   echo ""
 }
 
-# Prepare the whole replacement before writing. Removing the last job leaves a valid empty table.
+# Pass the reviewed download to add the job, or no argument to remove it.
 update_cron() (
-  local tmp error
+  local tmp error changed=1
   tmp=$(mktemp -d)
   trap 'rm -f "$tmp/current" "$tmp/next"; rmdir "$tmp"' EXIT
 
-  if ! error=$(LC_ALL=C crontab -l -u root 2>&1 >"$tmp/current"); then
+  # Debian crontab -l can exit successfully after a short write. Let cat check the file write.
+  if ! error=$({ LC_ALL=C crontab -l -u root | cat >"$tmp/current"; } 2>&1); then
     if [[ "$error" != "no crontab for root" || -s "$tmp/current" ]]; then
       err "Could not read root's crontab: $error"
       exit 1
     fi
   fi
 
-  awk -v worker="$LOCAL_SCRIPT" -v entry="${1:-}" '
+  awk -v worker="$LOCAL_SCRIPT" -v entry="${1:+$CRON_ENTRY}" '
     /^[[:space:]]*([#[:alpha:]_]|$)/ { print; next }
     {
       cmd = ($1 ~ /^@/ ? 2 : 6)
       if ($cmd ~ /^PATH=/) cmd++
-      if ($cmd == worker) next
-      if (($cmd == "bash" || $cmd == "/bin/bash") && $(cmd+1) == "-c" &&
-          $(cmd+2) ~ /^"\$\((curl|wget)$/ && /\/update-lxcs-cron\.sh[)[:space:]]/) next
-      print
+      shell = ($cmd ~ /^(\/(usr\/)?bin\/)?(ba)?sh$/)
+      script = shell ? $(cmd+1) : $cmd
+      sub(/[;&|<>].*$/, "", script)
+      managed = (script == worker || script == "\"" worker "\"" || script == "\047" worker "\047")
+
+      # Only inspect the legacy downloader URL, never comments or other arguments.
+      if (shell && $(cmd+1) == "-c" && $(cmd+2) ~ /^"\$\((curl|wget)$/) {
+        i = cmd+3
+        while ($i ~ /^-/) i++
+        if ($i ~ /^https:\/\/(raw\.githubusercontent\.com|github\.com)\/(community-scripts\/ProxmoxVE|tteck\/Proxmox)\// &&
+            $i ~ /\/(tools\/pve|misc)\/update-lxcs-cron\.sh(\)"|[;&|<>]|$)/) managed = 1
+      }
+      if (!managed) { print; next }
+
+      # Never discard a second command on the same line. Ignore comments and redirections.
+      line = $0
+      sub(/[[:space:]]+#.*/, "", line)
+      if (line != $0) {
+        # A quoted or escaped space before the hash may be part of an argument.
+        prefix = line
+        gsub(/"[^"\\]*"|\047[^\047\\]*\047/, "", prefix)
+        if (prefix ~ /["\047\\]/) line = $0
+      }
+      gsub(/&>>?|[<>]&([0-9]+|-)/, "", line)
+      if (line ~ /[;&|]/) {
+        print "Cron line " NR " may run other commands. Review the root crontab manually." > "/dev/stderr"
+        exit 1
+      }
     }
     END { if (entry != "") print entry }
   ' "$tmp/current" >"$tmp/next"
 
   if cmp -s "$tmp/current" "$tmp/next"; then
-    return 0
+    changed=0
   elif [[ $? -ne 1 ]]; then
     err "Could not compare crontabs"
     exit 1
   fi
-  crontab -u root - <"$tmp/next"
-  [[ -n "${1:-}" ]] || ok "Removed cron schedule"
+  # Prepare the table first and install the worker before activating its schedule.
+  if (( $# )); then install_worker "$1"; fi
+  if (( changed )); then
+    crontab -u root - <"$tmp/next"
+    (( $# )) || ok "Removed cron schedule"
+  fi
 )
 
-add() {
+add() (
   info "Downloading update script..."
   local tmp
   tmp=$(download_script) || exit 1
+  trap 'rm -f "$tmp"' EXIT
 
   local hash
   hash=$(sha256sum "$tmp" | awk '{print $1}')
@@ -128,13 +158,25 @@ add() {
   fi
 
   if ! confirm "Install this script and activate cron schedule?"; then
-    rm -f "$tmp"
     echo " Aborted."
     exit 0
   fi
 
-  install -m 0755 "$tmp" "$LOCAL_SCRIPT"
-  rm -f "$tmp"
+  update_cron "$tmp"
+  ok "Added cron schedule: Every Sunday at midnight"
+  echo ""
+  echo -e " \e[36mLocal script:\e[0m ${LOCAL_SCRIPT}"
+  echo -e " \e[36mConfig:\e[0m      ${CONF_FILE}"
+  echo -e " \e[36mLog file:\e[0m    ${LOG_FILE}"
+  echo ""
+)
+
+install_worker() (
+  local staged
+  staged=$(mktemp "${LOCAL_SCRIPT}.XXXXXXXX")
+  trap 'rm -f "$staged"' EXIT
+  install -m 0755 "$1" "$staged"
+  mv -fT "$staged" "$LOCAL_SCRIPT"
   ok "Installed script to ${LOCAL_SCRIPT}"
 
   if [[ ! -f "$CONF_FILE" ]]; then
@@ -154,15 +196,7 @@ EXCLUDE=
 CONF
     ok "Created config ${CONF_FILE}"
   fi
-
-  update_cron "$CRON_ENTRY"
-  ok "Added cron schedule: Every Sunday at midnight"
-  echo ""
-  echo -e " \e[36mLocal script:\e[0m ${LOCAL_SCRIPT}"
-  echo -e " \e[36mConfig:\e[0m      ${CONF_FILE}"
-  echo -e " \e[36mLog file:\e[0m    ${LOG_FILE}"
-  echo ""
-}
+)
 
 remove() {
   update_cron
