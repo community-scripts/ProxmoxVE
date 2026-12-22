@@ -78,8 +78,9 @@ EOF
   fi
 
   if ! dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libmimalloc3 2>/dev/null)" ge 3.1 ||
-    ! dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libde265-dev 2>/dev/null)" ge 1.0.16; then
+    ! dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libde265-dev 2>/dev/null)" ge 1.1.3; then
     msg_info "Installing/upgrading Testing repo packages"
+    apt_update_safe
     $STD apt install -t testing libmimalloc3 libde265-dev -y
     msg_ok "Installed/upgraded Testing repo packages"
   fi
