@@ -52,6 +52,7 @@ update_deb_based() {
       ! grep -qxF "$INSTALLED_VERSION" "$HOME/.vaultwarden" 2>/dev/null; then
       printf '%s\n' "$INSTALLED_VERSION" >"$HOME/.vaultwarden"
     fi
+    RESTART=0
     if check_for_gh_release "vaultwarden" "dani-garcia/vaultwarden"; then
       fetch_and_deploy_gh_release "vaultwarden" "dani-garcia/vaultwarden" "tarball" "latest" "/tmp/vaultwarden-src"
 
@@ -73,18 +74,17 @@ update_deb_based() {
       fi
       cd ~ && rm -rf /tmp/vaultwarden-src
       msg_ok "Updated VaultWarden to ${VAULT}"
-
-      msg_info "Starting Service"
-      systemctl start vaultwarden
-      msg_ok "Started Service"
+      RESTART=1
     else
       msg_ok "VaultWarden is already up-to-date"
     fi
 
     if check_for_gh_release "vaultwarden_webvault" "dani-garcia/bw_web_builds"; then
-      msg_info "Stopping Service"
-      systemctl stop vaultwarden
-      msg_ok "Stopped Service"
+      if [[ "$RESTART" == "0" ]]; then
+        msg_info "Stopping Service"
+        systemctl stop vaultwarden
+        msg_ok "Stopped Service"
+      fi
 
       msg_info "Updating Web-Vault to $WVRELEASE"
       rm -rf /opt/vaultwarden/web-vault
@@ -94,12 +94,15 @@ update_deb_based() {
 
       chown -R root:root /opt/vaultwarden/web-vault/
       msg_ok "Updated Web-Vault to ${WVRELEASE}"
+      RESTART=1
+    else
+      msg_ok "Web-Vault is already up-to-date"
+    fi
 
+    if [[ "$RESTART" == "1" ]]; then
       msg_info "Starting Service"
       systemctl start vaultwarden
       msg_ok "Started Service"
-    else
-      msg_ok "Web-Vault is already up-to-date"
     fi
 
     msg_ok "Updated successfully!"
