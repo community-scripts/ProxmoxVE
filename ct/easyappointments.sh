@@ -36,6 +36,7 @@ function update_script() {
   fi
 
   if check_for_gh_release "easyappointments" "alextselegidis/easyappointments"; then
+    PHP_VERSION="8.4" PHP_FPM="YES" PHP_MODULE="ldap" setup_php
     msg_info "Stopping Easy!Appointments"
     systemctl stop nginx php8.4-fpm
     msg_ok "Stopped Easy!Appointments"

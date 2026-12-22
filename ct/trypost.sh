@@ -35,6 +35,7 @@ function update_script() {
   fi
 
   if check_for_gh_release "trypost" "trypostit/trypost"; then
+    PHP_VERSION="8.5" PHP_FPM="YES" setup_php
     msg_info "Stopping TryPost"
     systemctl stop trypost-horizon trypost-scheduler trypost-reverb
     msg_ok "Stopped TryPost"

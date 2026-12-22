@@ -37,6 +37,7 @@ function update_script() {
 
   CURRENT=$(grep -oP "define\( 'MW_VERSION', '\K[0-9.]+" /opt/mediawiki/includes/Defines.php)
   if check_for_gh_tag "mediawiki" "wikimedia/mediawiki" "${CURRENT%.*}."; then
+    PHP_VERSION="8.3" PHP_FPM="YES" setup_php
     msg_info "Stopping MediaWiki"
     systemctl stop nginx php8.3-fpm
     msg_ok "Stopped MediaWiki"

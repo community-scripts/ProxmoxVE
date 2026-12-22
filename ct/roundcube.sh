@@ -35,6 +35,7 @@ function update_script() {
   fi
 
   if check_for_gh_release "roundcube" "roundcube/roundcubemail"; then
+    PHP_VERSION="8.4" PHP_FPM="YES" PHP_MODULE="ldap" setup_php
     msg_info "Stopping Roundcube"
     systemctl stop nginx
     msg_ok "Stopped Roundcube"
