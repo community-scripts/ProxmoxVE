@@ -44,6 +44,14 @@ function update_script() {
 
     restore_backup
 
+    if ! dpkg -s dotnet-sdk-11.0 &>/dev/null; then
+      msg_info "Upgrading .NET SDK to 11.0"
+      $STD apt update
+      $STD apt install -y dotnet-sdk-11.0
+      $STD apt remove -y dotnet-sdk-10.0
+      msg_ok "Upgraded .NET SDK to 11.0"
+    fi
+
     msg_info "Rebuilding Backend"
     cd /opt/budget-board/server
     $STD dotnet restore "BudgetBoard.WebAPI/BudgetBoard.WebAPI.csproj"
