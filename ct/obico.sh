@@ -51,7 +51,13 @@ function update_script() {
     fi
 
     IMPORTLIB_METADATA_PIN=$(grep -oP 'importlib_metadata==\K[0-9.]+' /opt/obico/backend/Dockerfile.base)
+    PYTHON_VERSION="3.12" setup_uv
     msg_info "Updating Python Environments"
+    for venv in /opt/obico/backend/.venv /opt/obico/ml_api/.venv; do
+      if ! grep -Eq '^version_info = 3\.12(\.|$)' "$venv/pyvenv.cfg" 2>/dev/null; then
+        $STD uv venv --clear --python 3.12 "$venv"
+      fi
+    done
     cd /opt/obico/backend
     $STD uv pip install -p .venv/bin/python -r requirements.txt
     $STD uv pip install -p .venv/bin/python "importlib_metadata==${IMPORTLIB_METADATA_PIN}"
