@@ -62,19 +62,40 @@ function perform_backup {
       "\nSelect what files/directories to backup:\n" 16 90 6 "${menu[@]}" 3>&1 1>&2 2>&3) || return
   done
 
+  local -A checked=()
   while IFS= read -r index; do
-    if [[ "$index" == "ALL" ]]; then
-      for entry in "${entries[@]}"; do
-        [[ -d "$entry" ]] && selected_directories+=("$entry/")
-      done
-      break
-    fi
-    selected_directories+=("${entries[index]}")
+    checked["$index"]=1
   done <<<"$selection"
+  for index in "${!entries[@]}"; do
+    entry=${entries[index]}
+    if [[ -n ${checked[ALL]:-} && -d "$entry" ]]; then
+      selected_directories+=("$entry/")
+    elif [[ -n ${checked[$index]:-} ]]; then
+      selected_directories+=("$entry")
+    fi
+  done
   if ((${#selected_directories[@]} == 0)); then
     whiptail --msgbox "No folders to back up in $DIR" 10 68
     return 1
   fi
+
+  # A destination inside a selected tree would archive the temporary file and previous backups.
+  local destination source_dir
+  if ! IFS= read -r -d '' destination < <(realpath -ze -- "$BACKUP_PATH"); then
+    whiptail --msgbox "Backup directory not found: $BACKUP_PATH" 10 68
+    return 1
+  fi
+  for entry in "${selected_directories[@]}"; do
+    [[ -d "$entry" && ! -L "${entry%/}" ]] || continue
+    if ! IFS= read -r -d '' source_dir < <(realpath -ze -- "$entry"); then
+      whiptail --msgbox "Source directory not found: $entry" 10 68
+      return 1
+    fi
+    if [[ "${destination%/}/" == "${source_dir%/}/"* ]]; then
+      whiptail --msgbox "Choose a backup directory outside the selected folders." 10 68
+      return 1
+    fi
+  done
 
   # Perform the backup
   header_info
