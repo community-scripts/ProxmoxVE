@@ -555,6 +555,19 @@ is_valid_ipv4() {
     return 0
 }
 
+# Full addresses can always be replaced. The two short formats can replace
+# each other, but in full mode a tag like 3.14 is a user label.
+is_ip_tag() {
+    is_valid_ipv4 "$1" && return 0
+    case "${TAG_FORMAT:-$DEFAULT_TAG_FORMAT}" in
+        last_octet|last_two_octets)
+            local octet='(0|[1-9][0-9]?|1[0-9]{2}|2[0-4][0-9]|25[0-5])'
+            [[ "$1" =~ ^$octet(\.$octet)?$ ]]
+            ;;
+        *) return 1 ;;
+    esac
+}
+
 # Get VM IPs using improved methods
 get_vm_ips() {
     local vmid=$1 config="$2" ips=""
@@ -587,10 +600,14 @@ get_vm_ips() {
     fi
     if [[ "$agent_enabled" == "1" ]] && command -v qm >/dev/null 2>&1; then
         debug_log "vm $vmid: querying guest agent"
-        local qm_ips=$(timeout 5 qm guest cmd "$vmid" network-get-interfaces 2>/dev/null | grep -oE '([0-9]{1,3}\.){3}[0-9]{1,3}' | grep -v "127.0.0.1")
+        # A failed or timed-out probe may have emitted a partial address list.
+        local qm_output qm_ips=""
+        if qm_output=$(timeout 5 qm guest cmd "$vmid" network-get-interfaces 2>/dev/null); then
+            qm_ips=$(grep -oE '([0-9]{1,3}\.){3}[0-9]{1,3}' <<< "$qm_output" | grep -vxF '127.0.0.1')
+        fi
         local qm_kept=0
         for qm_ip in $qm_ips; do
-            if [[ "$qm_ip" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
+            if is_valid_ipv4 "$qm_ip"; then
                 if ip_in_cidrs "$qm_ip" "${CIDR_LIST[*]}"; then
                     debug_log "vm $vmid: found IP $qm_ip via qm guest cmd"
                     ips+="$qm_ip "
@@ -609,7 +626,7 @@ get_vm_ips() {
         debug_log "vm $vmid: checking ARP table"
         # Snapshot the neighbor table once instead of per MAC
         local neigh_table
-        neigh_table=$(ip neighbor show 2>/dev/null)
+        neigh_table=$(ip neighbor show 2>/dev/null) || neigh_table=""
         for mac in $mac_addresses; do
             local mac_lower=$(echo "$mac" | tr '[:upper:]' '[:lower:]')
             
@@ -709,9 +726,9 @@ update_tags() {
         mapfile -t current_tags < <(echo "$current_tags_raw" | sed 's/;/\n/g')
     fi
 
-    # Separate IP/numeric and user tags
+    # Separate address tags from user labels
     for tag in "${current_tags[@]}"; do
-        if is_valid_ipv4 "${tag}" || [[ "$tag" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then
+        if is_ip_tag "$tag"; then
             current_ip_tags+=("${tag}")
         else
             next_tags+=("${tag}")
@@ -741,9 +758,9 @@ update_tags() {
     done
     debug_log "$type $vmid final formatted_ips: ${formatted_ips[*]}"
 
-    # If LXC and no IPs detected, do not touch tags at all
-    if [[ "$type" == "lxc" && ${#formatted_ips[@]} -eq 0 ]]; then
-        log_unchanged "LXC ${GRAY}${vmid}${NC}: No IP detected, tags unchanged"
+    # A stopped guest or failed probe gives us no replacement addresses.
+    if [[ ${#formatted_ips[@]} -eq 0 ]]; then
+        log_unchanged "${type^^} ${GRAY}${vmid}${NC}: No IP detected, tags unchanged"
         return
     fi
 
@@ -836,9 +853,7 @@ update_tags() {
         local ip_count=${#formatted_ips[@]}
         local status_msg=""
         
-        if [[ $ip_count -eq 0 ]]; then
-            status_msg="No IPs detected"
-        elif [[ $ip_count -eq 1 ]]; then
+        if [[ $ip_count -eq 1 ]]; then
             status_msg="IP tag [${GRAY}${formatted_ips[0]}${NC}] unchanged"
         else
             status_msg="${ip_count} IP tags [${GRAY}${formatted_ips[*]}${NC}] unchanged"
