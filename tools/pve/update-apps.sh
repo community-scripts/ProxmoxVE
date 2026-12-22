@@ -196,6 +196,15 @@ function repair_update_url() {
   log_write "Container $container: rewrote the retired Gitea base in /usr/bin/update"
 }
 
+# Shut down a container this run started (uses the loop's $template and $status).
+function shutdown_if_started() {
+  local container="$1"
+  if [ "$template" == "false" ] && [ "$status" == "status: stopped" ]; then
+    echo -e "${BL}[Info]${GN} Shutting down${BL} $container ${CL} \n"
+    pct shutdown "$container" &>/dev/null &
+  fi
+}
+
 function detect_service() {
   local container="$1"
   local tmpdir update_file
@@ -383,7 +392,7 @@ while read -r container; do
   container_name=$(echo $container | awk '{print $2}')
   container_status=$(echo $container | awk '{print $3}')
   formatted_line=$(printf "$FORMAT" "$container_name" "$container_status")
-  if pct config "$container_id" | grep -qE "[^-][; ](${TAGS}).*"; then
+  if pct config "$container_id" | awk '/^tags:/ {print $2}' | tr ';' '\n' | grep -qxE "${TAGS}"; then
     menu_items+=("$container_id" "$formatted_line" "OFF")
   fi
 done <<<"$containers"
@@ -531,7 +540,10 @@ for container in $CHOICE; do
   fi
 
   #0.5) Rewrite a retired Gitea base before anything reads it.
-  repair_update_url "$container"
+  # Dry-run leaves the container untouched; detect_service still finds /ct/<name>.sh in a Gitea URL.
+  if [[ "$var_dry_run" != "yes" ]]; then
+    repair_update_url "$container"
+  fi
 
   #1) Detect service using the service name in the update command
   detect_service $container
@@ -541,6 +553,7 @@ for container in $CHOICE; do
     echo -e "${RD}[ERROR]${CL} Could not detect a valid service name for container $container"
     log_result "$container" "(unknown)" "ERROR" "Invalid or missing service name in /usr/bin/update"
     log_write "Container $container: ERROR — invalid or missing service name"
+    shutdown_if_started "$container"
     continue
   fi
 
@@ -549,6 +562,7 @@ for container in $CHOICE; do
     echo -e "${RD}[ERROR]${CL} Service '${service}' does not resolve to ct/${service}.sh"
     log_result "$container" "${service}" "ERROR" "No matching ct/${service}.sh script found"
     log_write "Container $container: ERROR — ct/${service}.sh not found"
+    shutdown_if_started "$container"
     continue
   fi
   if [ "${resolved_service}" != "${service}" ]; then
@@ -568,6 +582,7 @@ for container in $CHOICE; do
     echo -e "${RD}[ERROR]${CL} Failed to download ct/${service}.sh"
     log_result "$container" "${service}" "ERROR" "Failed to download ct/${service}.sh"
     log_write "Container $container (${service}): ERROR — failed to download install script"
+    shutdown_if_started "$container"
     continue
   fi
 
@@ -605,6 +620,19 @@ for container in $CHOICE; do
     UPDATE_BUILD_RESOURCES=1
   fi
 
+  case "$os" in
+  alpine) update_shell=ash ;;
+  archlinux | fedora | rocky | centos | alma | ubuntu | debian | devuan | opensuse) update_shell=bash ;;
+  *) update_shell="" ;;
+  esac
+  if [[ -z "$update_shell" ]] && [[ "$var_dry_run" != "yes" ]]; then
+    echo -e "${YW}[WARN]${CL} Container $container skipped (unsupported ostype '${os:-unknown}')"
+    log_result "$container" "$service" "SKIPPED" "Unsupported ostype '${os:-unknown}'"
+    log_write "Container $container ($service): SKIPPED — unsupported ostype '${os:-unknown}'"
+    shutdown_if_started "$container"
+    continue
+  fi
+
   #3) if build resources are different than run resources, then:
   if [ "$UPDATE_BUILD_RESOURCES" -eq "1" ] && [[ "$var_dry_run" != "yes" ]]; then
     pct set "$container" --cores "$build_cpu" --memory "$build_ram"
@@ -616,6 +644,7 @@ for container in $CHOICE; do
     dry_run_container "$container" "$service"
     log_result "$container" "$service" "DRY-RUN" "${DRY_RUN_RESULT:-version check only}"
     log_write "Container $container ($service): DRY-RUN — ${DRY_RUN_RESULT:-version check only}"
+    shutdown_if_started "$container"
     continue
   fi
 
@@ -624,17 +653,10 @@ for container in $CHOICE; do
   # Prepend a no-op 'clear' wrapper to PATH so update scripts calling clear
   # don't fail without a TTY — works for all shells incl. ash (no export -f)
   SETUP_CMD="mkdir -p /tmp/.nc; printf '#!/bin/sh\n:\n' > /tmp/.nc/clear; chmod +x /tmp/.nc/clear; export PATH=/tmp/.nc:\$PATH; export TERM=dumb; "
-  case "$os" in
-  alpine) update_shell=ash ;;
-  archlinux | fedora | rocky | centos | alma | ubuntu | debian | devuan | opensuse) update_shell=bash ;;
-  *) update_shell="" ;;
-  esac
   update_out=$(mktemp)
   exit_code=0
-  if [[ -n "$update_shell" ]]; then
-    pct exec "$container" -- "$update_shell" -c "${SETUP_CMD}${UPDATE_CMD}" 2>&1 | tee "$update_out"
-    exit_code=${PIPESTATUS[0]}
-  fi
+  pct exec "$container" -- "$update_shell" -c "${SETUP_CMD}${UPDATE_CMD}" 2>&1 | tee "$update_out"
+  exit_code=${PIPESTATUS[0]}
   # The engine in the container leaves what failed in an .errinfo file; without it
   # the report says only "exit code: 1".
   update_detail=""
@@ -659,10 +681,7 @@ for container in $CHOICE; do
     containers_needing_reboot+=("$container ($container_hostname)")
   fi
 
-  if [ "$template" == "false" ] && [ "$status" == "status: stopped" ]; then
-    echo -e "${BL}[Info]${GN} Shutting down${BL} $container ${CL} \n"
-    pct shutdown $container &>/dev/null &
-  fi
+  shutdown_if_started "$container"
 
   if [ $exit_code -eq 0 ]; then
     msg_ok "Updated container $container"
@@ -681,6 +700,14 @@ for container in $CHOICE; do
     log_result "$container" "$service" "SKIPPED" "Storage critically low on /boot (>80%)"
     log_write "Container $container ($service): SKIPPED — storage critically low on /boot"
   elif [ "$BACKUP_CHOICE" == "yes" ]; then
+    # vzdump skips volume mount points without backup=1, and pct restore --force deletes them.
+    unbacked_mps=$(pct config "$container" | awk -F': ' '/^mp[0-9]+: / && $2 !~ /^\// && $2 !~ /(^|,)backup=1(,|$)/ {printf "%s ", $1}')
+    if [[ -n "$unbacked_mps" ]]; then
+      msg_error "Update failed for container $container ($service, exit code: $exit_code)${update_detail:+: $update_detail} — not restored automatically: mount points ${unbacked_mps% } are not in the backup and pct restore --force would delete them. Restore the backup from $STORAGE_CHOICE by hand"
+      log_result "$container" "$service" "FAILED" "Update failed (exit $exit_code) — not restored, mount points ${unbacked_mps% } not in backup"
+      log_write "Container $container ($service): FAILED — not restored, mount points ${unbacked_mps% } not in backup"
+      exit 235
+    fi
     msg_error "Update failed for container $container ($service, exit code: $exit_code)${update_detail:+: $update_detail} — attempting restore"
     log_write "Container $container ($service): FAILED (exit $exit_code) — attempting restore"
     msg_info "Restoring LXC $container from backup ($STORAGE_CHOICE)"
