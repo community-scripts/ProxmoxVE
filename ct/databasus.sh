@@ -39,6 +39,13 @@ function update_script() {
     msg_ok "Stopped Databasus"
 
     ensure_dependencies libedit2 libgssapi-krb5-2 libncurses6 libreadline8t64
+    if ! dpkg -s libncurses5 &>/dev/null; then
+      for pkg in libtinfo5 libncurses5; do
+        curl_with_retry "https://deb.debian.org/debian/pool/main/n/ncurses/${pkg}_6.4-4_$(arch_resolve).deb" "/tmp/${pkg}.deb"
+      done
+      $STD apt install -y /tmp/libtinfo5.deb /tmp/libncurses5.deb
+      rm -f /tmp/libtinfo5.deb /tmp/libncurses5.deb
+    fi
     CLEAN_INSTALL=1 fetch_and_deploy_gh_release "databasus" "databasus/databasus" "tarball" "latest" "/opt/databasus"
     GO_VERSION="$(grep -m1 '^go ' /opt/databasus/backend/go.mod | awk '{print $2}')" setup_go
 
@@ -59,6 +66,7 @@ function update_script() {
     cp -r /opt/databasus/frontend/dist/* /opt/databasus/ui/build/
     sed -i '/^APP_VERSION=/d' /.env
     echo "APP_VERSION=${RELEASE}" >>/.env
+    grep -q '^DATABASUS_INSTALLATION=' /.env || echo "DATABASUS_INSTALLATION=docker" >>/.env
     msg_ok "Updated Databasus"
 
     chown -R postgres:postgres /opt/databasus
