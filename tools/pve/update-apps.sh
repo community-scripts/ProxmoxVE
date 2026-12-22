@@ -629,6 +629,7 @@ for container in $CHOICE; do
     echo -e "${YW}[WARN]${CL} Container $container skipped (unsupported ostype '${os:-unknown}')"
     log_result "$container" "$service" "SKIPPED" "Unsupported ostype '${os:-unknown}'"
     log_write "Container $container ($service): SKIPPED — unsupported ostype '${os:-unknown}'"
+    shutdown_if_started "$container"
     continue
   fi
 
