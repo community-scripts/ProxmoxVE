@@ -38,6 +38,7 @@ function update_script() {
   # Joomla also updates itself from the admin panel
   sed -n 's|.*<version>\(.*\)</version>.*|\1|p' /opt/joomla/administrator/manifests/files/joomla.xml >~/.joomla
   if check_for_gh_release "joomla" "joomla/joomla-cms" "" "" "$(cut -d. -f1 ~/.joomla)."; then
+    PHP_VERSION="8.4" PHP_FPM="YES" setup_php
     msg_info "Updating Joomla"
     cd /opt/joomla
     $STD php cli/joomla.php core:update
