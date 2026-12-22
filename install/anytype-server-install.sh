@@ -34,7 +34,7 @@ msg_ok "Configured MongoDB Replica Set"
 msg_info "Installing Redis Stack"
 setup_deb822_repo \
   "redis-stack" \
-  "https://packages.redis.io/gpg" \
+  "https://packages.redis.io/keys/deb" \
   "https://packages.redis.io/deb" \
   "jammy" \
   "main"

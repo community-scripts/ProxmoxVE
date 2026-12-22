@@ -83,6 +83,9 @@ function update_script() {
   header_info
   check_container_storage
   check_container_resources
+  if [[ -f /etc/apt/keyrings/redis.gpg ]]; then
+    curl -fsSL https://packages.redis.io/keys/deb | gpg --dearmor --yes -o /etc/apt/keyrings/redis.gpg
+  fi
   run_os_update
 }
 
