@@ -69,17 +69,76 @@ review_script() {
   echo ""
 }
 
-remove_legacy_cron() {
-  if crontab -l -u root 2>/dev/null | grep -q "update-lxcs-cron.sh"; then
-    (crontab -l -u root 2>/dev/null | grep -v "update-lxcs-cron.sh") | crontab -u root -
-    ok "Removed legacy curl-based cron entry"
-  fi
-}
+# Pass the reviewed download to add the job, or no argument to remove it.
+update_cron() (
+  local tmp error changed=1
+  tmp=$(mktemp -d)
+  trap 'rm -f "$tmp/current" "$tmp/next"; rmdir "$tmp"' EXIT
 
-add() {
+  # Debian crontab -l can exit successfully after a short write. Let cat check the file write.
+  if ! error=$({ LC_ALL=C crontab -l -u root | cat >"$tmp/current"; } 2>&1); then
+    if [[ "$error" != "no crontab for root" || -s "$tmp/current" ]]; then
+      err "Could not read root's crontab: $error"
+      exit 1
+    fi
+  fi
+
+  awk -v worker="$LOCAL_SCRIPT" -v entry="${1:+$CRON_ENTRY}" '
+    /^[[:space:]]*([#[:alpha:]_]|$)/ { print; next }
+    {
+      cmd = ($1 ~ /^@/ ? 2 : 6)
+      if ($cmd ~ /^PATH=/) cmd++
+      shell = ($cmd ~ /^(\/(usr\/)?bin\/)?(ba)?sh$/)
+      script = shell ? $(cmd+1) : $cmd
+      sub(/[;&|<>].*$/, "", script)
+      managed = (script == worker || script == "\"" worker "\"" || script == "\047" worker "\047")
+
+      # Only inspect the legacy downloader URL, never comments or other arguments.
+      if (shell && $(cmd+1) == "-c" && $(cmd+2) ~ /^"\$\((curl|wget)$/) {
+        i = cmd+3
+        while ($i ~ /^-/) i++
+        if ($i ~ /^https:\/\/(raw\.githubusercontent\.com|github\.com)\/(community-scripts\/ProxmoxVE|tteck\/Proxmox)\// &&
+            $i ~ /\/(tools\/pve|misc)\/update-lxcs-cron\.sh(\)"|[;&|<>]|$)/) managed = 1
+      }
+      if (!managed) { print; next }
+
+      # Never discard a second command on the same line. Ignore comments and redirections.
+      line = $0
+      sub(/[[:space:]]+#.*/, "", line)
+      if (line != $0) {
+        # A quoted or escaped space before the hash may be part of an argument.
+        prefix = line
+        gsub(/"[^"\\]*"|\047[^\047\\]*\047/, "", prefix)
+        if (prefix ~ /["\047\\]/) line = $0
+      }
+      gsub(/&>>?|[<>]&([0-9]+|-)/, "", line)
+      if (line ~ /[;&|]/) {
+        print "Cron line " NR " may run other commands. Review the root crontab manually." > "/dev/stderr"
+        exit 1
+      }
+    }
+    END { if (entry != "") print entry }
+  ' "$tmp/current" >"$tmp/next"
+
+  if cmp -s "$tmp/current" "$tmp/next"; then
+    changed=0
+  elif [[ $? -ne 1 ]]; then
+    err "Could not compare crontabs"
+    exit 1
+  fi
+  # Prepare the table first and install the worker before activating its schedule.
+  if (( $# )); then install_worker "$1"; fi
+  if (( changed )); then
+    crontab -u root - <"$tmp/next"
+    (( $# )) || ok "Removed cron schedule"
+  fi
+)
+
+add() (
   info "Downloading update script..."
   local tmp
   tmp=$(download_script) || exit 1
+  trap 'rm -f "$tmp"' EXIT
 
   local hash
   hash=$(sha256sum "$tmp" | awk '{print $1}')
@@ -99,15 +158,25 @@ add() {
   fi
 
   if ! confirm "Install this script and activate cron schedule?"; then
-    rm -f "$tmp"
     echo " Aborted."
     exit 0
   fi
 
-  remove_legacy_cron
+  update_cron "$tmp"
+  ok "Added cron schedule: Every Sunday at midnight"
+  echo ""
+  echo -e " \e[36mLocal script:\e[0m ${LOCAL_SCRIPT}"
+  echo -e " \e[36mConfig:\e[0m      ${CONF_FILE}"
+  echo -e " \e[36mLog file:\e[0m    ${LOG_FILE}"
+  echo ""
+)
 
-  install -m 0755 "$tmp" "$LOCAL_SCRIPT"
-  rm -f "$tmp"
+install_worker() (
+  local staged
+  staged=$(mktemp "${LOCAL_SCRIPT}.XXXXXXXX")
+  trap 'rm -f "$staged"' EXIT
+  install -m 0755 "$1" "$staged"
+  mv -fT "$staged" "$LOCAL_SCRIPT"
   ok "Installed script to ${LOCAL_SCRIPT}"
 
   if [[ ! -f "$CONF_FILE" ]]; then
@@ -127,25 +196,10 @@ EXCLUDE=
 CONF
     ok "Created config ${CONF_FILE}"
   fi
-
-  (
-    crontab -l -u root 2>/dev/null | grep -v "${LOCAL_SCRIPT}" || true
-    echo "${CRON_ENTRY}"
-  ) | crontab -u root -
-  ok "Added cron schedule: Every Sunday at midnight"
-  echo ""
-  echo -e " \e[36mLocal script:\e[0m ${LOCAL_SCRIPT}"
-  echo -e " \e[36mConfig:\e[0m      ${CONF_FILE}"
-  echo -e " \e[36mLog file:\e[0m    ${LOG_FILE}"
-  echo ""
-}
+)
 
 remove() {
-  if crontab -l -u root 2>/dev/null | grep -q "${LOCAL_SCRIPT}"; then
-    (crontab -l -u root 2>/dev/null | grep -v "${LOCAL_SCRIPT}") | crontab -u root -
-    ok "Removed cron schedule"
-  fi
-  remove_legacy_cron
+  update_cron
   [[ -f "$LOCAL_SCRIPT" ]] && rm -f "$LOCAL_SCRIPT" && ok "Removed ${LOCAL_SCRIPT}"
   [[ -f "$LOG_FILE" ]] && rm -f "$LOG_FILE" && ok "Removed ${LOG_FILE}"
   echo -e "\n Cron Update LXCs has been fully removed."
