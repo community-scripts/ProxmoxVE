@@ -9,7 +9,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 APP="DrawIO"
 var_tags="${var_tags:-diagrams}"
 var_cpu="${var_cpu:-1}"
-var_ram="${var_ram:-2048}"
+var_ram="${var_ram:-1024}"
 var_disk="${var_disk:-4}"
 var_os="${var_os:-debian}"
 var_version="${var_version:-13}"
@@ -25,26 +25,73 @@ function update_script() {
   header_info
   check_container_storage
   check_container_resources
-  if [[ ! -f /var/lib/tomcat11/webapps/draw.war ]]; then
+  if [[ ! -d /opt/drawio/server && ! -f /var/lib/tomcat11/webapps/draw.war ]]; then
     msg_error "No ${APP} Installation Found!"
     exit
   fi
 
   if check_for_gh_release "drawio" "jgraph/drawio"; then
-    msg_info "Stopping service"
-    systemctl stop tomcat11
-    msg_ok "Service stopped"
-
     msg_info "Updating Debian LXC"
     apt_update_safe
     $STD apt upgrade -y
     msg_ok "Updated Debian LXC"
 
-    USE_ORIGINAL_FILENAME=true fetch_and_deploy_gh_release "drawio" "jgraph/drawio" "singlefile" "latest" "/var/lib/tomcat11/webapps" "draw.war"
+    fetch_and_deploy_gh_release "drawio" "jgraph/drawio" "tarball" "latest" "/opt/drawio-src"
+    fetch_and_deploy_gh_release "workerd" "cloudflare/workerd" "singlefile" "v$(jq -r '.dependencies.workerd' /opt/drawio-src/src/main/server/selfhost/package.json)" "/usr/local/bin" "workerd-linux-$(arch_resolve "64" "arm64").gz"
+
+    if [[ -f /var/lib/tomcat11/webapps/draw.war ]]; then
+      msg_info "Removing Tomcat"
+      systemctl disable -q --now tomcat11
+      $STD apt purge -y tomcat11
+      $STD apt autoremove --purge -y
+      rm -rf /var/lib/tomcat11 /etc/tomcat11
+      msg_ok "Removed Tomcat"
+    else
+      msg_info "Stopping service"
+      systemctl stop drawio
+      msg_ok "Stopped service"
+    fi
+
+    msg_info "Updating DrawIO"
+    rm -rf /opt/drawio/webapp /opt/drawio/server
+    mkdir -p /opt/drawio/server
+    mv /opt/drawio-src/src/main/webapp /opt/drawio/webapp
+    mv /opt/drawio-src/src/main/server/selfhost /opt/drawio-src/src/main/server/workers /opt/drawio/server/
+    rm -rf /opt/drawio-src /opt/drawio/webapp/WEB-INF /opt/drawio/webapp/META-INF
+    msg_ok "Updated DrawIO"
+
+    if [[ ! -f /etc/systemd/system/drawio.service ]]; then
+      msg_info "Creating Service"
+      useradd --system --no-create-home --home-dir /opt/drawio --shell /usr/sbin/nologin drawio
+      cat <<EOF >/opt/drawio/.env
+DRAWIO_BASE_URL=http://${LOCAL_IP}:8080/draw
+EOF
+      chmod 600 /opt/drawio/.env
+      cat <<EOF >/etc/systemd/system/drawio.service
+[Unit]
+Description=draw.io
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=drawio
+Group=drawio
+EnvironmentFile=/opt/drawio/.env
+ExecStart=/bin/bash /opt/drawio/server/selfhost/entrypoint.sh /usr/local/bin/workerd serve --verbose /opt/drawio/server/selfhost/config.capnp --directory-path webapp=/opt/drawio/webapp
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+EOF
+      systemctl enable -q drawio
+      msg_ok "Created Service"
+    fi
 
     msg_info "Starting service"
-    systemctl start tomcat11
-    msg_ok "Service started"
+    systemctl start drawio
+    msg_ok "Started service"
     msg_ok "Updated successfully!"
   fi
   exit
