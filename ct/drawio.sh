@@ -64,7 +64,7 @@ function update_script() {
       msg_info "Creating Service"
       useradd --system --no-create-home --home-dir /opt/drawio --shell /usr/sbin/nologin drawio
       cat <<EOF >/opt/drawio/.env
-DRAWIO_BASE_URL=http://${LOCAL_IP}:8080/draw
+DRAWIO_BASE_URL=http://${LOCAL_IP:-$(hostname -I | awk '{print $1}')}:8080/draw
 EOF
       chmod 600 /opt/drawio/.env
       cat <<EOF >/etc/systemd/system/drawio.service
