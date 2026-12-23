@@ -67,8 +67,10 @@ function update_script() {
     msg_ok "Rebuilt Teable"
 
     msg_info "Running Database Migrations"
-    source /opt/teable/.env
+    PRISMA_DATABASE_URL=$(sed -n 's/^PRISMA_DATABASE_URL=//p' /opt/teable/.env)
+    export PRISMA_DATABASE_URL
     $STD pnpm -F @teable/db-main-prisma prisma-migrate deploy --schema ./prisma/postgres/schema.prisma
+    $STD pnpm -F @teable/db-data-prisma prisma-migrate deploy --schema ./prisma/schema.prisma
     msg_ok "Ran Database Migrations"
 
     msg_info "Starting Service"

@@ -43,8 +43,10 @@ NODE_ENV=production NEXT_BUILD_ENV_TYPECHECK=false \
 msg_ok "Built Teable"
 
 msg_info "Running Database Migrations"
-PRISMA_DATABASE_URL="postgresql://teable:${PG_DB_PASS}@localhost:5432/teable?schema=public" \
-  $STD pnpm -F @teable/db-main-prisma prisma-migrate deploy --schema ./prisma/postgres/schema.prisma
+export PRISMA_DATABASE_URL="postgresql://teable:${PG_DB_PASS}@localhost:5432/teable?schema=public"
+$STD pnpm -F @teable/db-main-prisma prisma-migrate deploy --schema ./prisma/postgres/schema.prisma
+$STD pnpm -F @teable/db-data-prisma prisma-migrate deploy --schema ./prisma/schema.prisma
+unset PRISMA_DATABASE_URL
 msg_ok "Ran Database Migrations"
 
 msg_info "Configuring Teable"
