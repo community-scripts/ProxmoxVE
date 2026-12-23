@@ -606,6 +606,42 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
 </details>
 
+## 2026-12-22
+
+### 🚀 Updated Scripts
+
+  - #### 🐞 Bug Fixes
+
+    - fix(immich): require libde265 1.1.3 and refresh apt lists before upgrade [@thejeswi](https://github.com/thejeswi) ([#19525](https://github.com/community-scripts/ProxmoxVE/pull/19525))
+    - Joplin Server: keep filesystem storage inside the app directory on update [@MickLesk](https://github.com/MickLesk) ([#19563](https://github.com/community-scripts/ProxmoxVE/pull/19563))
+    - Databasus: run as a server and provide ncurses 5 for the MySQL 5.7 client [@MickLesk](https://github.com/MickLesk) ([#19565](https://github.com/community-scripts/ProxmoxVE/pull/19565))
+    - Obico: rebuild the venvs on update when their Python differs from the installs [@MickLesk](https://github.com/MickLesk) ([#19568](https://github.com/community-scripts/ProxmoxVE/pull/19568))
+
+  - #### ✨ New Features
+
+    - Authentik: bump to 2026.11.1 [@0x464e](https://github.com/0x464e) ([#19555](https://github.com/community-scripts/ProxmoxVE/pull/19555))
+
+  - #### 🔧 Refactor
+
+    - Budget Board: build with the .NET 11 SDK [@MickLesk](https://github.com/MickLesk) ([#19564](https://github.com/community-scripts/ProxmoxVE/pull/19564))
+    - Several Scripts: set up the install's PHP on update for 7 PHP apps [@MickLesk](https://github.com/MickLesk) ([#19566](https://github.com/community-scripts/ProxmoxVE/pull/19566))
+    - Redis: use the repository's new signing key [@MickLesk](https://github.com/MickLesk) ([#19567](https://github.com/community-scripts/ProxmoxVE/pull/19567))
+    - Vaultwarden: restart the service once when binary and web-vault both update [@MickLesk](https://github.com/MickLesk) ([#19571](https://github.com/community-scripts/ProxmoxVE/pull/19571))
+    - FreshRSS: drop PostgreSQL from the install [@MickLesk](https://github.com/MickLesk) ([#19569](https://github.com/community-scripts/ProxmoxVE/pull/19569))
+
+### 💾 Core
+
+  - var_count: create several containers or VMs in one run [@michelroegl-brunner](https://github.com/michelroegl-brunner) ([core#362](https://github.com/community-scripts/core/pull/362))
+  - Keep services starting in a container with mknod enabled [@MickLesk](https://github.com/MickLesk) ([core#360](https://github.com/community-scripts/core/pull/360))
+  - Let Composer install what an app requires [@MickLesk](https://github.com/MickLesk) ([core#361](https://github.com/community-scripts/core/pull/361))
+
+### 🧰 Tools
+
+  - #### 🐞 Bug Fixes
+
+    - update-apps: don't wipe unbacked mount points on restore, plus four smaller fixes [@alecmeelan](https://github.com/alecmeelan) ([#19573](https://github.com/community-scripts/ProxmoxVE/pull/19573))
+    - Cron Update LXCs: fix removal and migration of the last cron job [@karl-oscar233](https://github.com/karl-oscar233) ([#19506](https://github.com/community-scripts/ProxmoxVE/pull/19506))
+
 ## 2026-12-21
 
 ### 🚀 Updated Scripts
