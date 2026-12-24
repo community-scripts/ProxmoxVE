@@ -48,6 +48,12 @@ var_auto_reboot="${var_auto_reboot:-}"
 #   Note: containers with backups always attempt restore on failure regardless of this setting
 var_continue_on_error="${var_continue_on_error:-no}"
 
+# var_update_timeout: Stop an unattended update that runs longer than this many minutes
+#   Options: whole minutes, e.g. "30" | "" (default: no limit)
+#   Note: a stopped update counts as failed (restore with var_backup=yes).
+#         Needs var_unattended=yes; not applied to Alpine containers.
+var_update_timeout="${var_update_timeout:-}"
+
 # var_dry_run: Check for available updates without applying them
 #   Options: "yes" | "no" (default: no)
 #   Output: lists each container with current vs. latest version
@@ -72,6 +78,7 @@ function export_config_json() {
   "var_skip_confirm": "${var_skip_confirm}",
   "var_auto_reboot": "${var_auto_reboot}",
   "var_continue_on_error": "${var_continue_on_error}",
+  "var_update_timeout": "${var_update_timeout}",
   "var_dry_run": "${var_dry_run}",
   "var_tags": "${var_tags}"
 }
@@ -96,6 +103,7 @@ Environment Variables:
   var_skip_confirm       Skip initial confirmation (yes/no)
   var_auto_reboot        Auto-reboot containers if required (yes/no)
   var_continue_on_error  Continue to next container on update failure (yes/no)
+  var_update_timeout     Stop an unattended update after this many minutes (default: no limit)
   var_dry_run            Check for updates without applying them (yes/no)
   var_tags               Optionally override auto-detection tags ("prod|smb|community-script")
 
@@ -492,6 +500,11 @@ else
   fi
 fi
 
+if [[ -n "$var_update_timeout" && ! "$var_update_timeout" =~ ^[1-9][0-9]*$ ]]; then
+  msg_error "var_update_timeout must be a whole number of minutes, got '$var_update_timeout'"
+  exit 64
+fi
+
 if [ "$BACKUP_CHOICE" == "yes" ]; then
   get_backup_storages
 
@@ -664,14 +677,28 @@ for container in $CHOICE; do
   # Prepend a no-op 'clear' wrapper to PATH so update scripts calling clear
   # don't fail without a TTY — works for all shells incl. ash (no export -f)
   SETUP_CMD="mkdir -p /tmp/.nc; printf '#!/bin/sh\n:\n' > /tmp/.nc/clear; chmod +x /tmp/.nc/clear; export PATH=/tmp/.nc:\$PATH; export TERM=dumb; "
+  # timeout runs inside the container: killing pct exec on the host would leave the
+  # update running. Busybox timeout does not reach child processes, so not on Alpine.
+  update_limit=()
+  if [[ -n "$var_update_timeout" && "$UNATTENDED_UPDATE" == "yes" ]]; then
+    if [[ "$os" == "alpine" ]]; then
+      echo -e "${YW}[WARN]${CL} Container $container: var_update_timeout is not applied to Alpine containers"
+    else
+      update_limit=(timeout -k 60 "${var_update_timeout}m")
+    fi
+  fi
   update_out=$(mktemp)
   exit_code=0
-  pct exec "$container" -- "$update_shell" -c "${SETUP_CMD}${UPDATE_CMD}" 2>&1 | tee "$update_out"
+  update_start=$SECONDS
+  pct exec "$container" -- "${update_limit[@]}" "$update_shell" -c "${SETUP_CMD}${UPDATE_CMD}" 2>&1 | tee "$update_out"
   exit_code=${PIPESTATUS[0]}
   # The engine in the container leaves what failed in an .errinfo file; without it
   # the report says only "exit code: 1".
   update_detail=""
-  if [ $exit_code -ne 0 ]; then
+  # 124 = stopped by timeout, 137 = killed 60 s later.
+  if [[ ${#update_limit[@]} -gt 0 && "$exit_code" =~ ^(124|137)$ ]] && ((SECONDS - update_start >= var_update_timeout * 60)); then
+    update_detail="timed out after ${var_update_timeout} min"
+  elif [ $exit_code -ne 0 ]; then
     update_detail=$(pct exec "$container" -- sh -c 'f=$(find /root /tmp -maxdepth 1 -name "*.errinfo" -newer /tmp/.cs-update-start 2>/dev/null | head -n1); [ -n "$f" ] || exit 0; m=$(sed -n "s/^MESSAGE=//p" "$f" | head -n1); [ -n "$m" ] || m=$(sed -n "s/^COMMAND=//p" "$f" | head -n1); printf "%s" "$m" | head -c 200' 2>/dev/null || true)
     # Failures before the engine's error handler (the helper, a script fetch, an
     # explicit exit) leave no .errinfo; the last error line printed says what broke.
