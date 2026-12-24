@@ -51,7 +51,8 @@ var_continue_on_error="${var_continue_on_error:-no}"
 # var_update_timeout: Stop an unattended update that runs longer than this many minutes
 #   Options: whole minutes, e.g. "30" | "" (default: no limit)
 #   Note: a stopped update counts as failed (restore with var_backup=yes).
-#         Needs var_unattended=yes; not applied to Alpine containers.
+#         Needs var_unattended=yes; not applied to Alpine containers and to
+#         updates that use systemd-run or setsid (a warning says so).
 var_update_timeout="${var_update_timeout:-}"
 
 # var_dry_run: Check for available updates without applying them
@@ -678,11 +679,14 @@ for container in $CHOICE; do
   # don't fail without a TTY — works for all shells incl. ash (no export -f)
   SETUP_CMD="mkdir -p /tmp/.nc; printf '#!/bin/sh\n:\n' > /tmp/.nc/clear; chmod +x /tmp/.nc/clear; export PATH=/tmp/.nc:\$PATH; export TERM=dumb; "
   # timeout runs inside the container: killing pct exec on the host would leave the
-  # update running. Busybox timeout does not reach child processes, so not on Alpine.
+  # update running. It does not reach child processes on Alpine (Busybox) or work that
+  # the ct script hands to systemd-run or setsid, so there is no limit in these cases.
   update_limit=()
   if [[ -n "$var_update_timeout" && "$UNATTENDED_UPDATE" == "yes" ]]; then
     if [[ "$os" == "alpine" ]]; then
       echo -e "${YW}[WARN]${CL} Container $container: var_update_timeout is not applied to Alpine containers"
+    elif grep -qE '^[^#]*\b(systemd-run|setsid)\b' <<<"$script"; then
+      echo -e "${YW}[WARN]${CL} Container $container: var_update_timeout is not applied, ct/${service}.sh uses systemd-run or setsid"
     else
       update_limit=(timeout -k 60 "${var_update_timeout}m")
     fi
