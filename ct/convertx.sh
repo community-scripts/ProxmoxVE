@@ -64,7 +64,13 @@ function update_script() {
     msg_info "Updating ConvertX"
     cd /opt/convertx
     $STD bun install
+    $STD bun run build:bin
     msg_ok "Updated ConvertX"
+
+    if [[ -f /etc/systemd/system/convertx.service ]] && grep -q '^ExecStart=/bin/bun dev$' /etc/systemd/system/convertx.service; then
+      sed -i 's|^ExecStart=/bin/bun dev$|Environment=NODE_ENV=production\nExecStart=/opt/convertx/dist/convertx|' /etc/systemd/system/convertx.service
+      systemctl daemon-reload
+    fi
 
     msg_info "Starting Service"
     systemctl start convertx
