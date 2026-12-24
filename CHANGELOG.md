@@ -606,6 +606,21 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
 </details>
 
+## 2026-12-23
+
+### 🚀 Updated Scripts
+
+  - #### 🐞 Bug Fixes
+
+    - Stalwart: add new default role permissions on update [@MickLesk](https://github.com/MickLesk) ([#19588](https://github.com/community-scripts/ProxmoxVE/pull/19588))
+    - OpenViking: record the installed version after updates [@karl-oscar233](https://github.com/karl-oscar233) ([#19522](https://github.com/community-scripts/ProxmoxVE/pull/19522))
+    - Immich: offer OpenVINO with an Intel GPU on non-Intel CPUs [@michelroegl-brunner](https://github.com/michelroegl-brunner) ([#19581](https://github.com/community-scripts/ProxmoxVE/pull/19581))
+    - Firefly III: remove obsolete Artisan commands on update [@karl-oscar233](https://github.com/karl-oscar233) ([#19546](https://github.com/community-scripts/ProxmoxVE/pull/19546))
+
+  - #### 🔧 Refactor
+
+    - DrawIO: run the workerd server instead of Tomcat [@MickLesk](https://github.com/MickLesk) ([#19590](https://github.com/community-scripts/ProxmoxVE/pull/19590))
+
 ## 2026-12-22
 
 ### 🚀 Updated Scripts
