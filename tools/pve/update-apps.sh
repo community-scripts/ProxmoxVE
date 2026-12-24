@@ -205,6 +205,16 @@ function shutdown_if_started() {
   fi
 }
 
+# Set while a container runs with its build resources, so that an interrupted run
+# (Ctrl+C, SIGTERM) puts the run resources back too.
+bumped_container=""
+function reset_run_resources() {
+  [[ -n "$bumped_container" ]] || return 0
+  pct set "$bumped_container" --cores "$run_cpu" --memory "$run_ram"
+  bumped_container=""
+}
+trap 'reset_run_resources; stop_spinner' EXIT
+
 function detect_service() {
   local container="$1"
   local tmpdir update_file
@@ -635,6 +645,7 @@ for container in $CHOICE; do
 
   #3) if build resources are different than run resources, then:
   if [ "$UPDATE_BUILD_RESOURCES" -eq "1" ] && [[ "$var_dry_run" != "yes" ]]; then
+    bumped_container="$container"
     pct set "$container" --cores "$build_cpu" --memory "$build_ram"
   fi
 
@@ -671,9 +682,7 @@ for container in $CHOICE; do
   rm -f "$update_out"
 
   #5) if build resources are different than run resources, then:
-  if [ "$UPDATE_BUILD_RESOURCES" -eq "1" ]; then
-    pct set "$container" --cores "$run_cpu" --memory "$run_ram"
-  fi
+  reset_run_resources
 
   if pct exec "$container" -- [ -e "/var/run/reboot-required" ]; then
     # Get the container's hostname and add it to the list
