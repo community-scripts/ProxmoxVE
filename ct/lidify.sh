@@ -37,14 +37,12 @@ function update_script() {
     msg_ok "Stopped Lidify"
 
     PYTHON_VERSION="3.12" setup_uv
-    CLEAN_INSTALL=1 CLEAN_INSTALL_KEEP="config" fetch_and_deploy_gh_release "lidify" "TheWicklowWolf/Lidify" "tarball"
+    CLEAN_INSTALL=1 CLEAN_INSTALL_KEEP="config .env" fetch_and_deploy_gh_release "lidify" "TheWicklowWolf/Lidify" "tarball"
 
     msg_info "Updating Lidify"
     $STD uv venv --python 3.12 /opt/lidify/.venv
     $STD uv pip install --python /opt/lidify/.venv/bin/python -r /opt/lidify/requirements.txt
-    cat <<EOF >/opt/lidify/.env
-RELEASE_VERSION=$(cat ~/.lidify)
-EOF
+    sed -i "s/^RELEASE_VERSION=.*/RELEASE_VERSION=$(cat ~/.lidify)/" /opt/lidify/.env
     msg_ok "Updated Lidify"
 
     msg_info "Starting Lidify"
