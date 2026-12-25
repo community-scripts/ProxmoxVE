@@ -60,7 +60,7 @@ $STD pip3 install fritzconnection
 $STD pip3 install cryptography
 $STD pip3 install pyunifi
 $STD pip3 install openwrt-luci-rpc
-$STD pip3 install asusrouter
+$STD pip3 install --ignore-installed asusrouter
 $STD pip3 install paho-mqtt
 msg_ok "Installed Python Dependencies"
 
