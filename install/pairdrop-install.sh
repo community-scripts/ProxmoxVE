@@ -18,6 +18,7 @@ fetch_and_deploy_gh_release "pairdrop" "schlagmichdoch/PairDrop" "tarball"
 
 msg_info "Configuring PairDrop"
 cd /opt/pairdrop
+sed -i 's|^import parser from "ua-parser-js"|import { UAParser as parser } from "ua-parser-js"|' /opt/pairdrop/server/peer.js
 $STD npm install
 msg_ok "Installed PairDrop"
 
