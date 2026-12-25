@@ -606,6 +606,28 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
 </details>
 
+## 2026-12-24
+
+### 🆕 New Scripts
+
+  - PancakeSlicer [@jackB-W](https://github.com/jackB-W) ([#19618](https://github.com/community-scripts/ProxmoxVE/pull/19618))
+  - GNS3 [@Yumgi](https://github.com/Yumgi) ([#19617](https://github.com/community-scripts/ProxmoxVE/pull/19617))
+
+### 🚀 Updated Scripts
+
+  - #### 🐞 Bug Fixes
+
+    - convertx: build and run production binary instead of bun dev [@higyigma](https://github.com/higyigma) ([#19558](https://github.com/community-scripts/ProxmoxVE/pull/19558))
+    - Pi.Alert: install asusrouter next to Debian's Python packages [@MickLesk](https://github.com/MickLesk) ([#19587](https://github.com/community-scripts/ProxmoxVE/pull/19587))
+
+  - #### ✨ New Features
+
+    - Hindsight: add the Control Plane UI [@MickLesk](https://github.com/MickLesk) ([#19591](https://github.com/community-scripts/ProxmoxVE/pull/19591))
+
+  - #### 🔧 Refactor
+
+    - Teable: run the data database migrations on install and update [@MickLesk](https://github.com/MickLesk) ([#19589](https://github.com/community-scripts/ProxmoxVE/pull/19589))
+
 ## 2026-12-23
 
 ### 🚀 Updated Scripts
