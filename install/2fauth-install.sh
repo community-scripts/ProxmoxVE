@@ -17,7 +17,7 @@ msg_info "Installing Dependencies"
 $STD apt install -y nginx
 msg_ok "Installed Dependencies"
 
-export PHP_VERSION="8.4"
+export PHP_VERSION="8.5"
 PHP_FPM="YES" setup_php
 setup_composer
 setup_mariadb

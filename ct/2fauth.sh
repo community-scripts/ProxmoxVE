@@ -40,14 +40,14 @@ function update_script() {
       /opt/2fauth/.env \
       /opt/2fauth/storage
 
-    if ! dpkg -l | grep -q 'php8.4'; then
+    if ! dpkg -l | grep -q 'php8.5'; then
       cp /etc/nginx/conf.d/2fauth.conf /etc/nginx/conf.d/2fauth.conf.bak
     fi
     msg_ok "Backup Created"
 
-    if ! dpkg -l | grep -q 'php8.4'; then
-      PHP_VERSION="8.4" PHP_FPM="YES" setup_php
-      sed -i 's/php8\.[0-9]/php8.4/g' /etc/nginx/conf.d/2fauth.conf
+    if ! dpkg -l | grep -q 'php8.5'; then
+      PHP_VERSION="8.5" PHP_FPM="YES" setup_php
+      sed -i 's/php8\.[0-9]/php8.5/g' /etc/nginx/conf.d/2fauth.conf
     fi
 
     fetch_and_deploy_gh_release "2fauth" "Bubka/2FAuth" "tarball"
@@ -58,11 +58,11 @@ function update_script() {
     cd /opt/2fauth
     export COMPOSER_ALLOW_SUPERUSER=1
     $STD composer install --no-dev --prefer-dist
-    php artisan 2fauth:install
+    $STD php artisan 2fauth:install --no-interaction
     chown -R www-data: /opt/2fauth
     chmod -R 755 /opt/2fauth
     $STD php artisan 2fauth:fix-passport-key-permissions
-    $STD systemctl restart php8.4-fpm
+    $STD systemctl restart php8.5-fpm
     $STD systemctl restart nginx
     msg_ok "Configured 2FAuth"
     msg_ok "Updated successfully!"
