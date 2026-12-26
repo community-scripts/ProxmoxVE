@@ -39,7 +39,7 @@ function update_script() {
     systemctl stop anythingllm anythingllm-collector
     msg_ok "Stopped Services"
 
-    create_backup /opt/anythingllm/server/.env /opt/anythingllm/collector/.env /opt/anythingllm/frontend/.env
+    create_backup /opt/anythingllm/server/.env /opt/anythingllm/collector/.env /opt/anythingllm/frontend/.env /opt/anythingllm/server/storage
 
     CLEAN_INSTALL=1 fetch_and_deploy_gh_release "anythingllm" "Mintplex-Labs/anything-llm" "tarball"
 
