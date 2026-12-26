@@ -32,6 +32,32 @@ PG_VERSION="17" setup_postgresql
 PG_DB_NAME="journiv" PG_DB_USER="journiv" setup_postgresql_db
 
 fetch_and_deploy_gh_release "journiv" "journiv/journiv-app" "tarball"
+
+msg_info "Installing Journiv Plus Module"
+ARCH=$(uname -m)
+PLUS_SO="plus_features.cpython-312-${ARCH}-linux-gnu.so"
+VERSION=$(grep -m1 '^version = ' /opt/journiv/pyproject.toml | cut -d'"' -f2 || true)
+PLUS_INSTALLED=false
+if [[ -n "$VERSION" ]]; then
+  RELEASE_URL="https://github.com/journiv/journiv-app/releases/download/v${VERSION}"
+  if curl -fsSL "${RELEASE_URL}/${PLUS_SO}" -o "/opt/journiv/app/plus/${PLUS_SO}" &&
+    curl -fsSL "${RELEASE_URL}/plus_features.sha256" -o /tmp/plus_features.sha256; then
+    if (cd /opt/journiv/app/plus && grep " ${PLUS_SO}$" /tmp/plus_features.sha256 | sha256sum -c - >/dev/null 2>&1); then
+      PLUS_INSTALLED=true
+    else
+      rm -f "/opt/journiv/app/plus/${PLUS_SO}"
+    fi
+    rm -f /tmp/plus_features.sha256
+  else
+    rm -f "/opt/journiv/app/plus/${PLUS_SO}" /tmp/plus_features.sha256
+  fi
+fi
+if [[ "$PLUS_INSTALLED" == true ]]; then
+  msg_ok "Installed Journiv Plus Module"
+else
+  msg_warn "Journiv Plus Module not available for v${VERSION:-unknown} (${ARCH}); continuing without Plus features"
+fi
+
 PYTHON_VERSION="3.12" UV_PROJECT_DIR="/opt/journiv" setup_uv
 
 msg_info "Setting up Python Environment"
