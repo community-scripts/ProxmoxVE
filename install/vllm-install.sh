@@ -42,7 +42,10 @@ fi
 VLLM_VERSION="$(get_latest_github_release "vllm-project/vllm")"
 
 msg_info "Installing vLLM (${var_backend}, Patience)"
-$STD uv venv --python 3.12 /opt/vllm
+# The ROCm wheels are built for Python 3.14 only
+VLLM_PYTHON="3.12"
+[[ "$var_backend" == "rocm" ]] && VLLM_PYTHON="3.14"
+$STD uv venv --python "$VLLM_PYTHON" /opt/vllm
 case "$var_backend" in
 cuda)
   $STD uv pip install --python /opt/vllm/bin/python vllm

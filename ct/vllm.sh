@@ -46,6 +46,10 @@ function update_script() {
     msg_info "Updating vLLM (${VLLM_BACKEND}, Patience)"
     case "$VLLM_BACKEND" in
     rocm)
+      if [[ ! -d /opt/vllm/lib/python3.14 ]]; then
+        $STD uv venv --python 3.14 --allow-existing /opt/vllm
+        rm -rf /opt/vllm/lib/python3.12
+      fi
       $STD uv pip install --python /opt/vllm/bin/python --upgrade vllm \
         --extra-index-url https://wheels.vllm.ai/rocm/
       ;;
