@@ -46,12 +46,17 @@ function update_script() {
     msg_info "Updating vLLM (${VLLM_BACKEND}, Patience)"
     case "$VLLM_BACKEND" in
     rocm)
+      if [[ ! -d /opt/vllm/lib/python3.14 ]]; then
+        $STD uv venv --python 3.14 --allow-existing /opt/vllm
+        rm -rf /opt/vllm/lib/python3.12
+      fi
       $STD uv pip install --python /opt/vllm/bin/python --upgrade vllm \
         --extra-index-url https://wheels.vllm.ai/rocm/
       ;;
     cpu)
+      ensure_dependencies libnuma1
       github_api_call "https://api.github.com/repos/vllm-project/vllm/releases/tags/v${VLLM_VERSION}" /tmp/vllm-release.json
-      VLLM_WHEEL="$(jq -r '.assets[] | select(.name | endswith("+cpu-cp38-abi3-manylinux_2_39_x86_64.whl")) | .browser_download_url' /tmp/vllm-release.json | head -n1)"
+      VLLM_WHEEL="$(jq -r '.assets[] | select(.name | test("[+]cpu-cp[0-9]+-abi3-manylinux_[0-9_]+_x86_64[.]whl$")) | .browser_download_url' /tmp/vllm-release.json | head -n1)"
       rm -f /tmp/vllm-release.json
       [[ -n "$VLLM_WHEEL" ]] || {
         msg_error "vLLM ${VLLM_VERSION} has no CPU wheel for x86_64"
