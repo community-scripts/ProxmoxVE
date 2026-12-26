@@ -54,6 +54,7 @@ function update_script() {
         --extra-index-url https://wheels.vllm.ai/rocm/
       ;;
     cpu)
+      ensure_dependencies libnuma1
       github_api_call "https://api.github.com/repos/vllm-project/vllm/releases/tags/v${VLLM_VERSION}" /tmp/vllm-release.json
       VLLM_WHEEL="$(jq -r '.assets[] | select(.name | test("[+]cpu-cp[0-9]+-abi3-manylinux_[0-9_]+_x86_64[.]whl$")) | .browser_download_url' /tmp/vllm-release.json | head -n1)"
       rm -f /tmp/vllm-release.json

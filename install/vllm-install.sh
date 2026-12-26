@@ -25,6 +25,7 @@ var_api_key="${var_api_key:-}"
 msg_info "Installing Dependencies"
 $STD apt install -y \
   build-essential \
+  libnuma1 \
   python3-dev
 msg_ok "Installed Dependencies"
 
