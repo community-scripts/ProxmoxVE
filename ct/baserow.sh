@@ -50,7 +50,7 @@ function update_script() {
 
     msg_info "Rebuilding Frontend"
     cd /opt/baserow/web-frontend
-    $STD npm install --allow-remote=all
+    $STD npm install --legacy-peer-deps --allow-remote=all
     $STD npm run build
     msg_ok "Rebuilt Frontend"
 
