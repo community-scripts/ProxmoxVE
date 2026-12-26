@@ -32,64 +32,25 @@ function update_script() {
   fi
 
   if check_for_gh_release "aurral" "lklynet/aurral"; then
-    local env_file=/opt/aurral/aurral.env
-    if [[ -L "$env_file" || (-e "$env_file" && ! -f "$env_file") ]] || mountpoint -q "$env_file"; then
-      msg_error "Cannot safely update a linked, mounted or non-regular Aurral environment file: $env_file"
-      exit 1
-    fi
-
     msg_info "Stopping Service"
     systemctl stop aurral
     msg_ok "Stopped Service"
 
-    create_backup "$env_file"
+    create_backup /opt/aurral/aurral.env
     CLEAN_INSTALL=1 fetch_and_deploy_gh_release "aurral" "lklynet/aurral" "tarball"
     restore_backup
     NODE_VERSION="26" NODE_MODULE="pnpm" setup_nodejs
     ensure_dependencies git
 
     msg_info "Updating Aurral"
-    cd /opt/aurral || exit 1
-    if ! VITE_APP_VERSION=$(cat ~/.aurral) || [[ -z "$VITE_APP_VERSION" || "$VITE_APP_VERSION" == *[[:cntrl:]]* ]]; then
-      msg_error "Cannot determine the deployed Aurral version"
-      exit 1
-    fi
-    export VITE_APP_VERSION
+    cd /opt/aurral
+    export VITE_APP_VERSION="$(cat ~/.aurral)"
     export VITE_GITHUB_REPO="lklynet/aurral"
     export VITE_RELEASE_CHANNEL="stable"
     $STD pnpm install --frozen-lockfile --config.engine-strict=false --filter aurral-frontend --filter aurral-backend
     $STD pnpm --config.engine-strict=false --filter aurral-frontend run build
     mkdir -p /opt/aurral_data
-    if [[ -L "$env_file" || (-e "$env_file" && ! -f "$env_file") ]]; then
-      msg_error "Expected a regular Aurral environment file at $env_file"
-      exit 1
-    fi
-    if [[ -s "$env_file" ]]; then
-      local env_tmp
-      env_tmp=$(mktemp "${env_file}.XXXXXX") || exit 1
-      if ! awk '
-        /^[[:blank:]]*APP_VERSION[[:blank:]]*=/ {
-          if (!seen++) print "APP_VERSION=" ENVIRON["VITE_APP_VERSION"]
-          next
-        }
-        { print }
-        END { if (!seen) print "APP_VERSION=" ENVIRON["VITE_APP_VERSION"] }
-      ' "$env_file" >"$env_tmp" ||
-        ! chown --reference="$env_file" "$env_tmp" ||
-        ! chmod --reference="$env_file" "$env_tmp" ||
-        ! mv -fT "$env_tmp" "$env_file"; then
-        rm -f "$env_tmp"
-        msg_error "Failed to update Aurral APP_VERSION in $env_file"
-        exit 1
-      fi
-    else
-      cat <<EOF >"$env_file"
-NODE_ENV=production
-PORT=3001
-AURRAL_DATA_DIR=/opt/aurral_data
-APP_VERSION=${VITE_APP_VERSION}
-EOF
-    fi
+    sed -i "s/^APP_VERSION=.*/APP_VERSION=${VITE_APP_VERSION}/" /opt/aurral/aurral.env
     sed -i 's#backend/server.js#backend/server.ts#' /etc/systemd/system/aurral.service
     systemctl daemon-reload
     msg_ok "Updated Aurral"
