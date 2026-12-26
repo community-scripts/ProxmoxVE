@@ -82,6 +82,10 @@ msg_ok "Installed vLLM (${var_backend})"
 
 msg_info "Configuring vLLM"
 mkdir -p /opt/vllm/models
+# Without AVX-512, bfloat16 is too slow to even start on
+if [[ "$var_backend" == "cpu" && "$var_dtype" == "auto" ]] && ! grep -qm1 avx512 /proc/cpuinfo; then
+  var_dtype="float32"
+fi
 VLLM_SERVE_ARGS="--dtype ${var_dtype} --gpu-memory-utilization ${var_vram_utilization}"
 [[ -n "$var_max_model_len" ]] && VLLM_SERVE_ARGS+=" --max-model-len ${var_max_model_len}"
 cat <<EOF >/opt/vllm/vllm.env
@@ -94,6 +98,11 @@ VLLM_API_KEY=${var_api_key}
 # Appended to 'vllm serve' verbatim.
 VLLM_SERVE_ARGS=${VLLM_SERVE_ARGS}
 EOF
+if [[ "$var_backend" == "cpu" ]]; then
+  # vLLM sizes its CPU cache by the host's memory, not the container's
+  KVCACHE_GB=$(awk '/^MemTotal:/ {g = int($2 / 1048576 / 4); print (g < 1 ? 1 : g)}' /proc/meminfo)
+  echo "VLLM_CPU_KVCACHE_SPACE=${KVCACHE_GB}" >>/opt/vllm/vllm.env
+fi
 
 CUDA_ROOT="$(find /opt/vllm/lib/python3*/site-packages/nvidia -maxdepth 1 -type d -name 'cu[0-9]*' 2>/dev/null | sort -V | tail -1 || true)"
 if [[ -n "$CUDA_ROOT" ]]; then
