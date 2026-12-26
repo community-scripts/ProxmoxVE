@@ -23,7 +23,7 @@ if [[ "$(arch_resolve)" == "amd64" ]] && ! grep -qm1 sse4_2 /proc/cpuinfo; then
   exit 236
 fi
 
-RELEASE="v4.0.0"
+RELEASE="v4.0.1"
 # A discrete Intel GPU can sit next to a non-Intel CPU; Intel's runtime packages are amd64 only.
 if [[ "$(arch_resolve)" == "amd64" ]] && { lscpu | grep -q 'GenuineIntel' || { [[ -d /dev/dri ]] && grep -qs 0x8086 /sys/class/drm/renderD*/device/vendor; }; }; then
   ML_TYPE="${var_immich_ml_type:-}"
