@@ -39,7 +39,7 @@ function update_script() {
     msg_ok "Stopped Services"
 
     create_backup /opt/baserow/.env
-    CLEAN_INSTALL=1 fetch_and_deploy_gh_release "baserow" "baserow/baserow" "tarball"
+    CLEAN_INSTALL=1 CLEAN_INSTALL_KEEP="media" fetch_and_deploy_gh_release "baserow" "baserow/baserow" "tarball"
     UV_PROJECT_DIR="/opt/baserow/backend" setup_uv
     restore_backup
 
@@ -50,7 +50,7 @@ function update_script() {
 
     msg_info "Rebuilding Frontend"
     cd /opt/baserow/web-frontend
-    $STD npm install --allow-remote=all
+    $STD npm install --legacy-peer-deps --allow-remote=all
     $STD npm run build
     msg_ok "Rebuilt Frontend"
 

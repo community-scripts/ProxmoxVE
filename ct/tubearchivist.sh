@@ -71,7 +71,7 @@ EOF
       /opt/tubearchivist/cache \
       /opt/tubearchivist/backend/run.sh
 
-    CLEAN_INSTALL=1 fetch_and_deploy_gh_release "tubearchivist" "tubearchivist/tubearchivist" "tarball"
+    CLEAN_INSTALL=1 CLEAN_INSTALL_KEEP="media" fetch_and_deploy_gh_release "tubearchivist" "tubearchivist/tubearchivist" "tarball"
 
     restore_backup
 
