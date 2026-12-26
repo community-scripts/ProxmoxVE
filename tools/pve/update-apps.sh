@@ -731,6 +731,9 @@ for container in $CHOICE; do
       log_write "Container $container ($service): FAILED — no backup found for restore"
       exit 235
     fi
+    # pct restore refuses a protected container; the backup brings the setting back
+    protected=$(pct config "$container" | awk '/^protection: / {print $2}')
+    [[ "$protected" == "1" ]] && pct set "$container" --protection 0
     restore_output=$(pct restore $container "$BACKUP_ENTRY" --storage $LXC_STORAGE --force 2>&1)
     restorestatus=$?
     if [ $restorestatus -eq 0 ]; then
@@ -739,6 +742,7 @@ for container in $CHOICE; do
       log_result "$container" "$service" "RESTORED" "Update failed (exit $exit_code) — restored from backup"
       log_write "Container $container ($service): RESTORED from $BACKUP_ENTRY"
     else
+      [[ "$protected" == "1" ]] && pct set "$container" --protection 1 &>/dev/null
       log_write "Container $container: pct restore failed:"$'\n'"$restore_output"
       msg_error "Restore failed for container $container: $(failure_reason "$restore_output")"
       log_result "$container" "$service" "FAILED" "Update failed (exit $exit_code) — restore also failed"
