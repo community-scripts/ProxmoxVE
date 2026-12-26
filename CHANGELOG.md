@@ -606,6 +606,23 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
 </details>
 
+## 2026-12-25
+
+### 🆕 New Scripts
+
+  - Browserless [@MickLesk](https://github.com/MickLesk) ([#19619](https://github.com/community-scripts/ProxmoxVE/pull/19619))
+
+### 🚀 Updated Scripts
+
+  - #### 🐞 Bug Fixes
+
+    - Shiori: keep .env on update [@rielreal](https://github.com/rielreal) ([#19631](https://github.com/community-scripts/ProxmoxVE/pull/19631))
+    - Lidify: keep .env on update [@rielreal](https://github.com/rielreal) ([#19633](https://github.com/community-scripts/ProxmoxVE/pull/19633))
+
+  - #### 🔧 Refactor
+
+    - Yopass: build the Rust server and keep the certificates on update [@MickLesk](https://github.com/MickLesk) ([#19621](https://github.com/community-scripts/ProxmoxVE/pull/19621))
+
 ## 2026-12-24
 
 ### 🆕 New Scripts
