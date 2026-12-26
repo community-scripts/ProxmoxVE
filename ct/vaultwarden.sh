@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 _cs_boot="${COMMUNITY_SCRIPTS_CORE_DIR:-$(dirname "${BASH_SOURCE[0]}")/../../core}/core/build.func"
 source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_URL:-https://raw.githubusercontent.com/community-scripts/core/main}/core/build.func")
-# Copyright (c) 2021-2026 tteck
+# Copyright (c) 2021-2026 tteck | community-scripts ORG
 # Author: tteck (tteckster)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
 # Source: https://github.com/dani-garcia/vaultwarden
@@ -52,6 +52,7 @@ update_deb_based() {
       ! grep -qxF "$INSTALLED_VERSION" "$HOME/.vaultwarden" 2>/dev/null; then
       printf '%s\n' "$INSTALLED_VERSION" >"$HOME/.vaultwarden"
     fi
+    RESTART=0
     if check_for_gh_release "vaultwarden" "dani-garcia/vaultwarden"; then
       fetch_and_deploy_gh_release "vaultwarden" "dani-garcia/vaultwarden" "tarball" "latest" "/tmp/vaultwarden-src"
 
@@ -73,18 +74,17 @@ update_deb_based() {
       fi
       cd ~ && rm -rf /tmp/vaultwarden-src
       msg_ok "Updated VaultWarden to ${VAULT}"
-
-      msg_info "Starting Service"
-      systemctl start vaultwarden
-      msg_ok "Started Service"
+      RESTART=1
     else
       msg_ok "VaultWarden is already up-to-date"
     fi
 
     if check_for_gh_release "vaultwarden_webvault" "dani-garcia/bw_web_builds"; then
-      msg_info "Stopping Service"
-      systemctl stop vaultwarden
-      msg_ok "Stopped Service"
+      if [[ "$RESTART" == "0" ]]; then
+        msg_info "Stopping Service"
+        systemctl stop vaultwarden
+        msg_ok "Stopped Service"
+      fi
 
       msg_info "Updating Web-Vault to $WVRELEASE"
       rm -rf /opt/vaultwarden/web-vault
@@ -94,12 +94,15 @@ update_deb_based() {
 
       chown -R root:root /opt/vaultwarden/web-vault/
       msg_ok "Updated Web-Vault to ${WVRELEASE}"
+      RESTART=1
+    else
+      msg_ok "Web-Vault is already up-to-date"
+    fi
 
+    if [[ "$RESTART" == "1" ]]; then
       msg_info "Starting Service"
       systemctl start vaultwarden
       msg_ok "Started Service"
-    else
-      msg_ok "Web-Vault is already up-to-date"
     fi
 
     msg_ok "Updated successfully!"
@@ -135,6 +138,8 @@ update_alpine() {
   case $CHOICE in
   1)
     $STD apk -U upgrade
+    chgrp vaultwarden /etc/ssl/private
+    chmod 0710 /etc/ssl/private
     rc-service vaultwarden restart -q
     msg_ok "Updated successfully!"
     exit

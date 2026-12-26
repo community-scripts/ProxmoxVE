@@ -249,14 +249,8 @@ cp -f "$CACHE_FILE" "$FILE"
 # Resize the imported disk with vm_resize_disk; Cloud-Init grows the actual root
 # filesystem before the first-boot installer runs, without another offline copy.
 
-# --- Download UniFi OS installer on the host ---
-msg_info "Downloading UniFi OS Server ${UOS_VERSION} installer"
-curl -fsSL "${UOS_URL}" -o "unifi-os-server.bin"
-chmod +x "unifi-os-server.bin"
-msg_ok "Downloaded UniFi OS Server installer"
-
 # --- Pre-install packages and setup first-boot installer ---
-msg_info "Customizing disk image (installing packages, staging installer)"
+msg_info "Customizing disk image (installing packages, first-boot installer)"
 
 # Create the first-boot installer script
 FIRSTBOOT_SCRIPT="$TEMP_DIR/unifi-os-firstboot.sh"
@@ -332,16 +326,25 @@ if [ ! -f /swapfile ]; then
   echo "[$(date)] Swap file created"
 fi
 
-# Run UniFi OS installer
-if [ -f /opt/unifi-os-server.bin ]; then
-  cd /opt
-  ./unifi-os-server.bin <<<'y'
-  rm -f /opt/unifi-os-server.bin
-  echo "[$(date)] UniFi OS Server installed successfully"
-else
-  echo "[$(date)] ERROR: /opt/unifi-os-server.bin not found"
-  exit 1
-fi
+# The installer (~800 MB) does not fit the cloud image's root filesystem
+# before Cloud-Init has grown it, so it is fetched here
+echo "[$(date)] Downloading UniFi OS Server installer..."
+for attempt in {1..3}; do
+  if curl -fsSL --retry 3 -o /opt/unifi-os-server.bin "$(cat /opt/unifi-os-server.url)"; then
+    break
+  fi
+  if [ "$attempt" -eq 3 ]; then
+    echo "[$(date)] Installer download failed after 3 attempts"
+    exit 1
+  fi
+  echo "[$(date)] Installer download failed (attempt $attempt/3), retrying in 10s..."
+  sleep 10
+done
+chmod +x /opt/unifi-os-server.bin
+cd /opt
+./unifi-os-server.bin <<<'y'
+rm -f /opt/unifi-os-server.bin /opt/unifi-os-server.url
+echo "[$(date)] UniFi OS Server installed successfully"
 
 echo "[$(date)] First-boot setup complete"
 FBEOF
@@ -349,18 +352,17 @@ FBEOF
 vm_prepare_cloud_image "$FILE" "$HN"
 
 vm_customize "UniFi OS installer" "$FILE" \
-  --upload "unifi-os-server.bin:/opt/unifi-os-server.bin" \
-  --chmod 0755:/opt/unifi-os-server.bin \
+  --write "/opt/unifi-os-server.url:${UOS_URL}" \
   --run-command "systemctl enable ssh" || exit 1
 
 vm_firstboot_unit "$FILE" "unifi-os-firstboot" "$FIRSTBOOT_SCRIPT" \
   --description "UniFi OS Server First Boot Installer" \
   --after qemu-guest-agent.service \
-  --requires-path /opt/unifi-os-server.bin \
+  --requires-path /opt/unifi-os-server.url \
   --cloud-init yes || exit 1
 
-rm -f "$FIRSTBOOT_SCRIPT" "unifi-os-server.bin"
-msg_ok "Disk image customized (UniFi OS ${UOS_VERSION} staged for first-boot install)"
+rm -f "$FIRSTBOOT_SCRIPT"
+msg_ok "Disk image customized (UniFi OS ${UOS_VERSION} installs on first boot)"
 
 vm_claim_vmid
 msg_info "Creating UniFi OS VM"

@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: lukdz
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/pingdotgg/t3code
+# Source: https://t3.codes/ | Github: https://github.com/pingdotgg/t3code
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

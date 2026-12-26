@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/infobyte/faraday
+# Source: https://www.faradaysec.com/ | Github: https://github.com/infobyte/faraday
 
 APP="Faraday"
 var_tags="${var_tags:-security;vulnerability}"

@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: bvdberg01
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/FreshRSS/FreshRSS
+# Source: https://freshrss.org/ | Github: https://github.com/FreshRSS/FreshRSS
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color
@@ -14,8 +14,6 @@ network_check
 update_os
 
 PHP_VERSION="8.4" PHP_APACHE="YES" PHP_MODULE="xml,intl" setup_php
-PG_VERSION="16" setup_postgresql
-PG_DB_NAME="freshrss" PG_DB_USER="freshrss_usr" setup_postgresql_db
 
 fetch_and_deploy_gh_release "freshrss" "FreshRSS/FreshRSS" "tarball"
 

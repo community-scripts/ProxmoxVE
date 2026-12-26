@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: glabutis
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/bitfocus/companion
+# Source: https://companion.free/ | Github: https://github.com/bitfocus/companion
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

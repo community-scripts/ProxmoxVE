@@ -2,7 +2,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: prop4n
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://docs.sonarsource.com/sonarqube-server
+# Source: https://docs.sonarsource.com/sonarqube-server | Github: https://github.com/SonarSource/sonarqube
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color
@@ -33,7 +33,8 @@ sonar.web.host=0.0.0.0
 sonar.web.port=9000
 EOF
 chmod +x /opt/sonarqube/bin/linux-x86-64/sonar.sh
-echo ${RELEASE} >>~/.sonarqube
+RELEASE="${RELEASE#sonarqube-}"
+echo "${RELEASE%.zip}" >~/.sonarqube
 msg_ok "Configured SonarQube"
 
 msg_info "Creating Service"

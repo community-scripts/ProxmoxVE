@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: Thieneret
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/goauthentik/authentik
+# Source: https://goauthentik.io/ | Github: https://github.com/goauthentik/authentik
 
 APP="authentik"
 var_tags="${var_tags:-auth}"
@@ -61,10 +61,10 @@ function update_script() {
   RUST_PROFILE="minimal" RUST_TOOLCHAIN="stable" setup_rust
   setup_yq
 
-  AUTHENTIK_VERSIONS=("version/2026.11.0")
+  AUTHENTIK_VERSIONS=("version/2026.11.1")
   # authentik only updates from the previous major release
   if [[ $MAJOR == 2026 && $MINOR -lt 8 ]]; then
-    AUTHENTIK_VERSIONS=("version/2026.8.7" "version/2026.11.0")
+    AUTHENTIK_VERSIONS=("version/2026.8.7" "version/2026.11.1")
   fi
   # Source: https://github.com/goauthentik/fips/blob/main/Makefile#L28
   XMLSEC_VERSION="1.3.13"
@@ -112,7 +112,7 @@ function update_script() {
       fi
 
       CLEAN_INSTALL=1 fetch_and_deploy_gh_release "authentik" "goauthentik/authentik" "tarball" "${AUTHENTIK_VERSION}" "/opt/authentik"
-      UV_PYTHON_INSTALL_DIR="/usr/local/bin" PYTHON_VERSION="3.14.10" UV_PROJECT_DIR="/opt/authentik" setup_uv
+      UV_PYTHON_INSTALL_DIR="/usr/local/bin" PYTHON_VERSION="3.14.11" UV_PROJECT_DIR="/opt/authentik" setup_uv
       GO_VERSION="$(grep -m1 '^go ' /opt/authentik/go.mod | awk '{print $2}')" setup_go
 
       msg_info "Configuring rust"

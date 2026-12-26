@@ -35,6 +35,7 @@ function update_script() {
   fi
 
   if check_for_gh_release "dokuwiki" "dokuwiki/dokuwiki"; then
+    PHP_VERSION="8.4" PHP_FPM="YES" setup_php
     msg_info "Stopping DokuWiki"
     systemctl stop nginx php8.4-fpm
     msg_ok "Stopped DokuWiki"

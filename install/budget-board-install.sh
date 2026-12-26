@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: Slaviša Arežina (tremor021)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/teelur/budget-board
+# Source: https://budgetboard.net/ | Github: https://github.com/teelur/budget-board
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color
@@ -20,7 +20,7 @@ setup_deb822_repo \
   "https://packages.microsoft.com/keys/microsoft-2025.asc" \
   "https://packages.microsoft.com/debian/13/prod/" \
   "trixie"
-$STD apt install -y dotnet-sdk-10.0
+$STD apt install -y dotnet-sdk-11.0
 msg_ok "Installed Dependencies"
 
 NODE_VERSION=25 setup_nodejs

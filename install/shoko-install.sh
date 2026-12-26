@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/ShokoAnime/ShokoServer
+# Source: https://shokoanime.com/ | Github: https://github.com/ShokoAnime/ShokoServer
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color
@@ -19,9 +19,10 @@ $STD apt install -y \
   "$(apt-cache show librhash1 &>/dev/null && echo librhash1 || echo librhash0)"
 msg_ok "Installed Dependencies"
 
-DOTNET_VERSION="8" DOTNET_TYPE="aspnetcore" setup_dotnet
-
 fetch_and_deploy_gh_release "shoko" "ShokoAnime/ShokoServer" "prebuild" "latest" "/opt/shoko" "Shoko.CLI_Framework_any-x64.zip"
+
+dotnet_version=$(jq -er '.runtimeOptions.tfm | ltrimstr("net")' /opt/shoko/Shoko.CLI.runtimeconfig.json)
+DOTNET_VERSION="$dotnet_version" DOTNET_TYPE="aspnetcore" setup_dotnet
 
 msg_info "Creating Service"
 mkdir -p /opt/shoko_data

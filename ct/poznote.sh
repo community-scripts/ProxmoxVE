@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/timothepoznanski/poznote
+# Source: https://poznote.com/ | Github: https://github.com/timothepoznanski/poznote
 
 APP="Poznote"
 var_tags="${var_tags:-notes;documentation;php}"
@@ -123,6 +123,7 @@ server {
 
     location ~ \.php$ {
         include fastcgi_params;
+        fastcgi_param HTTP_HOST \$http_host;
         fastcgi_pass unix:${PHP_SOCK};
         fastcgi_param SCRIPT_FILENAME \$document_root\$fastcgi_script_name;
         fastcgi_param DOCUMENT_ROOT \$document_root;

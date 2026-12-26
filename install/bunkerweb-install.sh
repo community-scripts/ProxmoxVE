@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 
-# Copyright (c) 2021-2026 tteck
+# Copyright (c) 2021-2026 tteck | community-scripts ORG
 # Author: tteck (tteckster)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://www.bunkerweb.io/
+# Source: https://www.bunkerweb.io/ | Github: https://github.com/bunkerity/bunkerweb
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color
@@ -20,12 +20,14 @@ $STD apt install -y \
 msg_ok "Installed Dependencies"
 
 RELEASE=$(get_latest_github_release "bunkerity/bunkerweb")
-confirm_external_installer "install-bunkerweb.sh" "https://github.com/bunkerity/bunkerweb/raw/v${RELEASE}/misc/install-bunkerweb.sh"
+INSTALLER_URL="https://github.com/bunkerity/bunkerweb/releases/download/v${RELEASE}/install-bunkerweb.sh"
+confirm_external_installer "install-bunkerweb.sh" "$INSTALLER_URL"
 msg_info "Installing BunkerWeb (Patience)"
-curl -fsSL -o install-bunkerweb.sh "https://github.com/bunkerity/bunkerweb/raw/v${RELEASE}/misc/install-bunkerweb.sh"
+curl -fsSL -o install-bunkerweb.sh "$INSTALLER_URL"
+curl -fsSL -o install-bunkerweb.sh.sha256 "${INSTALLER_URL}.sha256"
+$STD sha256sum -c install-bunkerweb.sh.sha256
 chmod +x install-bunkerweb.sh
 $STD ./install-bunkerweb.sh --yes
-$STD apt-mark unhold bunkerweb nginx
 cat <<EOF >/etc/apt/preferences.d/bunkerweb
 Package: bunkerweb
 Pin: version ${RELEASE}

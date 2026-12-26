@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 _cs_boot="${COMMUNITY_SCRIPTS_CORE_DIR:-$(dirname "${BASH_SOURCE[0]}")/../../core}/core/build.func"
 source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_URL:-https://raw.githubusercontent.com/community-scripts/core/main}/core/build.func")
-# Copyright (c) 2021-2026 tteck
+# Copyright (c) 2021-2026 tteck | community-scripts ORG
 # Author: tteck (tteckster)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/AlexxIT/go2rtc
+# Source: https://go2rtc.org/ | Github: https://github.com/AlexxIT/go2rtc
 
 APP="go2rtc"
 var_tags="${var_tags:-streaming;video}"
@@ -36,7 +36,10 @@ function update_script() {
     systemctl stop go2rtc
     msg_ok "Stopped service"
 
-    fetch_and_deploy_gh_release "go2rtc" "AlexxIT/go2rtc" "singlefile" "latest" "/opt/go2rtc" "go2rtc_linux_$(arch_resolve)"
+    USE_ORIGINAL_FILENAME="true" fetch_and_deploy_gh_release "go2rtc" "AlexxIT/go2rtc" "singlefile" "latest" "/opt/go2rtc" "go2rtc_linux_$(arch_resolve)"
+    rm -f /opt/go2rtc/go2rtc
+    sed -i 's/^echo "\[Unit\]$/[Unit]/' /etc/systemd/system/go2rtc.service
+    systemctl daemon-reload
 
     msg_info "Starting service"
     systemctl start go2rtc

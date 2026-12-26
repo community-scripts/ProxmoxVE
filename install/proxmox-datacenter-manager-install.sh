@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: CrazyWolf13
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: Proxmox Server Solution GmbH
+# Source: https://www.proxmox.com/en/products/proxmox-datacenter-manager/overview
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

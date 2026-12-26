@@ -9,7 +9,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 APP="Soulbeet"
 var_tags="${var_tags:-music;downloader;soulseek}"
 var_cpu="${var_cpu:-4}"
-var_ram="${var_ram:-3072}"
+var_ram="${var_ram:-8192}"
 var_disk="${var_disk:-10}"
 var_os="${var_os:-debian}"
 var_version="${var_version:-13}"

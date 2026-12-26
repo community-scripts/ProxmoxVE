@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Copyright (c) 2021-2026 tteck
+# Copyright (c) 2021-2026 tteck | community-scripts ORG
 # Author: tteck (tteckster) | MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
 # Source: https://redis.io/
@@ -21,7 +21,7 @@ setup_deb_based() {
   msg_info "Setting up Redis Repository"
   setup_deb822_repo \
     "redis" \
-    "https://packages.redis.io/gpg" \
+    "https://packages.redis.io/keys/deb" \
     "https://packages.redis.io/deb" \
     "trixie"
   msg_ok "Setup Redis Repository"

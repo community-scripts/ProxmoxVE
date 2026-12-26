@@ -16,31 +16,28 @@ update_os
 msg_info "Installing Dependencies"
 $STD apt install -y \
   libchromaprint-tools \
+  tk8.6 \
   xauth \
   xvfb
 msg_ok "Installed Dependencies"
 
 setup_ffmpeg
-PYTHON_VERSION="3.12" setup_uv
 fetch_and_deploy_gh_release "yt-dlp" "yt-dlp/yt-dlp" "singlefile" "latest" "/usr/local/bin" "yt-dlp_$(arch_resolve "linux" "linux_aarch64")"
 fetch_and_deploy_gh_release "deno" "denoland/deno" "prebuild" "latest" "/usr/local/bin" "deno-$(arch_resolve "x86_64" "aarch64")-unknown-linux-gnu.zip"
 fetch_and_deploy_gl_tag "musicgrabber" "g33kphr33k/musicgrabber" "v*"
 
+DOCKERFILE="$(</opt/musicgrabber/Dockerfile)"
+PYTHON_VERSION="$(grep -oP '^FROM python:\K[0-9]+\.[0-9]+' <<<"$DOCKERFILE" | tail -n1 || true)"
+if [[ -z "$PYTHON_VERSION" || ! -f /opt/musicgrabber/requirements.txt ]]; then
+  msg_error "MusicGrabber does not name its Python version and packages"
+  exit 250
+fi
+setup_uv
+
 msg_info "Setting up MusicGrabber"
 cd /opt/musicgrabber
-$STD uv venv --python 3.12 .venv
-$STD uv pip install --python .venv/bin/python \
-  "fastapi~=0.162.0" \
-  "uvicorn[standard]~=0.54.0" \
-  "httpx~=0.28.1" \
-  "pydantic~=2.14.1" \
-  "mutagen~=1.48.1" \
-  "playwright~=1.64.1" \
-  "apprise>=1.13.1,<2" \
-  "bcrypt~=4.3.0" \
-  "pycryptodome~=4.2.0" \
-  "certifi>=2026.10.18" \
-  "seleniumbase>=4.54,<5"
+$STD uv venv --python "$PYTHON_VERSION" .venv
+$STD uv pip install --python .venv/bin/python -r requirements.txt
 PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright $STD .venv/bin/playwright install --with-deps chromium
 msg_ok "Set up MusicGrabber"
 
@@ -54,18 +51,21 @@ if [[ "$(arch_resolve)" == "amd64" ]]; then
   $STD apt install -y google-chrome-stable
   rm -f /etc/apt/sources.list.d/google-chrome.list
   $STD .venv/bin/sbase get uc_driver stable
+  $STD .venv/bin/sbase get chromedriver "$(google-chrome --product-version | cut -d. -f1)"
 else
   $STD apt install -y chromium chromium-driver
-  install -m 755 /usr/bin/chromedriver .venv/lib/python3.12/site-packages/seleniumbase/drivers/uc_driver
+  install -m 755 /usr/bin/chromedriver ".venv/lib/python${PYTHON_VERSION}/site-packages/seleniumbase/drivers/uc_driver"
+  install -m 755 /usr/bin/chromedriver ".venv/lib/python${PYTHON_VERSION}/site-packages/seleniumbase/drivers/chromedriver"
 fi
 $STD .venv/bin/python -c "from pathlib import Path; import seleniumbase; from seleniumbase.undetected.patcher import Patcher; driver = Path(seleniumbase.__file__).parent / 'drivers' / 'uc_driver'; Patcher(executable_path=str(driver)).auto(); driver.chmod(0o755)"
 msg_ok "Installed Browser for SeleniumBase"
 
-msg_info "Setting up FLAC Verifier"
-$STD uv venv --python 3.12 /opt/flac-verifier
-$STD uv pip install --python /opt/flac-verifier/bin/python "numpy==2.2.6" "scipy==1.15.3" "soundfile==0.13.1" "mutagen==1.47.0"
-msg_ok "Set up FLAC Verifier"
-fetch_and_deploy_from_url "https://codeload.github.com/FraysKosher/flac-verifier/tar.gz/$(grep -oP 'FraysKosher/flac-verifier/tar.gz/\K[0-9a-f]+' /opt/musicgrabber/Dockerfile)" "/opt/flac-verifier/engine"
+FLAC_VERIFIER_VERSION="$(grep -m1 -oP 'flac-verifier/releases/download/v\K[0-9.]+' /opt/musicgrabber/Dockerfile || true)"
+if [[ -n "$FLAC_VERIFIER_VERSION" ]]; then
+  fetch_and_deploy_from_url "https://github.com/FraysKosher/flac-verifier/releases/download/v${FLAC_VERIFIER_VERSION}/flac-verifier-cli-${FLAC_VERIFIER_VERSION}-$(arch_resolve "x86_64" "aarch64")-unknown-linux-musl.tar.gz" "/opt/flac-verifier"
+else
+  msg_warn "MusicGrabber names no FLAC Verifier release, the lossless check stays unavailable"
+fi
 
 msg_info "Configuring MusicGrabber"
 mkdir -p /opt/musicgrabber_data/music

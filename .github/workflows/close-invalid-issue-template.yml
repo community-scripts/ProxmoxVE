@@ -1,0 +1,162 @@
+name: Close Issues Missing Template
+
+on:
+  issues:
+    types: [opened]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: "Issue number to check (maintainer exemption is ignored for manual runs)"
+        required: true
+        type: number
+
+jobs:
+  validate-issue-template:
+    if: github.repository == 'community-scripts/ProxmoxVE'
+    runs-on: self-hosted
+    permissions:
+      issues: write
+      contents: read
+    steps:
+      - name: Check issue against templates and close if none matches
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const manual = context.eventName === "workflow_dispatch";
+
+            let issue = context.payload.issue;
+            if (manual) {
+              const number = Number(context.payload.inputs.issue_number);
+              issue = (await github.rest.issues.get({ owner, repo, issue_number: number })).data;
+              if (issue.pull_request) {
+                core.info(`#${number} is a pull request — skipping.`);
+                return;
+              }
+              if (issue.state !== "open") {
+                core.info(`Issue #${number} is not open — skipping.`);
+                return;
+              }
+            }
+            const author = issue.user.login;
+
+            // Skip bots and maintainers (only for automatic runs)
+            if (issue.user.type === "Bot" || author.endsWith("[bot]")) {
+              core.info(`Issue #${issue.number} by bot "${author}" — skipping.`);
+              return;
+            }
+            if (!manual && ["OWNER", "MEMBER", "COLLABORATOR"].includes(issue.author_association)) {
+              core.info(`Issue #${issue.number} by ${issue.author_association} "${author}" — skipping.`);
+              return;
+            }
+            const issueLabels = (issue.labels || []).map((l) => (typeof l === "string" ? l : l.name));
+            if (issueLabels.includes("keep-open")) {
+              core.info(`Issue #${issue.number} has "keep-open" label — skipping.`);
+              return;
+            }
+
+            // ---- Load issue forms from the default branch (no YAML tools needed on the runner) ----
+            const unquote = (s) => {
+              s = s.trim();
+              if (s.startsWith('"') && s.endsWith('"')) {
+                try { return JSON.parse(s); } catch { return s.slice(1, -1); }
+              }
+              if (s.startsWith("'") && s.endsWith("'")) return s.slice(1, -1).replace(/''/g, "'");
+              return s;
+            };
+
+            // Minimal parser for GitHub issue forms: top-level name, and per body item
+            // its type, attributes.label and validations.required.
+            const parseForm = (text) => {
+              const lines = text.replace(/\r\n/g, "\n").split("\n");
+              let name = "";
+              const items = [];
+              let cur = null;
+              for (const line of lines) {
+                let m;
+                if ((m = line.match(/^name:\s*(.+)$/))) { name = unquote(m[1]); continue; }
+                if ((m = line.match(/^\s*-\s+type:\s*(\S+)/))) {
+                  cur = { type: unquote(m[1]), label: null, required: false };
+                  items.push(cur);
+                  continue;
+                }
+                if (!cur) continue;
+                // attributes.label (not checkbox option "- label:")
+                if (cur.label === null && (m = line.match(/^\s+label:\s*(.+)$/))) { cur.label = unquote(m[1]); continue; }
+                if ((m = line.match(/^\s+required:\s*(\S+)/))) cur.required = unquote(m[1]) === "true";
+              }
+              return { name, items };
+            };
+
+            const dir = await github.rest.repos.getContent({ owner, repo, path: ".github/ISSUE_TEMPLATE" });
+            const files = dir.data.filter(
+              (f) => f.type === "file" && /\.ya?ml$/.test(f.name) && !/^config\.ya?ml$/.test(f.name)
+            );
+            const templates = [];
+            for (const f of files) {
+              const res = await github.rest.repos.getContent({ owner, repo, path: f.path });
+              const text = Buffer.from(res.data.content, "base64").toString("utf8");
+              templates.push({ file: f.name, ...parseForm(text) });
+            }
+            if (templates.length === 0) {
+              core.warning("No issue templates found — skipping.");
+              return;
+            }
+
+            // ---- Split the issue body into "### <label>" sections ----
+            const body = (issue.body || "").replace(/\r\n/g, "\n");
+            const sections = new Map();
+            const heads = [...body.matchAll(/^###[ \t]+(.+?)[ \t]*$/gm)];
+            heads.forEach((m, i) => {
+              const start = m.index + m[0].length;
+              const end = i + 1 < heads.length ? heads[i + 1].index : body.length;
+              sections.set(m[1].trim(), body.slice(start, end).trim());
+            });
+            const isEmpty = (v) => !v || v === "_No response_" || v === "None";
+
+            const results = templates.map((tpl) => {
+              const fields = tpl.items.filter((f) => f.type !== "markdown" && f.label);
+              const missing = fields
+                .filter((f) => f.required)
+                .map((f) => f.label.trim())
+                .filter((label) => isEmpty(sections.get(label)));
+              const present = fields.filter((f) => sections.has(f.label.trim())).length;
+              return { tpl, missing, present, total: fields.length };
+            });
+
+            const match = results.find((r) => r.total > 0 && r.missing.length === 0);
+            if (match) {
+              core.info(`Issue #${issue.number} matches template "${match.tpl.name}" (${match.tpl.file}).`);
+              return;
+            }
+
+            core.info(`Issue #${issue.number} does not match any issue template — closing.`);
+
+            const chooseUrl = `https://github.com/${owner}/${repo}/issues/new/choose`;
+            const templateList = templates
+              .map((t) => `- [${t.name}](https://github.com/${owner}/${repo}/issues/new?template=${encodeURIComponent(t.file)})`)
+              .join("\n");
+
+            // If the issue looks like a partially filled template, tell the author what is missing
+            const closest = results
+              .filter((r) => r.present > 0)
+              .sort((a, b) => b.present / b.total - a.present / a.total)[0];
+            const missingInfo = closest
+              ? `\n\nIt looks like you started with the **${closest.tpl.name}** template, but these required fields are missing or empty:\n\n` +
+                closest.missing.map((l) => `- ${l}`).join("\n")
+              : "";
+
+            const message =
+              `👋 Hi @${author},\n\n` +
+              `This issue was closed automatically because it does not follow any of our [issue templates](${chooseUrl}).` +
+              missingInfo + "\n\n" +
+              `We need the information requested in the templates to be able to look into your issue. ` +
+              `**Please open a new issue using the correct template:**\n\n` +
+              templateList + "\n\n" +
+              `For questions, script requests or general help, please use the [Discussions](https://github.com/${owner}/${repo}/discussions) instead.\n\n` +
+              `Thank you for your understanding! 🙏`;
+
+            await github.rest.issues.createComment({ owner, repo, issue_number: issue.number, body: message });
+            await github.rest.issues.addLabels({ owner, repo, issue_number: issue.number, labels: ["missing issue template"] });
+            await github.rest.issues.update({ owner, repo, issue_number: issue.number, state: "closed", state_reason: "not_planned" });

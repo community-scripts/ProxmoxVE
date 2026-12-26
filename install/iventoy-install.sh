@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 
-# Copyright (c) 2021-2026 community-scripts ORG
+# Copyright (c) 2021-2026 tteck | community-scripts ORG
 # Author: tteck (tteckster) | MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://www.iventoy.com/en/index.html
+# Source: https://www.iventoy.com/en/index.html | Github: https://github.com/ventoy/PXE
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

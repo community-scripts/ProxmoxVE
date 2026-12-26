@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/lklynet/aurral
+# Source: https://aurral.org/ | Github: https://github.com/lklynet/aurral
 
 APP="Aurral"
 var_tags="${var_tags:-music;lidarr;discovery}"
@@ -36,7 +36,9 @@ function update_script() {
     systemctl stop aurral
     msg_ok "Stopped Service"
 
+    create_backup /opt/aurral/aurral.env
     CLEAN_INSTALL=1 fetch_and_deploy_gh_release "aurral" "lklynet/aurral" "tarball"
+    restore_backup
     NODE_VERSION="26" NODE_MODULE="pnpm" setup_nodejs
     ensure_dependencies git
 
@@ -48,12 +50,7 @@ function update_script() {
     $STD pnpm install --frozen-lockfile --config.engine-strict=false --filter aurral-frontend --filter aurral-backend
     $STD pnpm --config.engine-strict=false --filter aurral-frontend run build
     mkdir -p /opt/aurral_data
-    cat <<EOF >/opt/aurral/aurral.env
-NODE_ENV=production
-PORT=3001
-AURRAL_DATA_DIR=/opt/aurral_data
-APP_VERSION=$(cat ~/.aurral)
-EOF
+    sed -i "s/^APP_VERSION=.*/APP_VERSION=${VITE_APP_VERSION}/" /opt/aurral/aurral.env
     sed -i 's#backend/server.js#backend/server.ts#' /etc/systemd/system/aurral.service
     systemctl daemon-reload
     msg_ok "Updated Aurral"

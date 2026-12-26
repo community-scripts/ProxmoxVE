@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 _cs_boot="${COMMUNITY_SCRIPTS_CORE_DIR:-$(dirname "${BASH_SOURCE[0]}")/../../core}/core/build.func"
 source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_URL:-https://raw.githubusercontent.com/community-scripts/core/main}/core/build.func")
-
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: Nicolas Pastorello (opastorello)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://victoriametrics.com/products/victorialogs/
+# Source: https://victoriametrics.com/products/victorialogs/ | Github: https://github.com/VictoriaMetrics/VictoriaLogs
 
 APP="VictoriaLogs"
 var_tags="${var_tags:-logging;monitoring}"

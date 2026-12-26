@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: Bryan Lieberman (BryanCLieberman)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://localai.io
+# Source: https://localai.io | Github: https://github.com/mudler/LocalAI
 
 APP="LocalAI"
 var_tags="${var_tags:-ai;llm;api}"

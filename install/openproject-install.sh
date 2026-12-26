@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: michelroegl-brunner
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/opf/openproject
+# Source: https://www.openproject.org/ | Github: https://github.com/opf/openproject
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

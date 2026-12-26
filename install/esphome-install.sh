@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Copyright (c) 2021-2026 tteck
+# Copyright (c) 2021-2026 tteck | community-scripts ORG
 # Author: tteck (tteckster)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
 # Source: https://esphome.io/
@@ -50,6 +50,17 @@ User=root
 [Install]
 WantedBy=multi-user.target
 EOF
+
+if [[ "${var_remote_build_only:-no}" == "yes" ]]; then
+  mkdir -p /etc/systemd/system/esphome-device-builder.service.d
+  cat <<'EOF' >/etc/systemd/system/esphome-device-builder.service.d/remote-build-only.conf
+[Service]
+ExecStart=
+ExecStart=/opt/esphome/.venv/bin/esphome-device-builder --remote-build-only /root/config/
+# Do not reopen the pairing window automatically when it expires.
+RestartPreventExitStatus=1
+EOF
+fi
 
 systemctl enable -q --now esphome-device-builder
 msg_ok "Created Service"

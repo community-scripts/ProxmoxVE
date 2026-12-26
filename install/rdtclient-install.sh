@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Copyright (c) 2021-2026 tteck
+# Copyright (c) 2021-2026 tteck | community-scripts ORG
 # Author: tteck (tteckster)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
 # Source: https://github.com/rogerfar/rdt-client
@@ -13,16 +13,17 @@ setting_up_container
 network_check
 update_os
 
+fetch_and_deploy_gh_release "rdt-client" "rogerfar/rdt-client" "prebuild" "latest" "/opt/rdtc" "RealDebridClient.zip"
+
 msg_info "Installing Dependencies"
 setup_deb822_repo \
   "microsoft" \
   "https://packages.microsoft.com/keys/microsoft-2025.asc" \
   "https://packages.microsoft.com/debian/13/prod/" \
   "trixie"
-$STD apt install -y aspnetcore-runtime-10.0
+DOTNET_VERSION="$(grep -oP '"tfm": "net\K[0-9]+' /opt/rdtc/RdtClient.Web.runtimeconfig.json)"
+$STD apt install -y "aspnetcore-runtime-${DOTNET_VERSION}.0"
 msg_ok "Installed Dependencies"
-
-fetch_and_deploy_gh_release "rdt-client" "rogerfar/rdt-client" "prebuild" "latest" "/opt/rdtc" "RealDebridClient.zip"
 
 msg_info "Setting up rdtclient"
 cd /opt/rdtc

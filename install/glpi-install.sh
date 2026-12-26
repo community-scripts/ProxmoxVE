@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: Nícolas Pastorello (opastorello)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://www.glpi-project.org/
+# Source: https://www.glpi-project.org/ | Github: https://github.com/glpi-project/glpi
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

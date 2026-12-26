@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 _cs_boot="${COMMUNITY_SCRIPTS_CORE_DIR:-$(dirname "${BASH_SOURCE[0]}")/../../core}/core/build.func"
 source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_URL:-https://raw.githubusercontent.com/community-scripts/core/main}/core/build.func")
-
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/teableio/teable
+# Source: https://teable.ai/ | Github: https://github.com/teableio/teable
 
 APP="Teable"
 var_tags="${var_tags:-database;no-code;spreadsheet}"
@@ -68,8 +67,10 @@ function update_script() {
     msg_ok "Rebuilt Teable"
 
     msg_info "Running Database Migrations"
-    source /opt/teable/.env
+    PRISMA_DATABASE_URL=$(sed -n 's/^PRISMA_DATABASE_URL=//p' /opt/teable/.env)
+    export PRISMA_DATABASE_URL
     $STD pnpm -F @teable/db-main-prisma prisma-migrate deploy --schema ./prisma/postgres/schema.prisma
+    $STD pnpm -F @teable/db-data-prisma prisma-migrate deploy --schema ./prisma/schema.prisma
     msg_ok "Ran Database Migrations"
 
     msg_info "Starting Service"

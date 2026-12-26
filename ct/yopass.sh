@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/jhaals/yopass
+# Source: https://yopass.se/ | Github: https://github.com/jhaals/yopass
 
 APP="Yopass"
 var_tags="${var_tags:-security;secrets}"
@@ -33,19 +33,23 @@ function update_script() {
 
   if check_for_gh_release "yopass" "jhaals/yopass"; then
     NODE_VERSION="22" NODE_MODULE="yarn" setup_nodejs
+    ensure_dependencies build-essential cmake clang
 
     msg_info "Stopping Service"
     systemctl stop yopass
     msg_ok "Stopped Service"
 
-    CLEAN_INSTALL=1 fetch_and_deploy_gh_release "yopass" "jhaals/yopass" "tarball"
-    GO_VERSION="$(grep -m1 '^go ' /opt/yopass/go.mod | awk '{print $2}')" setup_go
+    CLEAN_INSTALL=1 CLEAN_INSTALL_KEEP="certificates" fetch_and_deploy_gh_release "yopass" "jhaals/yopass" "tarball"
+    RUST_TOOLCHAIN="$(sed -n 's/^channel = "\(.*\)"/\1/p' /opt/yopass/rust-toolchain.toml)" setup_rust
 
-    msg_info "Building Yopass"
-    cd /opt/yopass
-    $STD go build -ldflags "-X main.version=$(cat ~/.yopass)" ./cmd/yopass-server
+    msg_info "Building Yopass (Patience)"
+    cd /opt/yopass/server
+    YOPASS_VERSION="$(cat ~/.yopass)" CARGO_BUILD_JOBS="$(get_parallel_jobs)" CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 \
+      $STD cargo build --release --locked --bin yopass-server
+    cp target/release/yopass-server /opt/yopass/yopass-server
+    rm -rf target
     cd /opt/yopass/website
-    $STD yarn install --network-timeout 600000
+    $STD yarn install --frozen-lockfile --network-timeout 600000
     $STD yarn build
     msg_ok "Built Yopass"
 

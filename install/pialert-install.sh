@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 
-# Copyright (c) 2021-2026 tteck
+# Copyright (c) 2021-2026 tteck | community-scripts ORG
 # Author: tteck (tteckster)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/leiweibau/Pi.Alert/
+# Source: https://leiweibau.net/ | Github: https://github.com/leiweibau/Pi.Alert
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color
@@ -60,7 +60,7 @@ $STD pip3 install fritzconnection
 $STD pip3 install cryptography
 $STD pip3 install pyunifi
 $STD pip3 install openwrt-luci-rpc
-$STD pip3 install asusrouter
+$STD pip3 install --ignore-installed asusrouter
 $STD pip3 install paho-mqtt
 msg_ok "Installed Python Dependencies"
 

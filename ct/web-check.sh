@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: CrazyWolf13
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/Lissy93/web-check
+# Source: https://web-check.xyz/ | Github: https://github.com/Lissy93/web-check
 
 APP="web-check"
 var_tags="${var_tags:-network;analysis}"

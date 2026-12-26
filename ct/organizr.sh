@@ -36,6 +36,7 @@ function update_script() {
   fi
 
   if check_for_gh_branch "organizr" "causefx/Organizr" "v2-master"; then
+    PHP_VERSION="8.4" PHP_FPM="YES" PHP_MODULE="ldap" setup_php
     msg_info "Stopping Organizr"
     systemctl stop nginx php8.4-fpm
     msg_ok "Stopped Organizr"

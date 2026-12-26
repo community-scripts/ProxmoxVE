@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: CrazyWolf13
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/lissy93/web-check
+# Source: https://web-check.xyz/ | Github: https://github.com/lissy93/web-check
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

@@ -60,6 +60,8 @@ admin = ${COUCHDB_PASSWORD}
 bind_address = 0.0.0.0
 port = 5984
 max_http_request_size = 4294967296
+require_valid_user = true
+enable_cors = true
 
 [chttpd_auth]
 require_valid_user = true

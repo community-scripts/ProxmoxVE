@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/tubearchivist/tubearchivist
+# Source: https://www.tubearchivist.com/ | Github: https://github.com/tubearchivist/tubearchivist
 
 APP="Tube Archivist"
 var_tags="${var_tags:-media;youtube;archiving}"
@@ -32,7 +32,7 @@ function update_script() {
   fi
 
   if [[ ! -f /etc/systemd/system/bgutil-provider.service ]]; then
-    NODE_VERSION="24" setup_nodejs
+    NODE_VERSION="26" setup_nodejs
 
     msg_info "Adding BgUtil POT Provider"
     ensure_dependencies ffmpeg libcairo2-dev libpango1.0-dev libjpeg-dev libgif-dev librsvg2-dev pkg-config
@@ -60,7 +60,7 @@ EOF
   fi
 
   if check_for_gh_release "tubearchivist" "tubearchivist/tubearchivist"; then
-    NODE_VERSION="24" setup_nodejs
+    NODE_VERSION="26" setup_nodejs
 
     msg_info "Stopping Services"
     systemctl stop bgutil-provider tubearchivist tubearchivist-celery tubearchivist-beat

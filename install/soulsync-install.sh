@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/Nezreka/SoulSync
+# Source: https://ssync.net/ | Github: https://github.com/Nezreka/SoulSync
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color
@@ -52,6 +52,7 @@ User=root
 WorkingDirectory=/opt/soulsync
 ExecStart=/opt/soulsync/.venv/bin/python web_server.py
 Environment=PYTHONPATH=/opt/soulsync PYTHONUNBUFFERED=1 DATABASE_PATH=/opt/soulsync/data/music_library.db
+Environment=VIDEO_DATABASE_PATH=/opt/soulsync/data/video_library.db AUDIOBOOK_DATABASE_PATH=/opt/soulsync/data/audiobooks.db
 Restart=on-failure
 RestartSec=5
 

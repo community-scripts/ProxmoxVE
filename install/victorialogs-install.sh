@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: Nicolas Pastorello (opastorello)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://victoriametrics.com/products/victorialogs/
+# Source: https://victoriametrics.com/products/victorialogs/ | Github: https://github.com/VictoriaMetrics/VictoriaLogs
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

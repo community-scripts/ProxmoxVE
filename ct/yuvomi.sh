@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/ulsklyc/yuvomi
+# Source: https://yuvomi.cloud/ | Github: https://github.com/ulsklyc/yuvomi
 
 APP="Yuvomi"
 var_tags="${var_tags:-family;planner;calendar}"
@@ -38,7 +38,7 @@ function update_script() {
 
     create_backup /opt/yuvomi/data /opt/yuvomi/.env
 
-    CLEAN_INSTALL=1 fetch_and_deploy_gh_release "yuvomi" "ulsklyc/yuvomi" "prebuild" "latest" "/opt/yuvomi" "yuvomi-*-dist.tar.gz"
+    CLEAN_INSTALL=1 CLEAN_INSTALL_KEEP="backups" fetch_and_deploy_gh_release "yuvomi" "ulsklyc/yuvomi" "prebuild" "latest" "/opt/yuvomi" "yuvomi-*-dist.tar.gz"
     NODE_VERSION="24" setup_nodejs
 
     msg_info "Installing Node.js Dependencies"

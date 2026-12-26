@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: Jelcoo
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://calagopus.com/
+# Source: https://calagopus.com/ | Github: https://github.com/calagopus/panel
 
 APP="Calagopus"
 var_tags="${var_tags:-panel;game-server}"

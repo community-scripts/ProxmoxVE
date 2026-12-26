@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: Marcos Felipe (mfelipe)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/volcengine/OpenViking
+# Source: https://openviking.ai/ | Github: https://github.com/volcengine/OpenViking
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color
@@ -22,8 +22,9 @@ PYTHON_VERSION="3.12" setup_uv
 msg_info "Installing OpenViking"
 $STD uv venv --python 3.12 /opt/openviking
 $STD uv pip install --python /opt/openviking/bin/python openviking
+openviking_version=$(/opt/openviking/bin/python -I -c 'from importlib.metadata import version; print(version("openviking"))')
 cat <<EOF >~/.openviking-server
-$(get_latest_github_release "volcengine/OpenViking")
+${openviking_version}
 EOF
 msg_ok "Installed OpenViking"
 

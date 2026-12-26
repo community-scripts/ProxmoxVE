@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 
-# Copyright (c) 2021-2026 tteck
+# Copyright (c) 2021-2026 tteck | community-scripts ORG
 # Author: tteck (tteckster)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/AlexxIT/go2rtc
+# Source: https://go2rtc.org/ | Github: https://github.com/AlexxIT/go2rtc
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color
@@ -22,7 +22,7 @@ USE_ORIGINAL_FILENAME="true" fetch_and_deploy_gh_release "go2rtc" "AlexxIT/go2rt
 
 msg_info "Creating Service"
 cat <<EOF >/etc/systemd/system/go2rtc.service
-echo "[Unit]
+[Unit]
 Description=go2rtc service
 After=network.target
 

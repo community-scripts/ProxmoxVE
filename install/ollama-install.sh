@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 
-# Copyright (c) 2021-2026 tteck
+# Copyright (c) 2021-2026 tteck | community-scripts ORG
 # Author: havardthom | Co-Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://ollama.com/
+# Source: https://ollama.com/ | Github: https://github.com/ollama/ollama
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: johanngrobe
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://codeberg.org/endurain-project/endurain
+# Source: https://codeberg.org/endurain-project/endurain | Github: https://github.com/endurain-project/endurain
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color
@@ -17,8 +17,8 @@ msg_info "Installing Dependencies"
 $STD apt install -y build-essential
 msg_ok "Installed Dependencies"
 
-PYTHON_VERSION="3.13" setup_uv
-NODE_VERSION="24" setup_nodejs
+PYTHON_VERSION="3.15" setup_uv
+NODE_VERSION="26" setup_nodejs
 PG_VERSION="17" PG_MODULES="postgis" setup_postgresql
 PG_DB_NAME="enduraindb" PG_DB_USER="endurain" setup_postgresql_db
 fetch_and_deploy_gh_release "endurain" "endurain-project/endurain"

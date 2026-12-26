@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/windmill-labs/windmill
+# Source: https://windmill.dev/ | Github: https://github.com/windmill-labs/windmill
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/Nezreka/SoulSync
+# Source: https://ssync.net/ | Github: https://github.com/Nezreka/SoulSync
 
 APP="SoulSync"
 var_tags="${var_tags:-music;automation;media}"
@@ -38,6 +38,14 @@ function update_script() {
     msg_info "Stopping Service"
     systemctl stop soulsync
     msg_ok "Stopped Service"
+
+    if ! grep -q VIDEO_DATABASE_PATH /etc/systemd/system/soulsync.service; then
+      msg_info "Moving Video and Audiobook Data"
+      find /opt/soulsync/database -mindepth 1 -maxdepth 1 ! -name '*.py' ! -name '*.sql' ! -name __pycache__ -exec mv -n -t /opt/soulsync/data {} +
+      sed -i '/^Environment=PYTHONPATH=/a Environment=VIDEO_DATABASE_PATH=/opt/soulsync/data/video_library.db AUDIOBOOK_DATABASE_PATH=/opt/soulsync/data/audiobooks.db' /etc/systemd/system/soulsync.service
+      systemctl daemon-reload
+      msg_ok "Moved Video and Audiobook Data"
+    fi
 
     create_backup /opt/soulsync/config
 

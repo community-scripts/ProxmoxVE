@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: Arubinu
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/fosrl/newt
+# Source: https://docs.pangolin.net/ | Github: https://github.com/fosrl/newt
 
 APP="Newt"
 var_tags="${var_tags:-network;tunnel}"
@@ -25,6 +25,22 @@ function update_script() {
   header_info
   check_container_storage
   check_container_resources
+
+  if [[ -f /etc/pangolin/pangolin-site.env ]]; then
+    if check_for_gh_release "pangolin-cli" "fosrl/cli"; then
+      msg_info "Stopping Service"
+      systemctl stop pangolin-site
+      msg_ok "Stopped Service"
+
+      fetch_and_deploy_gh_release "pangolin-cli" "fosrl/cli" "singlefile" "latest" "/opt/pangolin-cli" "pangolin-cli_linux_$(arch_resolve)"
+      ln -sf /opt/pangolin-cli/pangolin-cli /usr/local/bin/pangolin
+
+      msg_info "Starting Service"
+      systemctl start pangolin-site
+      msg_ok "Started Service"
+    fi
+    exit
+  fi
 
   if [[ ! -f /etc/newt/newt.env ]]; then
     msg_error "No ${APP} Installation Found!"

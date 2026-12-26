@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 _cs_boot="${COMMUNITY_SCRIPTS_CORE_DIR:-$(dirname "${BASH_SOURCE[0]}")/../../core}/core/build.func"
 source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_URL:-https://raw.githubusercontent.com/community-scripts/core/main}/core/build.func")
-# Copyright (c) 2021-2026 tteck
+# Copyright (c) 2021-2026 tteck | community-scripts ORG
 # Author: tteck (tteckster) | MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
 # Source: https://redis.io/
@@ -83,6 +83,9 @@ function update_script() {
   header_info
   check_container_storage
   check_container_resources
+  if [[ -f /etc/apt/keyrings/redis.gpg ]]; then
+    curl -fsSL https://packages.redis.io/keys/deb | gpg --dearmor --yes -o /etc/apt/keyrings/redis.gpg
+  fi
   run_os_update
 }
 

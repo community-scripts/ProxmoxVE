@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 
-# Copyright (c) 2021-2026 community-scripts ORG
-# License: MIT
-# https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
+# Copyright (c) 2021-2026 tteck | community-scripts ORG
+# Author: tteck (tteckster)
+# License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
 
 function header_info() {
   clear 2>/dev/null || printf '\033[H\033[2J\033[3J'
@@ -80,9 +80,19 @@ function run_lxc_clean() {
       find /var/cache -type f -delete 2>/dev/null
       find /var/log -type f -delete 2>/dev/null
       find /tmp -mindepth 1 -delete 2>/dev/null
-      apt -y --purge autoremove
-      apt -y autoclean
-      apt update
+      apt -o DPkg::Lock::Timeout=300 -y --purge autoremove
+      apt -o DPkg::Lock::Timeout=300 -y autoclean
+      tries=0
+      until apt update 2>/tmp/apt-update.err; do
+        tries=$((tries + 1))
+        if ! grep -q "Could not get lock" /tmp/apt-update.err || [ "$tries" -ge 30 ]; then
+          cat /tmp/apt-update.err >&2
+          exit 100
+        fi
+        sleep 10
+      done
+      cat /tmp/apt-update.err >&2
+      rm -f /tmp/apt-update.err
     fi
   ' 2>&1 | tee "$CLEAN_OUTPUT"
 }

@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/sebadob/rauthy
+# Source: https://sebadob.github.io/rauthy/ | Github: https://github.com/sebadob/rauthy
 
 APP="Rauthy"
 var_tags="${var_tags:-auth;sso;oidc}"
@@ -44,6 +44,7 @@ function update_script() {
       msg_error "The FIDO MDS download was rate-limited (HTTP 429); Rauthy was not changed, try the update again later"
       exit 7
     fi
+    CARGO_PROFILE_DEV_DEBUG=0 $STD cargo run -p rauthy-i18n-prep --features rauthy-i18n/__i18n-prep
     CARGO_PROFILE_DEV_DEBUG=0 $STD cargo run --bin fido-mds-prep -- --source mds.jwt
     CARGO_PROFILE_RELEASE_LTO=thin CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 \
       $STD cargo build --release --bin rauthy

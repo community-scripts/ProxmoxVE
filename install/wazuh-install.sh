@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Copyright (c) 2024 community-scripts ORG
+# Copyright (c) 2021-2026 community-scripts ORG
 # Author: Omar Minaya
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
 # Source: https://wazuh.com/
@@ -13,7 +13,7 @@ setting_up_container
 network_check
 update_os
 
-RELEASE=$(get_latest_github_release "wazuh/wazuh" | cut -d. -f1,2)
+RELEASE=$(get_latest_gh_tag "wazuh/wazuh" "v4." | sed "s/^v//" | cut -d. -f1,2)
 
 confirm_external_installer "https://wazuh.com/" "https://packages.wazuh.com/$RELEASE/wazuh-install.sh"
 

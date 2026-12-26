@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 
-# Copyright (c) 2021-2026 tteck
+# Copyright (c) 2021-2026 tteck | community-scripts ORG
 # Author: tteck (tteckster)
-# License: MIT
-# https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
+# License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
 
 clear
 cat <<"EOF"
@@ -88,6 +87,14 @@ while true; do
     tags=";$(value_of tags | tr -d '[:space:]');"
     if [[ "$tags" != *";mon-restart;"* ]]; then
       echo "Skipping $instance because it does not have 'mon-restart' tag"
+      continue
+    fi
+
+    # Skip instances locked by Proxmox (backup, snapshot, migrate, etc.) so
+    # stop-mode backups and maintenance tasks do not trigger start/restart errors.
+    lock=$(value_of lock | tr -d '[:space:]')
+    if [ -n "$lock" ]; then
+      echo "$(date): Skipping $instance because it is locked ($lock)"
       continue
     fi
 

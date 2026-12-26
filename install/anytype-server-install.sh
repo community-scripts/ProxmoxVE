@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://anytype.io
+# Source: https://anytype.io | Github: https://github.com/grishy/any-sync-bundle
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color
@@ -34,7 +34,7 @@ msg_ok "Configured MongoDB Replica Set"
 msg_info "Installing Redis Stack"
 setup_deb822_repo \
   "redis-stack" \
-  "https://packages.redis.io/gpg" \
+  "https://packages.redis.io/keys/deb" \
   "https://packages.redis.io/deb" \
   "jammy" \
   "main"

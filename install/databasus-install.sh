@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/databasus/databasus
+# Source: https://databasus.com/ | Github: https://github.com/databasus/databasus
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color
@@ -20,6 +20,11 @@ $STD apt install -y \
   libgssapi-krb5-2 \
   libncurses6 \
   libreadline8t64
+for pkg in libtinfo5 libncurses5; do
+  curl_with_retry "https://deb.debian.org/debian/pool/main/n/ncurses/${pkg}_6.4-4_$(arch_resolve).deb" "/tmp/${pkg}.deb"
+done
+$STD apt install -y /tmp/libtinfo5.deb /tmp/libncurses5.deb
+rm -f /tmp/libtinfo5.deb /tmp/libncurses5.deb
 msg_ok "Installed Dependencies"
 
 PG_VERSION="17" setup_postgresql
@@ -50,6 +55,7 @@ msg_ok "Built Databasus"
 msg_info "Configuring Databasus"
 cat <<EOF >/.env
 ENV_MODE=production
+DATABASUS_INSTALLATION=docker
 APP_VERSION=${RELEASE}
 DATABASE_DSN=host=localhost user=postgres password=postgres dbname=databasus port=5432 sslmode=disable
 EOF

@@ -2,9 +2,9 @@
 _cs_boot="${COMMUNITY_SCRIPTS_CORE_DIR:-$(dirname "${BASH_SOURCE[0]}")/../../core}/core/build.func"
 source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_URL:-https://raw.githubusercontent.com/community-scripts/core/main}/core/build.func")
 # Copyright (c) 2021-2026 community-scripts ORG
-# Author: MickLesk (CanbiZ) | Co-Authors: yusing
+# Author: MickLesk (CanbiZ) | Co-Author: yusing
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/yusing/godoxy
+# Source: https://docs.godoxy.dev/ | Github: https://github.com/yusing/godoxy
 
 APP="GoDoxy"
 var_tags="${var_tags:-reverse-proxy;webserver;network}"

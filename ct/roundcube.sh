@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/roundcube/roundcubemail
+# Source: https://roundcube.net/ | Github: https://github.com/roundcube/roundcubemail
 
 APP="Roundcube"
 var_tags="${var_tags:-mail;webmail}"
@@ -35,6 +35,7 @@ function update_script() {
   fi
 
   if check_for_gh_release "roundcube" "roundcube/roundcubemail"; then
+    PHP_VERSION="8.4" PHP_FPM="YES" PHP_MODULE="ldap" setup_php
     msg_info "Stopping Roundcube"
     systemctl stop nginx
     msg_ok "Stopped Roundcube"

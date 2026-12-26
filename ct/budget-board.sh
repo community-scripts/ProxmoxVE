@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: Slaviša Arežina (tremor021)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/teelur/budget-board
+# Source: https://budgetboard.net/ | Github: https://github.com/teelur/budget-board
 
 APP="Budget-Board"
 var_tags="${var_tags:-finance;budget;money}"
@@ -43,6 +43,14 @@ function update_script() {
     CLEAN_INSTALL=1 fetch_and_deploy_gh_release "budget-board" "teelur/budget-board" "tarball"
 
     restore_backup
+
+    if ! dpkg -s dotnet-sdk-11.0 &>/dev/null; then
+      msg_info "Upgrading .NET SDK to 11.0"
+      $STD apt update
+      $STD apt install -y dotnet-sdk-11.0
+      $STD apt remove -y dotnet-sdk-10.0
+      msg_ok "Upgraded .NET SDK to 11.0"
+    fi
 
     msg_info "Rebuilding Backend"
     cd /opt/budget-board/server

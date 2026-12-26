@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: johanngrobe
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/oss-apps/split-pro
+# Source: https://splitpro.app/ | Github: https://github.com/oss-apps/split-pro
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

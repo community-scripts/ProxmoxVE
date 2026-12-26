@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/transmute-app/transmute
+# Source: https://transmute.sh/ | Github: https://github.com/transmute-app/transmute
 
 APP="Transmute"
 var_tags="${var_tags:-files;converter}"
@@ -37,7 +37,7 @@ function update_script() {
   fetch_and_deploy_gh_release "pandoc" "jgm/pandoc" "binary" "latest" "" "pandoc-*-$(arch_resolve).deb"
 
   if check_for_gh_release "transmute" "transmute-app/transmute"; then
-    NODE_VERSION="25" setup_nodejs
+    NODE_VERSION="26" setup_nodejs
 
     msg_info "Stopping Service"
     systemctl stop transmute

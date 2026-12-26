@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 
-# Copyright (c) 2021-2025 community-scripts ORG
+# Copyright (c) 2021-2026 community-scripts ORG
 # Author: wendyliga
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/DonutWare/Fladder
+# Source: https://donutware.github.io/Fladder/ | Github: https://github.com/DonutWare/Fladder
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color

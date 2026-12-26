@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 _cs_boot="${COMMUNITY_SCRIPTS_CORE_DIR:-$(dirname "${BASH_SOURCE[0]}")/../../core}/core/build.func"
 source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_URL:-https://raw.githubusercontent.com/community-scripts/core/main}/core/build.func")
-# Copyright (c) 2021-2026 tteck
+# Copyright (c) 2021-2026 tteck | community-scripts ORG
 # Author: tteck (tteckster)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://www.bunkerweb.io/
+# Source: https://www.bunkerweb.io/ | Github: https://github.com/bunkerity/bunkerweb
 
 APP="BunkerWeb"
 var_tags="${var_tags:-webserver}"
@@ -30,6 +30,8 @@ function update_script() {
     exit
   fi
 
+  $STD apt-mark hold bunkerweb nginx
+
   if check_for_gh_release "bunkerweb" "bunkerity/bunkerweb"; then
     msg_info "Updating BunkerWeb"
     RELEASE=$(get_latest_github_release "bunkerity/bunkerweb")
@@ -39,8 +41,10 @@ Pin: version ${RELEASE}
 Pin-Priority: 1001
 EOF
     apt_update_safe
-    $STD apt-mark unhold bunkerweb nginx
-    $STD apt install -y --allow-downgrades bunkerweb="${RELEASE}"
+    NGINX_VERSION=$(apt-cache show "bunkerweb=${RELEASE}" | sed -n 's/^Depends:.*nginx (= \([^)]*\)).*/\1/p')
+    $STD apt install -y --allow-downgrades --allow-change-held-packages bunkerweb="${RELEASE}" ${NGINX_VERSION:+"nginx=${NGINX_VERSION}"}
+    $STD apt-mark hold bunkerweb nginx
+    echo "${RELEASE}" >~/.bunkerweb
     msg_ok "Updated BunkerWeb"
     msg_ok "Updated successfully!"
   fi

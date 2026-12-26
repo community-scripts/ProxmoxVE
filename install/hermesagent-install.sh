@@ -63,36 +63,23 @@ chown hermes:hermes /home/hermes/.hermes/.env
 chmod 600 /home/hermes/.hermes/.env
 msg_ok "Configured API Server"
 
-msg_info "Creating Dashboard Service"
-mkdir -p /home/hermes/.config/systemd/user
-cat <<EOF >/home/hermes/.config/systemd/user/hermes-dashboard.service
-[Unit]
-Description=Hermes Agent Web Dashboard
-After=network-online.target
-
-[Service]
-Type=simple
-UMask=0077
-WorkingDirectory=%h
-EnvironmentFile=/etc/default/hermes
-ExecStart=%h/.local/bin/hermes dashboard --host 127.0.0.1 --port 9119 --no-open
-Restart=on-failure
-RestartSec=5
-
-[Install]
-WantedBy=default.target
-EOF
-chown -R hermes:hermes /home/hermes/.config
-$STD runuser -l hermes -c 'systemctl --user daemon-reload && systemctl --user enable --now hermes-dashboard'
-msg_ok "Created Dashboard Service"
+msg_info "Setting up Gateway and Webapp"
+$STD runuser -l hermes -c '
+  set -a; source /etc/default/hermes; set +a
+  hermes webapp --build-only
+  hermes config set webapp.enabled true
+  hermes config set webapp.host 127.0.0.1
+  hermes config set webapp.port 9119
+  hermes gateway install
+  systemctl --user enable --now hermes-gateway
+'
+msg_ok "Set up Gateway and Webapp"
 
 msg_info "Creating Setup Helper"
 cat <<'SETUP' >/usr/bin/hermes-setup
 #!/usr/bin/env bash
 su - hermes -c 'set -a; source /etc/default/hermes; set +a; hermes setup'
-if [[ -f /home/hermes/.config/systemd/user/hermes-gateway.service ]]; then
-  su - hermes -c 'systemctl --user enable --now hermes-gateway'
-fi
+su - hermes -c 'systemctl --user enable -q hermes-gateway && systemctl --user restart hermes-gateway'
 echo "Hermes setup complete."
 SETUP
 chmod +x /usr/bin/hermes-setup

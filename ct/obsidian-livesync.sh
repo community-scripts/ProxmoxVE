@@ -45,6 +45,11 @@ function update_script() {
   systemctl stop couchdb
   restore_backup
 
+  # Only [chttpd] require_valid_user makes CouchDB 3 refuse anonymous requests
+  if ! sed -n '/^\[chttpd\]/,/^\[/p' /opt/couchdb/etc/local.d/obsidian-livesync.ini | grep -q '^require_valid_user'; then
+    sed -i '/^\[chttpd\]/a require_valid_user = true\nenable_cors = true' /opt/couchdb/etc/local.d/obsidian-livesync.ini
+  fi
+
   msg_info "Starting CouchDB"
   systemctl start couchdb
   msg_ok "Started CouchDB"

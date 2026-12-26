@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: Yusuf Gundogdu (yusuf-gundogdu)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://libredb.org
+# Source: https://libredb.org | Github: https://github.com/libredb/libredb-studio
 
 APP="LibreDB Studio"
 var_tags="${var_tags:-database;sql}"

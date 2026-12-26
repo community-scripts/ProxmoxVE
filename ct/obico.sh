@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: a55uka (a55uka)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/TheSpaghettiDetective/obico-server
+# Source: https://www.obico.io/docs/server-guides/ | Github: https://github.com/TheSpaghettiDetective/obico-server
 
 APP="Obico"
 var_tags="${var_tags:-3d-printing;monitoring;ai}"
@@ -51,7 +51,13 @@ function update_script() {
     fi
 
     IMPORTLIB_METADATA_PIN=$(grep -oP 'importlib_metadata==\K[0-9.]+' /opt/obico/backend/Dockerfile.base)
+    PYTHON_VERSION="3.12" setup_uv
     msg_info "Updating Python Environments"
+    for venv in /opt/obico/backend/.venv /opt/obico/ml_api/.venv; do
+      if ! grep -Eq '^version_info = 3\.12(\.|$)' "$venv/pyvenv.cfg" 2>/dev/null; then
+        $STD uv venv --clear --python 3.12 "$venv"
+      fi
+    done
     cd /opt/obico/backend
     $STD uv pip install -p .venv/bin/python -r requirements.txt
     $STD uv pip install -p .venv/bin/python "importlib_metadata==${IMPORTLIB_METADATA_PIN}"

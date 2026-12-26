@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: uchouT (uchouT)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/OpenListTeam/OpenList/
+# Source: https://doc.oplist.org/ | Github: https://github.com/OpenListTeam/OpenList
 
 APP="OpenList"
 var_tags="${var_tags:-files;storage}"

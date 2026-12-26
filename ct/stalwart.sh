@@ -4,7 +4,7 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/stalwartlabs/stalwart
+# Source: https://stalw.art/ | Github: https://github.com/stalwartlabs/stalwart
 
 APP="Stalwart"
 var_tags="${var_tags:-mail;smtp;imap}"
@@ -85,7 +85,9 @@ function update_script() {
     chmod +x /opt/stalwart/stalwart
 
     msg_info "Starting Service"
+    systemctl set-environment STALWART_UPDATE_ROLE_PERMISSIONS=true
     systemctl start stalwart
+    systemctl unset-environment STALWART_UPDATE_ROLE_PERMISSIONS
     msg_ok "Started Service"
     msg_ok "Migrated to Stalwart $(cat ~/.stalwart)"
     msg_warn "OAuth clients have to sign in again. Search results stay incomplete until v1 has rebuilt the index."
@@ -102,7 +104,9 @@ function update_script() {
     chmod +x /opt/stalwart/stalwart
 
     msg_info "Starting Service"
+    systemctl set-environment STALWART_UPDATE_ROLE_PERMISSIONS=true
     systemctl start stalwart
+    systemctl unset-environment STALWART_UPDATE_ROLE_PERMISSIONS
     msg_ok "Started Service"
     msg_ok "Updated successfully!"
   fi

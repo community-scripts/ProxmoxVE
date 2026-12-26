@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/sebadob/rauthy
+# Source: https://sebadob.github.io/rauthy/ | Github: https://github.com/sebadob/rauthy
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color
@@ -30,6 +30,7 @@ if ! CURL_RETRIES=8 curl_with_retry "https://mds.fidoalliance.org/" "/opt/rauthy
   msg_error "The FIDO MDS download was rate-limited (HTTP 429); run the script again in a few minutes"
   exit 7
 fi
+CARGO_PROFILE_DEV_DEBUG=0 $STD cargo run -p rauthy-i18n-prep --features rauthy-i18n/__i18n-prep
 CARGO_PROFILE_DEV_DEBUG=0 $STD cargo run --bin fido-mds-prep -- --source mds.jwt
 CARGO_PROFILE_RELEASE_LTO=thin CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 \
   $STD cargo build --release --bin rauthy

@@ -3,7 +3,7 @@
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: bvdberg01
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
-# Source: https://github.com/pelican-dev/panel
+# Source: https://pelican.dev/ | Github: https://github.com/pelican-dev/panel
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
 color
@@ -35,13 +35,21 @@ chmod -R 755 /opt/pelican-panel/storage /opt/pelican-panel/bootstrap/cache/
 msg_ok "Installed Pelican Panel"
 
 msg_info "Creating Service"
-cat <<EOF >/etc/apache2/sites-available/pelican.conf
+cat <<'EOF' >/etc/apache2/sites-available/pelican.conf
 <VirtualHost *:80>
     ServerName pelican
     DocumentRoot /opt/pelican-panel/public
     AllowEncodedSlashes On
     php_value upload_max_filesize 100M
     php_value post_max_size 100M
+
+    SetEnvIfNoCase X-Forwarded-Proto "^https$" HTTPS=on
+    SetEnvIf REDIRECT_HTTPS "^on$" HTTPS=on
+
+    RewriteEngine On
+    RewriteCond %{HTTP:X-Forwarded-Proto} ^https$ [NC]
+    RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI} !-d
+    RewriteRule ^/(.+)/$ https://%{HTTP_HOST}/$1 [R=301,L]
 
     <Directory /opt/pelican-panel/public>
         Options Indexes FollowSymLinks
