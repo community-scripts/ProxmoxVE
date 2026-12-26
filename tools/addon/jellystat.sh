@@ -58,16 +58,16 @@ function uninstall() {
   if [[ "${db_prompt,,}" =~ ^(y|yes)$ ]]; then
     if command -v psql &>/dev/null; then
       msg_info "Removing PostgreSQL database and user"
-      $STD sudo -u postgres psql -c "DROP DATABASE IF EXISTS jellystat;" &>/dev/null || true
-      $STD sudo -u postgres psql -c "DROP USER IF EXISTS jellystat;" &>/dev/null || true
+      $STD runuser -u postgres -- psql -c "DROP DATABASE IF EXISTS jellystat;" &>/dev/null || true
+      $STD runuser -u postgres -- psql -c "DROP USER IF EXISTS jellystat;" &>/dev/null || true
       msg_ok "Removed PostgreSQL database 'jellystat' and user 'jellystat'"
     else
       msg_warn "PostgreSQL not found - database may have been removed already"
     fi
   else
     msg_warn "PostgreSQL database was NOT removed. Remove manually if needed:"
-    echo -e "${TAB}  sudo -u postgres psql -c \"DROP DATABASE jellystat;\""
-    echo -e "${TAB}  sudo -u postgres psql -c \"DROP USER jellystat;\""
+    echo -e "${TAB}  runuser -u postgres -- psql -c \"DROP DATABASE jellystat;\""
+    echo -e "${TAB}  runuser -u postgres -- psql -c \"DROP USER jellystat;\""
   fi
 }
 
@@ -130,7 +130,7 @@ function install() {
   msg_info "Setting up PostgreSQL database"
 
   # Check if database already exists
-  if sudo -u postgres psql -lqt 2>/dev/null | cut -d \| -f 1 | grep -qw "$DB_NAME"; then
+  if runuser -u postgres -- psql -lqt 2>/dev/null | cut -d \| -f 1 | grep -qw "$DB_NAME"; then
     msg_warn "Database '${DB_NAME}' already exists - skipping creation"
     echo -n "${TAB}Enter existing database password for '${DB_USER}': "
     read -rs DB_PASS
@@ -140,35 +140,35 @@ function install() {
     DB_PASS=$(random_password 16)
 
     # Check if user exists, create if not
-    if sudo -u postgres psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='${DB_USER}'" 2>/dev/null | grep -q 1; then
+    if runuser -u postgres -- psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='${DB_USER}'" 2>/dev/null | grep -q 1; then
       msg_info "User '${DB_USER}' exists, updating password"
-      $STD sudo -u postgres psql -c "ALTER USER ${DB_USER} WITH PASSWORD '${DB_PASS}';" || {
+      $STD runuser -u postgres -- psql -c "ALTER USER ${DB_USER} WITH PASSWORD '${DB_PASS}';" || {
         msg_error "Failed to update PostgreSQL user"
         return 1
       }
     else
-      $STD sudo -u postgres psql -c "CREATE USER ${DB_USER} WITH PASSWORD '${DB_PASS}';" || {
+      $STD runuser -u postgres -- psql -c "CREATE USER ${DB_USER} WITH PASSWORD '${DB_PASS}';" || {
         msg_error "Failed to create PostgreSQL user"
         return 1
       }
     fi
 
     # Create database (use template0 for UTF8 encoding compatibility)
-    $STD sudo -u postgres psql -c "CREATE DATABASE ${DB_NAME} WITH OWNER ${DB_USER} ENCODING 'UTF8' LC_COLLATE='C' LC_CTYPE='C' TEMPLATE template0;" || {
+    $STD runuser -u postgres -- psql -c "CREATE DATABASE ${DB_NAME} WITH OWNER ${DB_USER} ENCODING 'UTF8' LC_COLLATE='C' LC_CTYPE='C' TEMPLATE template0;" || {
       msg_error "Failed to create PostgreSQL database"
       return 1
     }
-    $STD sudo -u postgres psql -c "GRANT ALL PRIVILEGES ON DATABASE ${DB_NAME} TO ${DB_USER};" || {
+    $STD runuser -u postgres -- psql -c "GRANT ALL PRIVILEGES ON DATABASE ${DB_NAME} TO ${DB_USER};" || {
       msg_error "Failed to grant privileges"
       return 1
     }
 
     # Grant schema permissions (required for PostgreSQL 15+)
-    $STD sudo -u postgres psql -d "${DB_NAME}" -c "GRANT ALL ON SCHEMA public TO ${DB_USER};" || true
+    $STD runuser -u postgres -- psql -d "${DB_NAME}" -c "GRANT ALL ON SCHEMA public TO ${DB_USER};" || true
 
     # Configure pg_hba.conf for password authentication on localhost
     local PG_HBA
-    PG_HBA=$(sudo -u postgres psql -tAc "SHOW hba_file;" 2>/dev/null | tr -d ' ')
+    PG_HBA=$(runuser -u postgres -- psql -tAc "SHOW hba_file;" 2>/dev/null | tr -d ' ')
     if [[ -n "$PG_HBA" && -f "$PG_HBA" ]]; then
       # Check if md5/scram-sha-256 auth is already configured for local connections
       if ! grep -qE "^host\s+${DB_NAME}\s+${DB_USER}\s+127.0.0.1" "$PG_HBA"; then
