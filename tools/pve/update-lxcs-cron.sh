@@ -49,7 +49,7 @@ function clean_container() {
   local os=$2
   echo -e " [Info] Cleaning package cache in $container"
   case "$os" in
-  alpine) pct exec "$container" -- ash -c "apk cache clean 2>/dev/null || true" ;;
+  alpine) pct exec "$container" -- sh -c "apk cache clean 2>/dev/null || true" ;;
   archlinux) pct exec "$container" -- bash -c "pacman -Sc --noconfirm" ;;
   fedora | rocky | centos | alma) pct exec "$container" -- bash -c "dnf -y clean packages" ;;
   ubuntu | debian | devuan) pct exec "$container" -- bash -c "apt-get clean" ;;
@@ -66,7 +66,7 @@ function update_container() {
   echo -e "\n [Info] Updating $container : $name (os: $os)"
   local rc=0
   case "$os" in
-  alpine) pct exec "$container" -- ash -c "apk -U upgrade" ;;
+  alpine) pct exec "$container" -- sh -c "command -v apk >/dev/null || { echo 'No apk in this container (application image), skipped'; exit 0; }; apk -U upgrade" ;;
   archlinux) pct exec "$container" -- bash -c "pacman -Syyu --noconfirm" ;;
   fedora | rocky | centos | alma) pct exec "$container" -- bash -c "dnf -y update && dnf -y upgrade" ;;
   ubuntu | debian | devuan) pct exec "$container" -- bash -c "apt-get update; DEBIAN_FRONTEND=noninteractive apt-get -o Dpkg::Options::='--force-confold' dist-upgrade -y; status=\$?; rm -rf /usr/lib/python3.*/EXTERNALLY-MANAGED || true; exit \$status" ;;

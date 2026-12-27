@@ -79,7 +79,7 @@ function update_container() {
     echo -e "${BL}[Info]${GN} Updating ${BL}$container${CL} : ${GN}$name${CL} - ${YW}[No disk info for ${os}]${CL}\n"
   fi
   case "$os" in
-  alpine) pct exec "$container" -- ash -c "apk -U upgrade" ;;
+  alpine) pct exec "$container" -- sh -c "command -v apk >/dev/null || { echo 'No apk in this container (application image), skipped'; exit 0; }; apk -U upgrade" ;;
   archlinux) pct exec "$container" -- bash -c "pacman -Syyu --noconfirm" ;;
   fedora | rocky | centos | alma) pct exec "$container" -- bash -c "dnf -y update && dnf -y upgrade" ;;
   ubuntu | debian | devuan) pct exec "$container" -- bash -c "apt-get update 2>/dev/null | grep 'packages.*upgraded'; apt list --upgradable 2>/dev/null | cat && apt-get -yq dist-upgrade 2>&1; rc=\$?; if [ \$rc -eq 0 ]; then apt-get -yq autoremove 2>&1; apt-get -yq autoclean 2>&1; fi; rm -rf /usr/lib/python3.*/EXTERNALLY-MANAGED; exit \$rc" ;;
