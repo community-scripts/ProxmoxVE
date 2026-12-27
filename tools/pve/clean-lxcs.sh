@@ -64,10 +64,10 @@ function run_lxc_clean() {
     name=$(hostname)
     if [ -e /etc/alpine-release ]; then
       printf "%b\n\n" "${BL}[Info]${GN} Cleaning $name (Alpine)${CL}"
-      apk cache clean
+      command -v apk >/dev/null && apk cache clean
       find /var/log -type f -delete 2>/dev/null
       find /tmp -mindepth 1 -delete 2>/dev/null
-      apk update
+      if command -v apk >/dev/null; then apk update; fi
     elif [ -e /etc/redhat-release ]; then
       printf "%b\n\n" "${BL}[Info]${GN} Cleaning $name (CentOS)${CL}"
       yum clean all
