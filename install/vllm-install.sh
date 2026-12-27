@@ -52,7 +52,8 @@ cuda)
   $STD uv pip install --python /opt/vllm/bin/python vllm
   ;;
 rocm)
-  $STD uv pip install --python /opt/vllm/bin/python vllm \
+  # uv 0.14 rejects the amdclang++ command in rocm-sdk-core
+  $STD uv tool run uv@0.13.17 pip install --python /opt/vllm/bin/python vllm \
     --extra-index-url https://wheels.vllm.ai/rocm/ --upgrade
   ;;
 cpu)

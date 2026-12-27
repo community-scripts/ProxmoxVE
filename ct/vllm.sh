@@ -50,7 +50,8 @@ function update_script() {
         $STD uv venv --python 3.14 --allow-existing /opt/vllm
         rm -rf /opt/vllm/lib/python3.12
       fi
-      $STD uv pip install --python /opt/vllm/bin/python --upgrade vllm \
+      # uv 0.14 rejects the amdclang++ command in rocm-sdk-core
+      $STD uv tool run uv@0.13.17 pip install --python /opt/vllm/bin/python --upgrade vllm \
         --extra-index-url https://wheels.vllm.ai/rocm/
       ;;
     cpu)
