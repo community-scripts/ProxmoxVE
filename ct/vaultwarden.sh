@@ -54,10 +54,10 @@ update_deb_based() {
     fi
     RESTART=0
     if check_for_gh_release "vaultwarden" "dani-garcia/vaultwarden"; then
-      fetch_and_deploy_gh_release "vaultwarden" "dani-garcia/vaultwarden" "tarball" "latest" "/tmp/vaultwarden-src"
+      CLEAN_INSTALL=1 fetch_and_deploy_gh_release "vaultwarden" "dani-garcia/vaultwarden" "tarball" "latest" "/var/tmp/vaultwarden-src"
 
       msg_info "Updating VaultWarden to $VAULT (Patience)"
-      cd /tmp/vaultwarden-src
+      cd /var/tmp/vaultwarden-src
       VW_VERSION="$VAULT"
       export VW_VERSION
       CARGO_BUILD_JOBS="$(get_parallel_jobs)" CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 $STD cargo build --features "sqlite,mysql,postgresql" --release
@@ -72,7 +72,7 @@ update_deb_based() {
       else
         cp target/release/vaultwarden /opt/vaultwarden/bin/
       fi
-      cd ~ && rm -rf /tmp/vaultwarden-src
+      cd ~ && rm -rf /var/tmp/vaultwarden-src
       msg_ok "Updated VaultWarden to ${VAULT}"
       RESTART=1
     else
