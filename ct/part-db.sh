@@ -43,6 +43,7 @@ function update_script() {
     cd /opt/partdb/
     cp -r /opt/partdb-backup/.env.local /opt/partdb/
     cp -r /opt/partdb-backup/public/media /opt/partdb/public/
+    cp -r /opt/partdb-backup/uploads /opt/partdb/
     cp -r /opt/partdb-backup/config/banner.md /opt/partdb/config/
     export COMPOSER_ALLOW_SUPERUSER=1
     $STD composer install --no-dev -o --no-interaction
