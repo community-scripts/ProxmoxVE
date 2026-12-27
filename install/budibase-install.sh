@@ -22,7 +22,7 @@ $STD apt install -y \
 msg_ok "Installed Dependencies"
 
 JAVA_VERSION="8" setup_java
-NODE_VERSION="22" NODE_MODULE="yarn" setup_nodejs
+NODE_VERSION="26" NODE_MODULE="yarn@1.22.22" setup_nodejs
 
 msg_info "Installing Apache CouchDB"
 COUCHDB_PASS=$(random_password)
