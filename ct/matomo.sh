@@ -36,7 +36,13 @@ function update_script() {
     systemctl stop caddy
     msg_ok "Stopped Services"
 
-    create_backup /opt/matomo/config/config.ini.php /opt/matomo/misc/user /root/matomo.creds
+    local path added=()
+    for path in /opt/matomo/plugins/*/ /opt/matomo/misc/*.mmdb; do
+      [[ -e "$path" ]] || continue
+      grep -qF "\"${path#/opt/matomo/}" /opt/matomo/config/manifest.inc.php || added+=("$path")
+    done
+
+    create_backup /opt/matomo/config/config.ini.php /opt/matomo/misc/user /root/matomo.creds "${added[@]}"
 
     PHP_VERSION="8.3" PHP_FPM="YES" PHP_MODULE="pdo_mysql,gd,mbstring,xml,curl,intl,zip,ldap" setup_php
     CLEAN_INSTALL=1 fetch_and_deploy_gh_release "matomo" "matomo-org/matomo" "prebuild" "latest" "/opt/matomo" "matomo-*.zip"
@@ -54,10 +60,10 @@ function update_script() {
     restore_backup
     chown -R www-data:www-data /opt/matomo
 
-    if [[ -f /opt/matomo/console ]]; then
+    if [[ -f /opt/matomo/config/config.ini.php ]]; then
       msg_info "Running Matomo database upgrade"
       cd /opt/matomo
-      $STD runuser -u www-data -- php console core:update --no-interaction
+      $STD runuser -u www-data -- php console core:update --yes
       msg_ok "Ran Matomo database upgrade"
     fi
 
