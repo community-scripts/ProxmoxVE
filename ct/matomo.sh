@@ -60,7 +60,7 @@ function update_script() {
     restore_backup
     chown -R www-data:www-data /opt/matomo
 
-    if [[ -f /opt/matomo/config/config.ini.php ]]; then
+    if grep -qs '^\[database\]' /opt/matomo/config/config.ini.php && ! grep -q '^installation_in_progress' /opt/matomo/config/config.ini.php; then
       msg_info "Running Matomo database upgrade"
       cd /opt/matomo
       $STD runuser -u www-data -- php console core:update --yes
