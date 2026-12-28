@@ -609,6 +609,29 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
 </details>
 
+## 2026-12-27
+
+### 🚀 Updated Scripts
+
+  - #### 🐞 Bug Fixes
+
+    - Budibase: bump Node.js to 26 [@MickLesk](https://github.com/MickLesk) ([#19653](https://github.com/community-scripts/ProxmoxVE/pull/19653))
+    - DietPi: download the installer to a path it does not use itself [@MickLesk](https://github.com/MickLesk) ([#19650](https://github.com/community-scripts/ProxmoxVE/pull/19650))
+    - Dreeve: set the import mode [@MickLesk](https://github.com/MickLesk) ([#19651](https://github.com/community-scripts/ProxmoxVE/pull/19651))
+    - PrivateBin, Part-DB, Leantime, Wallabag: keep user files on update [@ryansgao](https://github.com/ryansgao) ([#19648](https://github.com/community-scripts/ProxmoxVE/pull/19648))
+
+  - #### 🔧 Refactor
+
+    - vLLM: install the ROCm wheels with uv 0.13 [@MickLesk](https://github.com/MickLesk) ([#19657](https://github.com/community-scripts/ProxmoxVE/pull/19657))
+    - Vaultwarden: build outside of the tmpfs in /tmp [@MickLesk](https://github.com/MickLesk) ([#19656](https://github.com/community-scripts/ProxmoxVE/pull/19656))
+    - PowerDNS: free port 53 from systemd-resolved [@MickLesk](https://github.com/MickLesk) ([#19654](https://github.com/community-scripts/ProxmoxVE/pull/19654))
+
+### 🧰 Tools
+
+  - #### 🐞 Bug Fixes
+
+    - LXC tools: skip containers without apk [@MickLesk](https://github.com/MickLesk) ([#19652](https://github.com/community-scripts/ProxmoxVE/pull/19652))
+
 ## 2026-12-26
 
 ### 🚀 Updated Scripts
