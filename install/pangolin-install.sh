@@ -45,6 +45,8 @@ $STD npm run set:pg
 $STD npm run set:oss
 rm -rf server/private
 DATABASE_URL="postgresql://pangolin:${PG_DB_PASS}@localhost:5432/pangolin" $STD npm run db:generate
+# tsc 7 (Go) runs four type checkers by default, which need more than 4 GB
+sed -i 's/"compilerOptions": {/&\n        "checkers": 1,/' tsconfig.json
 $STD npm run build
 $STD npm run build:cli
 cp -R .next/standalone ./
@@ -53,7 +55,7 @@ cp -r server/migrations ./dist/init
 cat <<EOF >/usr/local/bin/pangctl
 #!/bin/sh
 cd /opt/pangolin
-./dist/cli.mjs "$@"
+./dist/cli.mjs "\$@"
 EOF
 chmod +x /usr/local/bin/pangctl ./dist/cli.mjs
 cp server/db/names.json ./dist/names.json
