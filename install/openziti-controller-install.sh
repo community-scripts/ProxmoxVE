@@ -44,12 +44,13 @@ if [[ ${prompt,,} =~ ^(y|yes)$ ]]; then
   ZITI_PWD="${var_openziti_controller_password:-}"
   [[ -n "$ZITI_PWD" ]] || read -r -p "${TAB3}Please enter the controller admin password [${GEN_PWD}]:" ZITI_PWD || true
   ZITI_PWD=${ZITI_PWD:-$GEN_PWD}
-  CONFIG_FILE="/opt/openziti/etc/controller/bootstrap.env"
-  sed -i "s|^ZITI_CTRL_ADVERTISED_ADDRESS=.*|ZITI_CTRL_ADVERTISED_ADDRESS='${ZITI_CTRL_ADVERTISED_ADDRESS}'|" "$CONFIG_FILE"
-  sed -i "s|^ZITI_CTRL_ADVERTISED_PORT=.*|ZITI_CTRL_ADVERTISED_PORT='${ZITI_CTRL_ADVERTISED_PORT}'|" "$CONFIG_FILE"
-  sed -i "s|^ZITI_USER=.*|ZITI_USER='${ZITI_USER}'|" "$CONFIG_FILE"
-  sed -i "s|^ZITI_PWD=.*|ZITI_PWD='${ZITI_PWD}'|" "$CONFIG_FILE"
+  export ZITI_CTRL_ADVERTISED_ADDRESS ZITI_CTRL_ADVERTISED_PORT ZITI_USER ZITI_PWD
   env VERBOSE=0 bash /opt/openziti/etc/controller/bootstrap.bash
+  cat <<EOF >~/openziti.creds
+OpenZiti Controller: https://${ZITI_CTRL_ADVERTISED_ADDRESS}:${ZITI_CTRL_ADVERTISED_PORT}/zac
+User: ${ZITI_USER}
+Password: ${ZITI_PWD}
+EOF
   msg_ok "Configuration Completed"
   systemctl enable -q --now ziti-controller
 else
