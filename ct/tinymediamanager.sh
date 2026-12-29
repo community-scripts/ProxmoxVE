@@ -26,14 +26,14 @@ function update_script() {
   check_container_storage
   check_container_resources
 
-  if [[ ! -f /opt/tinymediamanager/tinyMediaManager ]]; then
+  if [[ ! -d /opt/tinymediamanager ]]; then
     msg_error "No ${APP} Installation Found!"
     exit
   fi
 
-  ASSET_PATH=$(curl -fsSL https://release.tinymediamanager.org/ |
-    grep -oE "v5/dist/tinyMediaManager-[0-9.]+-linux-$(arch_resolve)\\.tar\\.xz" |
-    head -1)
+  curl_with_retry "https://release.tinymediamanager.org/" /tmp/tinymediamanager.html
+  ASSET_PATH=$(grep -m1 -oE "v5/dist/tinyMediaManager-[0-9.]+-linux-$(arch_resolve)\\.tar\\.xz" /tmp/tinymediamanager.html | head -1)
+  rm -f /tmp/tinymediamanager.html
   ASSET_URL="https://release.tinymediamanager.org/${ASSET_PATH}"
   VERSION=$(basename "${ASSET_PATH}" | grep -oE '[0-9]+(\.[0-9]+)+')
   CURRENT=$(cat ~/.tinymediamanager 2>/dev/null || true)
@@ -57,7 +57,6 @@ function update_script() {
   restore_backup
 
   rm -f /opt/tinymediamanager/.userdir
-  chmod +x /opt/tinymediamanager/tinyMediaManager
   echo "${VERSION}" >~/.tinymediamanager
 
   msg_info "Starting tinyMediaManager"

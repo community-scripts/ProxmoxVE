@@ -28,14 +28,13 @@ ensure_dependencies \
   fonts-dejavu-core \
   xz-utils
 
-ASSET_PATH=$(curl -fsSL https://release.tinymediamanager.org/ |
-  grep -oE "v5/dist/tinyMediaManager-[0-9.]+-linux-$(arch_resolve)\\.tar\\.xz" |
-  head -1)
+curl_with_retry "https://release.tinymediamanager.org/" /tmp/tinymediamanager.html
+ASSET_PATH=$(grep -m1 -oE "v5/dist/tinyMediaManager-[0-9.]+-linux-$(arch_resolve)\\.tar\\.xz" /tmp/tinymediamanager.html | head -1)
+rm -f /tmp/tinymediamanager.html
 ASSET_URL="https://release.tinymediamanager.org/${ASSET_PATH}"
 VERSION=$(basename "${ASSET_PATH}" | grep -oE '[0-9]+(\.[0-9]+)+')
 
 fetch_and_deploy_from_url "${ASSET_URL}" /opt/tinymediamanager
-chmod +x /opt/tinymediamanager/tinyMediaManager
 rm -f /opt/tinymediamanager/.userdir
 
 msg_info "Configuring tinyMediaManager"
@@ -112,7 +111,7 @@ User=root
 Environment=DISPLAY=:1
 WorkingDirectory=/opt/tinymediamanager
 ExecStartPre=/bin/sleep 2
-ExecStart=/opt/tinymediamanager/tinyMediaManager
+ExecStart=/opt/tinymediamanager/$(arch_resolve "tinyMediaManager" "tinyMediaManager-arm")
 Restart=on-failure
 RestartSec=10
 
