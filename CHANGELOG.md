@@ -609,6 +609,18 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
 </details>
 
+## 2026-12-28
+
+### 🆕 New Scripts
+
+  - WeeWX [@MickLesk](https://github.com/MickLesk) ([#19669](https://github.com/community-scripts/ProxmoxVE/pull/19669))
+
+### 🚀 Updated Scripts
+
+  - #### 🐞 Bug Fixes
+
+    - ps5-mqtt: bump Node.js from 24 to 26 [@github-actions](https://github.com/apps/github-actions) ([#19658](https://github.com/community-scripts/ProxmoxVE/pull/19658))
+
 ## 2026-12-27
 
 ### 🚀 Updated Scripts
