@@ -45,7 +45,10 @@ function update_script() {
     msg_error "Tdarr_Updater failed — tdarr.io may be blocked by local DNS"
     exit 250
   }
-  msg_ok "Updated Tdarr"
+
+  msg_info "Restarting Services"
+  systemctl restart tdarr-node tdarr-server
+  msg_ok "Started Tdarr Services"
   msg_ok "Updated successfully!"
   exit
 }
