@@ -9,8 +9,8 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 APP="karakeep"
 var_tags="${var_tags:-bookmark}"
 var_cpu="${var_cpu:-2}"
-var_ram="${var_ram:-4096}"
-var_disk="${var_disk:-15}"
+var_ram="${var_ram:-2048}"
+var_disk="${var_disk:-10}"
 var_os="${var_os:-debian}"
 var_version="${var_version:-13}"
 var_arm64="${var_arm64:-yes}"
@@ -31,16 +31,12 @@ function update_script() {
   fi
 
   if check_for_gh_release "karakeep" "karakeep-app/karakeep"; then
-    msg_info "Stopping Services"
-    systemctl stop karakeep-web karakeep-workers karakeep-browser
-    msg_ok "Stopped Services"
-
     msg_info "Updating yt-dlp"
     $STD yt-dlp --update-to nightly
     msg_ok "Updated yt-dlp"
 
     msg_info "Prepare update"
-    ensure_dependencies graphicsmagick ghostscript
+    ensure_dependencies fonts-urw-base35 poppler-data poppler-utils
     if [[ -f /opt/karakeep/.env ]] && [[ ! -f /etc/karakeep/karakeep.env ]]; then
       mkdir -p /etc/karakeep
       mv /opt/karakeep/.env /etc/karakeep/karakeep.env
@@ -55,16 +51,6 @@ break-system-packages = true
 EOF
     fi
 
-    if grep -q "start:prod" /etc/systemd/system/karakeep-workers.service; then
-      sed -i 's|^ExecStart=.*$|ExecStart=/usr/bin/node dist/index.mjs|' /etc/systemd/system/karakeep-workers.service
-      systemctl daemon-reload
-    fi
-
-    if grep -q '^ExecStart=/usr/bin/node\s\+dist/index\.mjs$' /etc/systemd/system/karakeep-workers.service; then
-      sed -i -E 's#^(ExecStart=/usr/bin/node\s+dist/)index\.mjs$#\1index.js#' /etc/systemd/system/karakeep-workers.service
-      systemctl daemon-reload
-    fi    
-    
     if [ ! -f /usr/bin/karakeep ]; then
       cat <<'EOF' >/usr/bin/karakeep
 #!/usr/bin/env node
@@ -84,37 +70,34 @@ EOF
       fetch_and_deploy_gh_release "deno" "denoland/deno" "prebuild" "latest" "/usr/local/bin" "deno-$(uname -m)-unknown-linux-gnu.zip"
     fi
 
-    CLEAN_INSTALL=1 fetch_and_deploy_gh_release "karakeep" "karakeep-app/karakeep" "tarball"
-    if command -v corepack >/dev/null; then
-      $STD corepack disable
-    fi
-    sed -i "s/^SERVER_VERSION=.*$/SERVER_VERSION=${CHECK_UPDATE_RELEASE#v}/" /etc/karakeep/karakeep.env
-    # Node 24.19.x crashes better-sqlite3 on cleanup (karakeep-app/karakeep#2989); stay on 22 LTS until upstream reverts.
-    MODULE_VERSION="$(jq -r '.packageManager | split("@")[1]' /opt/karakeep/package.json)"
-    NODE_VERSION="26" NODE_MODULE="corepack,pnpm@${MODULE_VERSION}" setup_nodejs
+    NODE_VERSION="26" setup_nodejs
+
+    msg_info "Downloading Karakeep"
+    RELEASE="${CHECK_UPDATE_RELEASE#v}"
+    rm -rf /opt/karakeep.new
+    $STD npm install --prefix /opt/karakeep.new --ignore-scripts --no-audit --no-fund \
+      "@karakeep/web@${RELEASE}" "@karakeep/workers@${RELEASE}" @karakeep/cli
+    ln -s node_modules/@karakeep /opt/karakeep.new/apps
+    msg_ok "Downloaded Karakeep"
+
+    msg_info "Stopping Services"
+    systemctl stop karakeep-web karakeep-workers karakeep-browser
+    msg_ok "Stopped Services"
+
     setup_meilisearch
 
     msg_info "Updating Karakeep"
-
-    export PUPPETEER_SKIP_DOWNLOAD="true"
-    export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD="true"
-    export NEXT_TELEMETRY_DISABLED=1
-    export CI="true"
-    cd /opt/karakeep/apps/web 
-    $STD pnpm install --frozen-lockfile
-    $STD pnpm build
-    cd /opt/karakeep/apps/workers
-    $STD pnpm install --frozen-lockfile
-    $STD pnpm rebuild better-sqlite3
-    $STD pnpm build
-    cd /opt/karakeep/apps/cli 
-    $STD pnpm install --frozen-lockfile
-    $STD pnpm build
+    rm -rf /opt/karakeep
+    mv /opt/karakeep.new /opt/karakeep
+    sed -i "s/^SERVER_VERSION=.*$/SERVER_VERSION=${RELEASE}/" /etc/karakeep/karakeep.env
+    sed -i 's|^ExecStart=.*|ExecStart=/usr/bin/node server.js|' /etc/systemd/system/karakeep-web.service
+    sed -i 's|^ExecStart=.*|ExecStart=/usr/bin/node dist/index.js|' /etc/systemd/system/karakeep-workers.service
+    systemctl daemon-reload
     DATA_DIR="$(sed -n '/^DATA_DIR/p' /etc/karakeep/karakeep.env | awk -F= '{print $2}' | tr -d '="=')"
     export DATA_DIR="${DATA_DIR:-/opt/karakeep_data}"
-    cd /opt/karakeep/packages/db 
-    $STD pnpm migrate
-    $STD pnpm store prune
+    cd /opt/karakeep/apps/web
+    $STD node migrate.cjs
+    echo "$RELEASE" >~/.karakeep
     msg_ok "Updated Karakeep"
 
     msg_info "Starting Services"
