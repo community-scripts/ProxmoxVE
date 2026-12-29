@@ -28,11 +28,9 @@ ensure_dependencies \
   fonts-dejavu-core \
   xz-utils
 
-curl_with_retry "https://release.tinymediamanager.org/" /tmp/tinymediamanager.html
-ASSET_PATH=$(grep -m1 -oE "v5/dist/tinyMediaManager-[0-9.]+-linux-$(arch_resolve)\\.tar\\.xz" /tmp/tinymediamanager.html | head -1)
-rm -f /tmp/tinymediamanager.html
-ASSET_URL="https://release.tinymediamanager.org/${ASSET_PATH}"
-VERSION=$(basename "${ASSET_PATH}" | grep -oE '[0-9]+(\.[0-9]+)+')
+VERSION=$(get_latest_gl_tag "tinyMediaManager/tinyMediaManager" "tinyMediaManager-5.*")
+VERSION="${VERSION#tinyMediaManager-}"
+ASSET_URL="https://release.tinymediamanager.org/v5/dist/tinyMediaManager-${VERSION}-linux-$(arch_resolve).tar.xz"
 
 fetch_and_deploy_from_url "${ASSET_URL}" /opt/tinymediamanager
 rm -f /opt/tinymediamanager/.userdir
