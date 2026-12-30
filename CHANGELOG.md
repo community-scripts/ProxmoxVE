@@ -609,6 +609,29 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
 </details>
 
+## 2026-12-29
+
+### 🚀 Updated Scripts
+
+  - #### 🐞 Bug Fixes
+
+    - Invidious: update the companion again [@ryansgao](https://github.com/ryansgao) ([#19663](https://github.com/community-scripts/ProxmoxVE/pull/19663))
+
+  - #### 🔧 Refactor
+
+    - CookCLI - Update install/update prebuild filename for new format [@Jkenney94](https://github.com/Jkenney94) ([#19672](https://github.com/community-scripts/ProxmoxVE/pull/19672))
+
+### 💾 Core
+
+  - Keep changed config files instead of asking during an update [@MickLesk](https://github.com/MickLesk) ([core#372](https://github.com/community-scripts/core/pull/372))
+
+### 🧰 Tools
+
+  - #### 🐞 Bug Fixes
+
+    - Host Backup: honor selected paths and report archive failures [@karl-oscar233](https://github.com/karl-oscar233) ([#19521](https://github.com/community-scripts/ProxmoxVE/pull/19521))
+    - IP-Tag: ignore snapshot and pending settings when tagging guests [@karl-oscar233](https://github.com/karl-oscar233) ([#19515](https://github.com/community-scripts/ProxmoxVE/pull/19515))
+
 ## 2026-12-28
 
 ### 🆕 New Scripts
