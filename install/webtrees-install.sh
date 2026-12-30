@@ -70,6 +70,7 @@ for i in {1..15}; do
   sleep 2
 done
 mariadb -u webtrees -p"${MARIADB_DB_PASS}" -h 127.0.0.1 webtrees -e "SHOW TABLES LIKE 'wt_user';" | grep -q wt_user
+$STD runuser -u www-data -- php -r 'require "/opt/webtrees/vendor/autoload.php"; Fisharebest\Webtrees\Webtrees::new()->bootstrap(); (new Fisharebest\Webtrees\Cli\Console())->bootstrap(); (new Fisharebest\Webtrees\Services\MigrationService())->seedDatabase();'
 msg_ok "Initialized Webtrees database schema"
 $STD sudo -u www-data php /opt/webtrees/index.php user Admin \
   --create \
