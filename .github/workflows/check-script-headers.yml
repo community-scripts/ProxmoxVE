@@ -6,9 +6,9 @@ name: Check Script Headers
 # Pins the header of every script a pull request touches: the `_cs_boot` lines of
 # ct/ scripts (they load the engine from community-scripts/core and run it as
 # root), the copyright and license lines, and look-alike organisation names in
-# URLs. A failing run comments on the pull request and fails the check; make the
-# check "Check script headers" required in the branch protection rules so it
-# also blocks the merge.
+# URLs. A failing run comments on the pull request, requests changes (which
+# blocks the merge) and fails the check. A later passing run dismisses that
+# request; it never approves.
 #
 # Safety: pull_request_target runs this file and the check script from the BASE
 # branch, never from the pull request. The pull request's files are only fetched
@@ -75,6 +75,37 @@ jobs:
             gh api -X PATCH "repos/${REPO}/issues/comments/${id}" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null
           elif [ "${{ steps.check.outcome }}" = "failure" ]; then
             gh api -X POST "repos/${REPO}/issues/${PR}/comments" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null
+          fi
+
+      # Not github-actions[bot]: the script test approves as that user, and a
+      # reviewer's later approval replaces their own request for changes.
+      - name: Generate a token for the review
+        id: review_token
+        if: always()
+        continue-on-error: true
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.GHAPP_MERGEBOT_ID }}
+          private-key: ${{ secrets.GHAPP_MERGEBOT_PRIVATE_KEY }}
+          permission-pull-requests: write
+
+      - name: Request changes, or dismiss our earlier request
+        if: always() && (steps.check.outcome == 'failure' || steps.check.outcome == 'success')
+        env:
+          GH_TOKEN: ${{ steps.review_token.outputs.token || github.token }}
+          OUTCOME: ${{ steps.check.outcome }}
+        run: |
+          marker='<!-- script-header-check-review -->'
+          old=$(gh api --paginate "repos/${REPO}/pulls/${PR}/reviews" \
+            --jq ".[] | select(.user.type == \"Bot\" and .state == \"CHANGES_REQUESTED\" and ((.body // \"\") | startswith(\"${marker}\"))) | .id")
+          for id in $old; do
+            gh api -X PUT "repos/${REPO}/pulls/${PR}/reviews/${id}/dismissals" \
+              -f event=DISMISS -f message="Replaced by a newer script header check." > /dev/null
+          done
+          if [ "$OUTCOME" = "failure" ]; then
+            gh api -X POST "repos/${REPO}/pulls/${PR}/reviews" -f event=REQUEST_CHANGES -f commit_id="$HEAD_SHA" \
+              -f body="${marker}
+          Script header check failed. See the check comment for the lines to fix. This review is dismissed automatically once the check passes." > /dev/null
           fi
 
       - name: Fail the check when a header is wrong
