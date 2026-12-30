@@ -23,14 +23,14 @@ $STD apt install -y \
   vsftpd
 msg_ok "Installed Dependencies"
 
-msg_info "Installing .NET SDK 10.0"
+msg_info "Installing .NET SDK 11.0"
 setup_deb822_repo \
   "microsoft" \
   "https://packages.microsoft.com/keys/microsoft-2025.asc" \
   "https://packages.microsoft.com/debian/13/prod/" \
   "trixie"
-$STD apt install -y dotnet-sdk-10.0
-msg_ok "Installed .NET SDK 10.0"
+$STD apt install -y dotnet-sdk-11.0
+msg_ok "Installed .NET SDK 11.0"
 
 msg_info "Installing dotnet Umbraco templates and create project (Patience)"
 cd /var/www/html
@@ -130,7 +130,9 @@ cat <<EOF >/var/www/html/$var_project_name/publish.sh
 cd /var/www/html/$var_project_name
 systemctl stop umbraco-kestrel.service
 dotnet publish -c Release -o /var/www/html/$var_project_name-publish
+rc=\$?
 systemctl start umbraco-kestrel.service
+exit \$rc
 EOF
 chmod +x /var/www/html/$var_project_name/publish.sh
 msg_ok "Dotnet publish script created"
