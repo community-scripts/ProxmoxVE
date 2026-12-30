@@ -30,6 +30,7 @@ setup_deb_based() {
     NODE_VERSION="24" setup_nodejs
 
     msg_info "Installing WGDashboard"
+    # wgd needs the .git folder for updates
     $STD git clone https://github.com/WGDashboard/WGDashboard.git /etc/wgdashboard
     cd /etc/wgdashboard/src
     chmod u+x wgd.sh
