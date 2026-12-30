@@ -50,7 +50,7 @@ function update_script() {
 
     create_backup /opt/teable/.env
 
-    CLEAN_INSTALL=1 fetch_and_deploy_gh_release "teable" "teableio/teable" "tarball"
+    CLEAN_INSTALL=1 CLEAN_INSTALL_KEEP=".assets" fetch_and_deploy_gh_release "teable" "teableio/teable" "tarball"
 
     restore_backup
 

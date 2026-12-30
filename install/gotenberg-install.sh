@@ -31,7 +31,8 @@ $STD apt install -y \
   fonts-noto-cjk \
   fonts-noto-color-emoji \
   fonts-noto-core \
-  fonts-urw-base35
+  fonts-urw-base35 \
+  libexttextcat-2.0-0
 # lok is built against the LibreOffice from backports
 $STD apt install -y -t "${CODENAME}-backports" \
   libreoffice-writer \

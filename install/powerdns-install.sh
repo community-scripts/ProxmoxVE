@@ -34,6 +34,18 @@ escape_sql() {
   printf '%s' "$1" | sed "s/'/''/g"
 }
 
+if systemctl is-active -q systemd-resolved; then
+  msg_info "Freeing Port 53"
+  mkdir -p /etc/systemd/resolved.conf.d
+  cat <<EOF >/etc/systemd/resolved.conf.d/powerdns.conf
+[Resolve]
+DNSStubListener=no
+EOF
+  ln -sf /run/systemd/resolve/resolv.conf /etc/resolv.conf
+  systemctl restart systemd-resolved
+  msg_ok "Freed Port 53"
+fi
+
 msg_info "Setting up PowerDNS"
 $STD apt install -y \
   pdns-server \

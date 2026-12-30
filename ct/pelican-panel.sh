@@ -30,7 +30,9 @@ function update_script() {
     exit
   fi
 
-  setup_mariadb
+  if is_package_installed "mariadb-server" || ! grep -qE "^DB_CONNECTION=[\"']?sqlite" /opt/pelican-panel/.env; then
+    setup_mariadb
+  fi
   if [[ "$(php -v 2>/dev/null | awk '/^PHP/{print $2}' | cut -d. -f1,2)" != "8.4" ]]; then
     PHP_VERSION="8.4" PHP_APACHE="YES" PHP_FPM="YES" setup_php
   fi

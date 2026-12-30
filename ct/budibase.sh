@@ -49,7 +49,7 @@ function update_script() {
     systemctl stop budibase-server budibase-worker budibase-sqs
     msg_ok "Stopped Budibase"
 
-    NODE_VERSION="22" NODE_MODULE="yarn" setup_nodejs
+    NODE_VERSION="26" NODE_MODULE="yarn@1.22.22" setup_nodejs
     CLEAN_INSTALL=1 fetch_and_deploy_gh_release "budibase" "Budibase/budibase" "tarball"
 
     msg_info "Building Budibase"

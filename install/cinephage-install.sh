@@ -34,9 +34,9 @@ $STD npm run build
 $STD npm prune --omit=dev
 msg_ok "Built Cinephage"
 
-msg_info "Installing Camoufox"
-$STD /opt/cinephage/node_modules/.bin/camoufox fetch
-msg_ok "Installed Camoufox"
+msg_info "Installing Camoucat"
+TMPDIR=/var/tmp $STD /opt/cinephage/node_modules/.bin/camoucat fetch
+msg_ok "Installed Camoucat"
 
 msg_info "Configuring Cinephage"
 mkdir -p /opt/cinephage_data/indexers/custom /opt/cinephage_data/external-lists/custom

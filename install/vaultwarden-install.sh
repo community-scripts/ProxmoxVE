@@ -26,10 +26,10 @@ setup_deb_based() {
   msg_ok "Installed Dependencies"
 
   setup_rust
-  fetch_and_deploy_gh_release "vaultwarden" "dani-garcia/vaultwarden" "tarball" "latest" "/tmp/vaultwarden-src"
+  fetch_and_deploy_gh_release "vaultwarden" "dani-garcia/vaultwarden" "tarball" "latest" "/var/tmp/vaultwarden-src"
 
   msg_info "Building Vaultwarden (Patience)"
-  cd /tmp/vaultwarden-src
+  cd /var/tmp/vaultwarden-src
   VW_VERSION=$(get_latest_github_release "dani-garcia/vaultwarden")
   export VW_VERSION
   CARGO_BUILD_JOBS="$(get_parallel_jobs)" CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 $STD cargo build --features "sqlite,mysql,postgresql" --release
@@ -40,7 +40,7 @@ setup_deb_based() {
   $STD adduser --system --home /opt/vaultwarden --shell /usr/sbin/nologin --no-create-home --gecos 'vaultwarden' --ingroup vaultwarden --disabled-login --disabled-password vaultwarden
   mkdir -p /opt/vaultwarden/{bin,data,web-vault}
   cp target/release/vaultwarden /opt/vaultwarden/bin/
-  cd ~ && rm -rf /tmp/vaultwarden-src
+  cd ~ && rm -rf /var/tmp/vaultwarden-src
   msg_ok "Set up Vaultwarden"
 
   fetch_and_deploy_gh_release "vaultwarden_webvault" "dani-garcia/bw_web_builds" "prebuild" "latest" "/opt/vaultwarden/web-vault" "bw_web_*.tar.gz"

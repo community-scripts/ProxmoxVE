@@ -224,8 +224,13 @@ sed -i '/^.*unset DEBIAN_FRONTEND.*$/d' /opt/frigate/docker/main/install_deps.sh
 echo "libedgetpu1-max libedgetpu/accepted-eula boolean true" | debconf-set-selections
 echo "libedgetpu1-max libedgetpu/install-confirm-max boolean true" | debconf-set-selections
 echo 'force-overwrite' >/etc/dpkg/dpkg.cfg.d/force-overwrite
-if [[ "$(arch_resolve)" == "amd64" ]] && download_gpg_key "https://repositories.intel.com/gpu/intel-graphics.key" "/usr/share/keyrings/intel-graphics.gpg" "dearmor"; then
-  sed -i '/intel-graphics.key/d' /opt/frigate/docker/main/install_deps.sh
+if [[ "$(arch_resolve)" == "amd64" ]]; then
+  if download_gpg_key "https://repositories.intel.com/gpu/intel-graphics.key" "/usr/share/keyrings/intel-graphics.gpg" "dearmor"; then
+    sed -i '/intel-graphics.key/d' /opt/frigate/docker/main/install_deps.sh
+  else
+    # Intel's repository is unreachable, libmfx1 then comes from Debian
+    sed -i '/intel-graphics.key/,/intel-gpu-jammy.list/d' /opt/frigate/docker/main/install_deps.sh
+  fi
 fi
 $STD bash /opt/frigate/docker/main/install_deps.sh
 rm -f /etc/dpkg/dpkg.cfg.d/force-overwrite

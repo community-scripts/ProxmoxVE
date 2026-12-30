@@ -47,9 +47,9 @@ function update_script() {
     sed -i "s/^APP_VERSION=.*/APP_VERSION=$(cat ~/.cinephage)/" /opt/cinephage_data/.env
     msg_ok "Built Cinephage"
 
-    msg_info "Updating Camoufox"
-    $STD /opt/cinephage/node_modules/.bin/camoufox fetch
-    msg_ok "Updated Camoufox"
+    msg_info "Updating Camoucat"
+    TMPDIR=/var/tmp $STD /opt/cinephage/node_modules/.bin/camoucat fetch
+    msg_ok "Updated Camoucat"
 
     msg_info "Starting Cinephage"
     systemctl start cinephage

@@ -39,7 +39,7 @@ function update_script() {
 
     create_backup /opt/reactive-resume/.env
     NODE_VERSION="26" NODE_MODULE="corepack" setup_nodejs
-    CLEAN_INSTALL=1 fetch_and_deploy_gh_release "reactive-resume" "amruthpillai/reactive-resume" "tarball" "latest" "/opt/reactive-resume"
+    CLEAN_INSTALL=1 CLEAN_INSTALL_KEEP="data" fetch_and_deploy_gh_release "reactive-resume" "amruthpillai/reactive-resume" "tarball" "latest" "/opt/reactive-resume"
 
     restore_backup
 

@@ -38,7 +38,7 @@ function update_script() {
     systemctl stop sonobarr
     msg_ok "Stopped Service"
 
-    CLEAN_INSTALL=1 fetch_and_deploy_gh_release "sonobarr" "Dodelidoo-Labs/sonobarr" "tarball"
+    CLEAN_INSTALL=1 CLEAN_INSTALL_KEEP="config" fetch_and_deploy_gh_release "sonobarr" "Dodelidoo-Labs/sonobarr" "tarball"
 
     msg_info "Updating sonobarr"
     $STD uv venv -c /opt/sonobarr/venv
@@ -46,6 +46,10 @@ function update_script() {
     $STD uv pip install --no-cache-dir -r /opt/sonobarr/requirements.txt
     sed -i "/release_version/s/=.*/=$(cat ~/.sonobarr)/" /etc/sonobarr/.env
     msg_ok "Updated sonobarr"
+
+    msg_info "Migrating Database"
+    $STD systemd-run --wait --pipe --quiet --collect -p EnvironmentFile=/etc/sonobarr/.env -p WorkingDirectory=/opt/sonobarr -E PYTHONPATH=/opt/sonobarr/src -E SONOBARR_SKIP_PROFILE_BACKFILL=1 /opt/sonobarr/venv/bin/flask --app src.Sonobarr db upgrade
+    msg_ok "Migrated Database"
 
     msg_info "Starting Service"
     systemctl start sonobarr

@@ -92,8 +92,10 @@ EOF
   fi
 
   cd /tmp
-  RELEASE="v4.0.0"
-  if [[ -f ~/.intel_version ]]; then
+  RELEASE="v4.0.1"
+  if [[ -f ~/.intel_version ]] && ! { lscpu | grep -q 'GenuineIntel' || { [[ -d /dev/dri ]] && grep -qs 0x8086 /sys/class/drm/renderD*/device/vendor; }; }; then
+    msg_warn "No Intel CPU or GPU found, skipping the Intel runtime update"
+  elif [[ -f ~/.intel_version ]]; then
     INTEL_SRC="https://raw.githubusercontent.com/immich-app/immich/${RELEASE}/machine-learning"
     curl -fsSL "${INTEL_SRC}/scripts/install-intel-runtime.sh" -o ./intel-runtime 2>/dev/null ||
       curl_with_retry "${INTEL_SRC}/Dockerfile" "./intel-runtime"

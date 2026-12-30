@@ -219,7 +219,7 @@ function shutdown_if_started() {
 bumped_container=""
 function reset_run_resources() {
   [[ -n "$bumped_container" ]] || return 0
-  pct set "$bumped_container" --cores "$run_cpu" --memory "$run_ram"
+  pct set "$bumped_container" "${reset_args[@]}"
   bumped_container=""
 }
 trap 'reset_run_resources; stop_spinner' EXIT
@@ -249,23 +249,24 @@ function dry_run_container() {
 
   # Extract app name and source repo directly from check_for_gh_release call in the ct script
   # Pattern: check_for_gh_release "appname" "owner/repo"
-  local check_line app_name app_lc source_repo
-  check_line=$(echo "$script" | grep -m1 'check_for_gh_release')
+  local check_line app_name app_lc source_repo pinned tag_prefix
+  check_line=$(grep -oE 'check_for_gh_release "[^"]+" "[^"]+"( "[^"]*")*' <<<"$script" |
+    awk -F'"' -v slug="${service//-/}" '{n = tolower($2); gsub(/[ -]/, "", n); if (NR == 1) first = $0; if (n == slug) {print; hit = 1; exit}} END {if (!hit) print first}')
 
   if [[ -z "$check_line" ]]; then
-    echo -e "${YW}[DRY-RUN]${CL} Container $container ($service): no check_for_gh_release found — skipping"
-    DRY_RUN_RESULT="no check_for_gh_release found — skipping"
+    echo -e "${YW}[DRY-RUN]${CL} Container $container ($service): the script has no GitHub version check"
+    DRY_RUN_RESULT="cannot tell, the script has no GitHub version check"
     return
   fi
 
-  app_name=$(echo "$check_line" | cut -d'"' -f2)
-  source_repo=$(echo "$check_line" | cut -d'"' -f4)
+  app_name=$(cut -d'"' -f2 <<<"$check_line")
+  source_repo=$(cut -d'"' -f4 <<<"$check_line")
+  pinned=$(cut -d'"' -f6 <<<"$check_line")
+  tag_prefix=$(cut -d'"' -f10 <<<"$check_line")
   app_lc=$(echo "${app_name,,}" | tr -d ' ')
-
-  if [[ -z "$source_repo" || "$source_repo" != *"/"* ]]; then
-    echo -e "${YW}[DRY-RUN]${CL} Container $container ($service): cannot parse source repo — skipping"
-    DRY_RUN_RESULT="cannot parse source repo — skipping"
-    return
+  # A pin is a literal or a variable the script sets itself.
+  if [[ "$pinned" =~ ^\$\{?([A-Za-z_]+) ]]; then
+    pinned=$(sed -nE "s/^[[:space:]]*${BASH_REMATCH[1]}=\"([^\"\$]+)\".*/\1/p" <<<"$script" | head -n1)
   fi
 
   # Read installed version from container (stored by check_for_gh_release as ~/.<appname>)
@@ -273,17 +274,18 @@ function dry_run_container() {
   current_version=$(pct exec "$container" -- bash -c "cat \$HOME/.${app_lc} 2>/dev/null" 2>/dev/null || true)
   current_version="${current_version#v}"
 
-  # Query latest release from GitHub API
-  local latest_version
-  latest_version=$(curl -sSL --max-time 10 \
-    -H 'Accept: application/vnd.github+json' \
-    -H 'X-GitHub-Api-Version: 2022-11-28' \
-    "https://api.github.com/repos/${source_repo}/releases/latest" 2>/dev/null |
-    grep '"tag_name"' | head -1 | cut -d'"' -f4 | sed 's/^v//')
+  local latest_version="${pinned:-}"
+  if [[ -z "$latest_version" ]]; then
+    latest_version=$(curl -sS --max-time 10 -o /dev/null -w '%{redirect_url}' "https://github.com/${source_repo}/releases/latest" 2>/dev/null)
+    [[ "$latest_version" == */releases/tag/* ]] && latest_version="${latest_version##*/tag/}" || latest_version=""
+  fi
+  # Some repos publish other things as "latest"; those cannot be compared.
+  [[ "$latest_version" == "$tag_prefix"* ]] || latest_version=""
+  [[ "$latest_version" =~ ^v[0-9] ]] && latest_version="${latest_version#v}"
 
   if [[ -z "$latest_version" ]]; then
-    echo -e "${YW}[DRY-RUN]${CL} Container $container ($service): cannot fetch latest version from $source_repo"
-    DRY_RUN_RESULT="cannot fetch latest version from $source_repo"
+    echo -e "${YW}[DRY-RUN]${CL} Container $container ($service): cannot determine the latest version from $source_repo"
+    DRY_RUN_RESULT="cannot determine the latest version from $source_repo"
     return
   fi
 
@@ -314,6 +316,8 @@ function failure_reason() {
 }
 
 function backup_container() {
+  # vzdump waits up to three hours for another backup job, without a visible word.
+  flock -n /var/run/vzdump.lock true 2>/dev/null || msg_warn "Another backup is running on this host. Waiting until it is done"
   msg_info "Creating backup for container $1"
   local output
   if output=$(_cs_shield_hangup vzdump $1 --compress zstd --storage $STORAGE_CHOICE -notes-template "{{guestname}} - community-scripts backup updater" 2>&1); then
@@ -332,7 +336,8 @@ function backup_container() {
       reason+=" - storage '$STORAGE_CHOICE' has $(pvesm status --storage "$STORAGE_CHOICE" 2>/dev/null | awk 'NR==2 {printf "%.1f", $6 / 1048576}') GiB free"
     fi
     msg_error "Backup failed for container $1: $reason"
-    exit 235
+    BACKUP_ERROR="$reason"
+    return 1
   fi
 }
 
@@ -361,6 +366,22 @@ END {
 ' /etc/pve/storage.cfg)
 }
 
+# The ct/ script's default for this container's OS. Scripts for both list Alpine first.
+function script_default() {
+  local values
+  values=$(sed -nE "s/^[[:space:]]*$1=\"\\$\{$1:-([0-9]+)\}\".*/\1/p" <<<"$script")
+  if [[ "$os" == "alpine" ]]; then head -n1 <<<"$values"; else tail -n1 <<<"$values"; fi
+}
+
+function wait_for_network() {
+  local i
+  for ((i = 0; i < 30; i++)); do
+    pct exec "$1" -- getent hosts raw.githubusercontent.com &>/dev/null && return 0
+    sleep 1
+  done
+  return 1
+}
+
 # Structured result tracking for the final summary report
 # Each entry: "CTID|service|STATUS|details"
 declare -a UPDATE_RESULTS=()
@@ -368,6 +389,8 @@ function log_result() {
   # log_result <ctid> <service> <STATUS> <details>
   UPDATE_RESULTS+=("${1}|${2}|${3}|${4}")
 }
+
+function count_results() { printf '%s\n' "${UPDATE_RESULTS[@]}" | cut -d'|' -f3 | grep -cxE "$1"; }
 
 header_info
 
@@ -389,13 +412,17 @@ function log_write() {
 
 # Skip confirmation if var_skip_confirm is set to yes
 if [[ "$var_skip_confirm" != "yes" ]]; then
-  whiptail --backtitle "Proxmox VE Helper Scripts" --title "LXC App Update" --yesno "This will update apps in LXCs installed by Helper-Scripts. Proceed?" 10 58 || exit 0
+  START_ITEMS=("update" "Update apps" "check" "Only show which updates are available")
+  [[ "$var_dry_run" == "yes" ]] && START_ITEMS=("check" "Only show which updates are available")
+  START_CHOICE=$(whiptail --backtitle "Proxmox VE Helper Scripts" --title "LXC App Update" --menu \
+    "\nUpdates the apps in containers created with community-scripts." 12 70 2 "${START_ITEMS[@]}" 3>&1 1>&2 2>&3) || exit 0
+  [[ "$START_CHOICE" == "check" ]] && var_dry_run="yes"
 fi
 
 tags_formatted="${var_tags//|/, }"
 msg_info "Loading all possible LXC containers from Proxmox VE with tags: ${tags_formatted}. This may take a few seconds..."
 NODE=$(hostname)
-containers=$(pct list | tail -n +2 | awk '{print $0 " " $4}')
+containers=$(pct list | awk 'NR > 1 {print $1, $2, $NF}')
 
 if [ -z "$containers" ]; then
   whiptail --title "LXC Container Update" --msgbox "No LXC containers available!" 10 60
@@ -403,16 +430,13 @@ if [ -z "$containers" ]; then
 fi
 
 menu_items=()
-FORMAT="%-10s %-15s %-10s"
 TAGS="${var_tags:-community-script|proxmox-helper-scripts}"
 
-while read -r container; do
-  container_id=$(echo $container | awk '{print $1}')
-  container_name=$(echo $container | awk '{print $2}')
-  container_status=$(echo $container | awk '{print $3}')
-  formatted_line=$(printf "$FORMAT" "$container_name" "$container_status")
-  if pct config "$container_id" | awk '/^tags:/ {print $2}' | tr ';' '\n' | grep -qxE "${TAGS}"; then
-    menu_items+=("$container_id" "$formatted_line" "OFF")
+while read -r container_id container_status container_name; do
+  container_config=$(pct config "$container_id")
+  grep -q '^template: 1' <<<"$container_config" && continue
+  if awk '/^tags:/ {print $2}' <<<"$container_config" | tr ';' '\n' | grep -qxE "${TAGS}"; then
+    menu_items+=("$container_id" "$(printf '%-40s %s' "${container_name:0:40}" "$container_status")" "OFF")
   fi
 done <<<"$containers"
 msg_ok "Loaded $((${#menu_items[@]} / 3)) containers"
@@ -462,9 +486,14 @@ if [[ -n "$var_container" ]]; then
   fi
   msg_ok "Selected containers: $CHOICE"
 else
-  CHOICE=$(whiptail --title "LXC Container Update" \
-    --checklist "Select LXC containers to update:" 25 60 13 \
-    "${menu_items[@]}" 3>&2 2>&1 1>&3 | tr -d '"')
+  if ((${#menu_items[@]} == 0)); then
+    msg_error "No containers with the tags ${tags_formatted} found"
+    exit 234
+  fi
+  CHOICE=$(whiptail --backtitle "Proxmox VE Helper Scripts" --title "LXC App Update" --separate-output \
+    --checklist "\nWhich containers? Space selects, Enter continues.\nStopped containers are started and shut down again." 24 76 14 \
+    "${menu_items[@]}" 3>&1 1>&2 2>&3) || exit 0
+  CHOICE=$(echo $CHOICE)
 
   if [ -z "$CHOICE" ]; then
     whiptail --title "LXC Container Update" \
@@ -475,30 +504,38 @@ fi
 
 header_info
 
+# What the caller did not set is asked in one dialog.
+OPTION_ITEMS=()
+if [[ "$var_dry_run" != "yes" ]]; then
+  [[ -n "$var_backup" ]] || OPTION_ITEMS+=("backup" "Back up first, restore if an update fails" "ON")
+  [[ -n "$var_unattended" ]] || OPTION_ITEMS+=("unattended" "Do not ask questions during the updates" "ON")
+  if ((${#OPTION_ITEMS[@]} > 0)); then
+    [[ "$var_continue_on_error" == "yes" || "$CHOICE" != *" "* ]] || OPTION_ITEMS+=("continue" "If one fails, go on with the next container" "ON")
+    [[ -n "$var_auto_reboot" ]] || OPTION_ITEMS+=("reboot" "Reboot containers that need it" "OFF")
+    OPTIONS=$(whiptail --backtitle "Proxmox VE Helper Scripts" --title "LXC App Update" --notags --separate-output \
+      --checklist "\nOptions. Space selects, Enter starts the updates." 14 70 4 "${OPTION_ITEMS[@]}" 3>&1 1>&2 2>&3) || exit 0
+    option_on() { grep -qx "$1" <<<"$OPTIONS" && echo yes || echo no; }
+    [[ -n "$var_backup" ]] || var_backup=$(option_on backup)
+    [[ -n "$var_unattended" ]] || var_unattended=$(option_on unattended)
+    [[ "$var_continue_on_error" == "yes" ]] || var_continue_on_error=$(option_on continue)
+    [[ -n "$var_auto_reboot" ]] || var_auto_reboot=$(option_on reboot)
+  fi
+fi
+
 # Determine backup choice based on var_backup
 # Dry-run never needs a backup — skip the prompt entirely
 if [[ "$var_dry_run" == "yes" ]]; then
   BACKUP_CHOICE="no"
-elif [[ -n "$var_backup" ]]; then
-  BACKUP_CHOICE="$var_backup"
 else
-  BACKUP_CHOICE="no"
-  if (whiptail --backtitle "Proxmox VE Helper Scripts" --title "LXC Container Update" --yesno "Do you want to backup your containers before update?" 10 58); then
-    BACKUP_CHOICE="yes"
-  fi
+  BACKUP_CHOICE="$var_backup"
 fi
 
 # Determine unattended update based on var_unattended
 # Dry-run never executes updates — skip the prompt entirely
 if [[ "$var_dry_run" == "yes" ]]; then
   UNATTENDED_UPDATE="no"
-elif [[ -n "$var_unattended" ]]; then
-  UNATTENDED_UPDATE="$var_unattended"
 else
-  UNATTENDED_UPDATE="no"
-  if (whiptail --backtitle "Proxmox VE Helper Scripts" --title "LXC Container Update" --yesno "Run updates unattended?" 10 58); then
-    UNATTENDED_UPDATE="yes"
-  fi
+  UNATTENDED_UPDATE="$var_unattended"
 fi
 
 if [[ -n "$var_update_timeout" && ! "$var_update_timeout" =~ ^[1-9][0-9]*$ ]]; then
@@ -545,12 +582,22 @@ if [ "$UNATTENDED_UPDATE" == "yes" ]; then
 fi
 
 containers_needing_reboot=()
+FINAL_EXIT=0
 for container in $CHOICE; do
+  if ((FINAL_EXIT != 0)); then
+    log_result "$container" "-" "NOT RUN" "Stopped after the failure above"
+    continue
+  fi
   echo -e "${BL}[INFO]${CL} Updating container $container"
   log_write "Container $container: starting"
 
   if [ "$BACKUP_CHOICE" == "yes" ]; then
-    backup_container $container
+    if ! backup_container $container; then
+      log_result "$container" "-" "FAILED" "No backup, so not updated: ${BACKUP_ERROR:0:200}"
+      log_write "Container $container: FAILED, no backup, so not updated"
+      [[ "$var_continue_on_error" == "yes" ]] || FINAL_EXIT=235
+      continue
+    fi
   fi
 
   os=$(pct config "$container" | awk '/^ostype/ {print $2}')
@@ -558,9 +605,15 @@ for container in $CHOICE; do
   template=$(pct config $container | grep -q "template:" && echo "true" || echo "false")
   if [ "$template" == "false" ] && [ "$status" == "status: stopped" ]; then
     echo -e "${BL}[Info]${GN} Starting${BL} $container ${CL} \n"
-    pct start $container
+    if ! start_error=$(pct start $container 2>&1); then
+      msg_error "Container $container did not start: $(tail -n1 <<<"$start_error")"
+      log_result "$container" "-" "FAILED" "Did not start"
+      log_write "Container $container: FAILED, did not start:"$'\n'"$start_error"
+      [[ "$var_continue_on_error" == "yes" ]] || FINAL_EXIT=235
+      continue
+    fi
     echo -e "${BL}[Info]${GN} Waiting For${BL} $container${CL}${GN} To Start ${CL} \n"
-    sleep 5
+    wait_for_network "$container" || msg_warn "Container $container cannot resolve raw.githubusercontent.com yet"
   fi
 
   #0.5) Rewrite a retired Gitea base before anything reads it.
@@ -611,37 +664,18 @@ for container in $CHOICE; do
   fi
 
   config=$(pct config "$container")
-  build_cpu=$(echo "$script" | { grep -m 1 "var_cpu" || test $? = 1; } | sed 's|.*=||g' | sed 's|"||g' | sed 's|.*var_cpu:-||g' | sed 's|}||g')
-  build_ram=$(echo "$script" | { grep -m 1 "var_ram" || test $? = 1; } | sed 's|.*=||g' | sed 's|"||g' | sed 's|.*var_ram:-||g' | sed 's|}||g')
-  run_cpu=$(echo "$script" | { grep -m 1 "pct set \$CTID -cores" || test $? = 1; } | sed 's|.*cores ||g')
-  run_ram=$(echo "$script" | { grep -m 1 "pct set \$CTID -memory" || test $? = 1; } | sed 's|.*memory ||g')
-  current_cpu=$(echo "$config" | grep -m 1 "cores:" | sed 's|cores: ||g')
-  current_ram=$(echo "$config" | grep -m 1 "memory:" | sed 's|memory: ||g')
+  build_cpu=$(script_default var_cpu)
+  build_ram=$(script_default var_ram)
+  current_cpu=$(awk '/^cores:/ {print $2}' <<<"$config")
+  current_ram=$(awk '/^memory:/ {print $2}' <<<"$config")
 
-  #Test if all values are valid (>0)
-  if [ -z "${run_cpu}" ] || [ "$run_cpu" -le 0 ]; then
-    #echo "No valid value found for run_cpu. Assuming same as current configuration."
-    run_cpu=$current_cpu
+  # Only raise, never lower. Without a cores line the container may use all of them.
+  raise_args=() reset_args=()
+  if [[ -n "$build_cpu" && -n "$current_cpu" ]] && ((build_cpu > current_cpu)); then
+    raise_args+=(--cores "$build_cpu") reset_args+=(--cores "$current_cpu")
   fi
-
-  if [ -z "${run_ram}" ] || [ "$run_ram" -le 0 ]; then
-    #echo "No valid value found for run_ram. Assuming same as current configuration."
-    run_ram=$current_ram
-  fi
-
-  if [ -z "${build_cpu}" ] || [ "$build_cpu" -le 0 ]; then
-    #echo "No valid value found for build_cpu. Assuming same as current configuration."
-    build_cpu=$current_cpu
-  fi
-
-  if [ -z "${build_ram}" ] || [ "$build_ram" -le 0 ]; then
-    #echo "No valid value found for build_ram. Assuming same as current configuration."
-    build_ram=$current_ram
-  fi
-
-  UPDATE_BUILD_RESOURCES=0
-  if [ "$build_cpu" -gt "$run_cpu" ] || [ "$build_ram" -gt "$run_ram" ]; then
-    UPDATE_BUILD_RESOURCES=1
+  if [[ -n "$build_ram" ]] && ((build_ram > ${current_ram:-512})); then
+    raise_args+=(--memory "$build_ram") reset_args+=(--memory "${current_ram:-512}")
   fi
 
   case "$os" in
@@ -658,9 +692,9 @@ for container in $CHOICE; do
   fi
 
   #3) if build resources are different than run resources, then:
-  if [ "$UPDATE_BUILD_RESOURCES" -eq "1" ] && [[ "$var_dry_run" != "yes" ]]; then
+  if ((${#raise_args[@]} > 0)) && [[ "$var_dry_run" != "yes" ]]; then
     bumped_container="$container"
-    pct set "$container" --cores "$build_cpu" --memory "$build_ram"
+    pct set "$container" "${raise_args[@]}"
   fi
 
   #3.5) Dry-run: report update availability without applying
@@ -694,8 +728,14 @@ for container in $CHOICE; do
   update_out=$(mktemp)
   exit_code=0
   update_start=$SECONDS
-  pct exec "$container" -- "${update_limit[@]}" "$update_shell" -c "${SETUP_CMD}${UPDATE_CMD}" 2>&1 | tee "$update_out"
-  exit_code=${PIPESTATUS[0]}
+  # Unattended: no terminal, so a question fails at once and cannot wait for an answer.
+  if [ "$UNATTENDED_UPDATE" == "yes" ]; then
+    pct exec "$container" -- "${update_limit[@]}" "$update_shell" -c "${SETUP_CMD}${UPDATE_CMD}" </dev/null 2>&1 | tee "$update_out"
+    exit_code=${PIPESTATUS[0]}
+  else
+    pct exec "$container" -- "$update_shell" -c "${SETUP_CMD}${UPDATE_CMD}" 2>&1 | tee "$update_out"
+    exit_code=${PIPESTATUS[0]}
+  fi
   # The engine in the container leaves what failed in an .errinfo file; without it
   # the report says only "exit code: 1".
   update_detail=""
@@ -709,6 +749,10 @@ for container in $CHOICE; do
     if [[ -z "$update_detail" ]]; then
       update_detail=$(sed -e 's/\x1b\[[0-9;?]*[a-zA-Z]//g' "$update_out" | tr '\r' '\n' | grep -E '✖|✘|\[ERROR\]|^E: |[Ee]rror' | tail -n1 | sed 's/^[[:space:]]*//' | head -c 200)
     fi
+  fi
+  if [[ ! "$exit_code" =~ ^(0|75|113|114)$ ]]; then
+    sed -e 's/\x1b\[[0-9;?]*[a-zA-Z]//g' -e 's/\r/\n/g' "$update_out" >"${LOG_FILE%.log}_${container}.log"
+    log_write "Container $container: output of the update in ${LOG_FILE%.log}_${container}.log"
   fi
   rm -f "$update_out"
 
@@ -746,7 +790,8 @@ for container in $CHOICE; do
       msg_error "Update failed for container $container ($service, exit code: $exit_code)${update_detail:+: $update_detail} — not restored automatically: mount points ${unbacked_mps% } are not in the backup and pct restore --force would delete them. Restore the backup from $STORAGE_CHOICE by hand"
       log_result "$container" "$service" "FAILED" "Update failed (exit $exit_code) — not restored, mount points ${unbacked_mps% } not in backup"
       log_write "Container $container ($service): FAILED — not restored, mount points ${unbacked_mps% } not in backup"
-      exit 235
+      [[ "$var_continue_on_error" == "yes" ]] || FINAL_EXIT=235
+      continue
     fi
     msg_error "Update failed for container $container ($service, exit code: $exit_code)${update_detail:+: $update_detail} — attempting restore"
     log_write "Container $container ($service): FAILED (exit $exit_code) — attempting restore"
@@ -761,7 +806,8 @@ for container in $CHOICE; do
       msg_error "Container $container did not stop, so it cannot be restored"
       log_result "$container" "$service" "FAILED" "Update failed (exit $exit_code) — container did not stop for the restore"
       log_write "Container $container ($service): FAILED — container did not stop for the restore"
-      exit 235
+      [[ "$var_continue_on_error" == "yes" ]] || FINAL_EXIT=235
+      continue
     fi
     LXC_STORAGE=$(pct config $container | awk -F '[:,]' '/rootfs/ {print $2}')
     BACKUP_ENTRY=$(pvesm list "$STORAGE_CHOICE" 2>/dev/null | awk -v ctid="$container" '$1 ~ "vzdump-lxc-"ctid"-" || $1 ~ "/ct/"ctid"/" {print $1}' | sort -r | head -n1)
@@ -769,8 +815,12 @@ for container in $CHOICE; do
       msg_error "No backup found in storage $STORAGE_CHOICE for container $container"
       log_result "$container" "$service" "FAILED" "Update failed (exit $exit_code) — no backup found for restore"
       log_write "Container $container ($service): FAILED — no backup found for restore"
-      exit 235
+      [[ "$var_continue_on_error" == "yes" ]] || FINAL_EXIT=235
+      continue
     fi
+    # pct restore refuses a protected container; the backup brings the setting back
+    protected=$(pct config "$container" | awk '/^protection: / {print $2}')
+    [[ "$protected" == "1" ]] && pct set "$container" --protection 0
     restore_output=$(pct restore $container "$BACKUP_ENTRY" --storage $LXC_STORAGE --force 2>&1)
     restorestatus=$?
     if [ $restorestatus -eq 0 ]; then
@@ -779,11 +829,13 @@ for container in $CHOICE; do
       log_result "$container" "$service" "RESTORED" "Update failed (exit $exit_code) — restored from backup"
       log_write "Container $container ($service): RESTORED from $BACKUP_ENTRY"
     else
+      [[ "$protected" == "1" ]] && pct set "$container" --protection 1 &>/dev/null
       log_write "Container $container: pct restore failed:"$'\n'"$restore_output"
       msg_error "Restore failed for container $container: $(failure_reason "$restore_output")"
       log_result "$container" "$service" "FAILED" "Update failed (exit $exit_code) — restore also failed"
       log_write "Container $container ($service): FAILED — restore also failed"
-      exit 235
+      [[ "$var_continue_on_error" == "yes" ]] || FINAL_EXIT=235
+      continue
     fi
   else
     msg_error "Update failed for container $container ($service, exit code: $exit_code)${update_detail:+: $update_detail}"
@@ -791,19 +843,18 @@ for container in $CHOICE; do
     log_write "Container $container ($service): FAILED (exit $exit_code)"
     if [[ "$var_continue_on_error" == "yes" ]]; then
       echo -e "${YW}[WARN]${CL} Continuing to next container (var_continue_on_error=yes)"
-      continue
     else
-      exit "$exit_code"
+      FINAL_EXIT=$exit_code
     fi
   fi
 done
 
 wait
-header_info
+echo
 if [[ "$var_dry_run" == "yes" ]]; then
   echo -e "${GN}Dry-run complete. No containers were modified.${CL}\n"
 else
-  echo -e "${GN}The process is complete, and the containers have been successfully updated.${CL}\n"
+  echo -e "$(count_results OK) updated, $(count_results 'FAILED|RESTORED|ERROR') failed, $(count_results 'SKIPPED|NOT RUN') not run.\n"
 fi
 
 # =============================================================================
@@ -873,3 +924,5 @@ if [ "${#containers_needing_reboot[@]}" -gt 0 ]; then
     done
   fi
 fi
+
+exit "$FINAL_EXIT"

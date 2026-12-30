@@ -63,6 +63,7 @@ function update_script() {
 
     msg_info "Running Migrations"
     mkdir -p /opt/dreeve/var/{cache,log}
+    grep -q '^IMPORT_MODE=' /opt/dreeve/.env.local || echo "IMPORT_MODE=stravaApi" >>/opt/dreeve/.env.local
     set -a
     source /opt/dreeve/.env.local
     set +a

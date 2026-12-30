@@ -36,18 +36,19 @@ function update_script() {
     systemctl stop supervisor nginx php8.4-fpm
     msg_ok "Stopped Services"
 
-    create_backup /opt/invoiceninja/.env /opt/invoiceninja/storage /opt/invoiceninja/public/storage /opt/invoiceninja/vendor/beganovich/snappdf/versions
+    create_backup /opt/invoiceninja/.env /opt/invoiceninja/storage /opt/invoiceninja/public/storage
 
     PHP_VERSION="8.4" PHP_FPM="YES" PHP_MODULE="soap" setup_php
     CLEAN_INSTALL=1 fetch_and_deploy_gh_release "invoiceninja" "invoiceninja/invoiceninja" "prebuild" "latest" "/opt/invoiceninja" "invoiceninja.tar.gz"
 
     restore_backup
 
-    msg_info "Verifying Chromium for PDF Generation"
-    cd /opt/invoiceninja
-    $STD ./vendor/bin/snappdf download
-    chown -R www-data:www-data /opt/invoiceninja/vendor/beganovich/snappdf/versions
-    msg_ok "Verified Chromium for PDF Generation"
+    if ! grep -q '^SNAPPDF_CHROMIUM_PATH=' /opt/invoiceninja/.env; then
+      msg_info "Installing Chromium for PDF Generation"
+      $STD apt install -y chromium
+      echo "SNAPPDF_CHROMIUM_PATH=/usr/bin/chromium" >>/opt/invoiceninja/.env
+      msg_ok "Installed Chromium for PDF Generation"
+    fi
 
     msg_info "Running Migrations"
     cd /opt/invoiceninja 

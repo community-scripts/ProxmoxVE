@@ -17,7 +17,6 @@ msg_info "Installing Dependencies (Patience)"
 $STD apt install -y \
     build-essential \
     redis-server \
-    expect \
     ca-certificates
 msg_ok "Installed Dependencies"
 
@@ -30,7 +29,6 @@ MONGO_ADMIN_PWD="$(random_password 13)"
 NODEBB_USER="nodebb"
 NODEBB_PWD="$(random_password 13)"
 MONGO_CONNECTION_STRING="mongodb://${NODEBB_USER}:${NODEBB_PWD}@localhost:27017/nodebb"
-NODEBB_SECRET=$(uuidgen)
 NODEBB_ADMIN_PASS="$(random_password 20)"
 cat <<EOF >~/nodebb.creds
 NodeBB-Credentials
@@ -38,7 +36,6 @@ Mongo Database User: $MONGO_ADMIN_USER
 Mongo Database Password: $MONGO_ADMIN_PWD
 NodeBB User: $NODEBB_USER
 NodeBB Password: $NODEBB_PWD
-NodeBB Secret: $NODEBB_SECRET
 NodeBB Admin User: community-scripts
 NodeBB Admin Password: $NODEBB_ADMIN_PASS
 EOF
@@ -73,40 +70,7 @@ fetch_and_deploy_gh_release "nodebb" "NodeBB/NodeBB" "tarball"
 msg_info "Configuring NodeBB"
 cd /opt/nodebb
 touch pidfile
-expect <<EOF >/dev/null 2>&1
-log_file /dev/null
-set timeout -1
-
-spawn ./nodebb setup
-expect "URL used to access this NodeBB" {
-    send "http://localhost:4567\r"
-}
-expect "Please enter a NodeBB secret" {
-    send "$NODEBB_SECRET\r"
-}
-expect "Would you like to submit anonymous plugin usage to nbbpm? (yes)" {
-    send "no\r"
-}
-expect "Which database to use (mongo)" {
-    send "mongo\r"
-}
-expect "Format: mongodb://*" {
-    send "$MONGO_CONNECTION_STRING\r"
-}
-expect "Administrator username" {
-    send "community-scripts\r"
-}
-expect "Administrator email address" {
-    send "admin@community-scripts.org\r"
-}
-expect "Password" {
-    send "$NODEBB_ADMIN_PASS\r"
-}
-expect "Confirm Password" {
-    send "$NODEBB_ADMIN_PASS\r"
-}
-expect eof
-EOF
+$STD ./nodebb setup "{\"url\":\"http://localhost:4567\",\"submitPluginUsage\":\"no\",\"database\":\"mongo\",\"mongo:uri\":\"${MONGO_CONNECTION_STRING}\",\"admin:username\":\"community-scripts\",\"admin:email\":\"admin@community-scripts.org\",\"admin:password\":\"${NODEBB_ADMIN_PASS}\",\"admin:password:confirm\":\"${NODEBB_ADMIN_PASS}\"}"
 msg_ok "Configured NodeBB"
 
 msg_info "Creating Services"

@@ -17,6 +17,7 @@ msg_info "Installing Dependencies"
 $STD apt install -y \
   nginx \
   supervisor \
+  chromium \
   libnss3 \
   libatk1.0-0 \
   libatk-bridge2.0-0 \
@@ -78,6 +79,7 @@ MAIL_FROM_NAME="Invoice Ninja"
 REQUIRE_HTTPS=false
 NINJA_ENVIRONMENT=selfhost
 PDF_GENERATOR=snappdf
+SNAPPDF_CHROMIUM_PATH=/usr/bin/chromium
 
 TRUSTED_PROXIES=*
 INTERNAL_QUEUE_ENABLED=false
@@ -89,12 +91,6 @@ chown -R www-data:www-data /opt/invoiceninja
 chown -R www-data:www-data /opt/invoiceninja/storage
 chown -R www-data:www-data /opt/invoiceninja/bootstrap/cache
 msg_ok "Configured InvoiceNinja"
-
-msg_info "Downloading Chromium for PDF Generation"
-cd /opt/invoiceninja
-$STD ./vendor/bin/snappdf download
-chown -R www-data:www-data /opt/invoiceninja/vendor/beganovich/snappdf/versions
-msg_ok "Downloaded Chromium for PDF Generation"
 
 msg_info "Setting up Database"
 cd /opt/invoiceninja

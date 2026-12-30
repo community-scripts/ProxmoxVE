@@ -36,6 +36,7 @@ function update_script() {
   if check_for_gh_release "grocy" "grocy/grocy"; then
     msg_info "Updating grocy"
     bash /var/www/html/update.sh
+    jq -r '.Version' /var/www/html/version.json >~/.grocy
     msg_ok "Updated successfully!"
   fi
   exit

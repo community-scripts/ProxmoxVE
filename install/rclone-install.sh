@@ -41,7 +41,7 @@ After=network-online.target
 Type=simple
 User=root
 WorkingDirectory=/opt/rclone
-ExecStart=/opt/rclone/rclone rcd --rc-web-gui --rc-web-gui-no-open-browser --rc-addr :3000 --rc-htpasswd /opt/login.pwd
+ExecStart=/opt/rclone/rclone gui --no-open-browser --api-addr :5572 --addr :3000 --rc-htpasswd /opt/login.pwd
 Restart=on-failure
 
 [Install]
@@ -75,7 +75,7 @@ EOF
 #!/sbin/openrc-run
 description="rclone Service"
 command="/opt/rclone/rclone"
-command_args="rcd --rc-web-gui --rc-web-gui-no-open-browser --rc-addr :3000 --rc-htpasswd /opt/login.pwd"
+command_args="gui --no-open-browser --api-addr :5572 --addr :3000 --rc-htpasswd /opt/login.pwd"
 command_background="true"
 command_user="root"
 pidfile="/var/run/rclone.pid"

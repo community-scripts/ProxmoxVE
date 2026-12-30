@@ -66,6 +66,8 @@ function update_script() {
     $STD npm run set:oss
     rm -rf server/private
     DATABASE_URL="$DB_URL" $STD npm run db:generate
+    # tsc 7 (Go) runs four type checkers by default, which need more than 4 GB
+    sed -i 's/"compilerOptions": {/&\n        "checkers": 1,/' tsconfig.json
     $STD npm run build
     $STD npm run build:cli
     cp -R .next/standalone ./

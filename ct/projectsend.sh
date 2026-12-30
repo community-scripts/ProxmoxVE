@@ -42,7 +42,7 @@ function update_script() {
     systemctl stop nginx projectsend-worker
     msg_ok "Stopped Services"
 
-    create_backup /opt/projectsend/.env /opt/projectsend/storage/app/files
+    create_backup /opt/projectsend/.env /opt/projectsend/storage/app/files /opt/projectsend/storage/app/public
 
     PHP_VERSION="8.4" PHP_FPM="YES" PHP_MODULE="ldap,pcntl" setup_php
     CLEAN_INSTALL=1 fetch_and_deploy_gh_release "projectsend" "projectsend/projectsend" "prebuild" "latest" "/opt/projectsend" "projectsend-*.zip"
@@ -54,6 +54,7 @@ function update_script() {
     chown -R www-data:www-data /opt/projectsend
     chmod -R 775 /opt/projectsend/storage /opt/projectsend/bootstrap/cache
     $STD sudo -u www-data php artisan migrate --force
+    $STD sudo -u www-data php artisan storage:link --force
     $STD sudo -u www-data php artisan projectsend:ensure-roles
     $STD sudo -u www-data php artisan optimize:clear
     msg_ok "Updated ProjectSend"

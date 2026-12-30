@@ -14,7 +14,11 @@ network_check
 update_os
 
 msg_info "Installing Dependencies"
-$STD apt install -y redis-server
+$STD apt install -y \
+  redis-server \
+  build-essential \
+  cmake \
+  clang
 systemctl enable -q --now redis-server
 msg_ok "Installed Dependencies"
 
@@ -26,13 +30,16 @@ msg_ok "Disabled Redis Persistence"
 NODE_VERSION="22" NODE_MODULE="yarn" setup_nodejs
 
 fetch_and_deploy_gh_release "yopass" "jhaals/yopass" "tarball"
-GO_VERSION="$(grep -m1 '^go ' /opt/yopass/go.mod | awk '{print $2}')" setup_go
+RUST_TOOLCHAIN="$(sed -n 's/^channel = "\(.*\)"/\1/p' /opt/yopass/rust-toolchain.toml)" setup_rust
 
-msg_info "Building Yopass"
-cd /opt/yopass
-$STD go build -ldflags "-X main.version=$(cat ~/.yopass)" ./cmd/yopass-server
+msg_info "Building Yopass (Patience)"
+cd /opt/yopass/server
+YOPASS_VERSION="$(cat ~/.yopass)" CARGO_BUILD_JOBS="$(get_parallel_jobs)" CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 \
+  $STD cargo build --release --locked --bin yopass-server
+cp target/release/yopass-server /opt/yopass/yopass-server
+rm -rf target
 cd /opt/yopass/website
-$STD yarn install --network-timeout 600000
+$STD yarn install --frozen-lockfile --network-timeout 600000
 $STD yarn build
 msg_ok "Built Yopass"
 
