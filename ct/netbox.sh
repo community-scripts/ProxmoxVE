@@ -35,20 +35,22 @@ function update_script() {
     systemctl stop netbox netbox-rq
     msg_ok "Stopped Services"
 
-    msg_info "Backing up NetBox configurations"
-    mv /opt/netbox/ /opt/netbox-backup
-    msg_ok "Backed up NetBox configurations"
+    if [[ -d /opt/netbox-backup && ! -f /opt/netbox/netbox/netbox/configuration.py ]]; then
+      rm -rf /opt/netbox
+      mv /opt/netbox-backup /opt/netbox
+    fi
 
+    BACKUP_PATHS=()
+    for path in netbox/netbox/{configuration,ldap_config}.py netbox/{media,scripts,reports} gunicorn.py local_requirements.txt; do
+      [[ -e "/opt/netbox/$path" ]] && BACKUP_PATHS+=("/opt/netbox/$path")
+    done
+    create_backup "${BACKUP_PATHS[@]}"
     CLEAN_INSTALL=1 fetch_and_deploy_gh_release "netbox" "netbox-community/netbox" "tarball"
+    restore_backup
 
-    cp -r /opt/netbox-backup/netbox/netbox/configuration.py /opt/netbox/netbox/netbox/
-    cp -r /opt/netbox-backup/netbox/{media,scripts,reports}/ /opt/netbox/netbox/
-    cp -r /opt/netbox-backup/gunicorn.py /opt/netbox/
-    [[ -f /opt/netbox-backup/local_requirements.txt ]] && cp -r /opt/netbox-backup/local_requirements.txt /opt/netbox/
-    [[ -f /opt/netbox-backup/netbox/netbox/ldap_config.py ]] && cp -r /opt/netbox-backup/netbox/netbox/ldap_config.py /opt/netbox/netbox/netbox/
-
+    msg_info "Updating NetBox (Patience)"
     $STD /opt/netbox/upgrade.sh
-    rm -r /opt/netbox-backup
+    msg_ok "Updated NetBox"
 
     msg_info "Starting Services"
     systemctl start netbox netbox-rq
