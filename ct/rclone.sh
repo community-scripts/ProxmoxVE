@@ -37,6 +37,11 @@ update_deb_based() {
     msg_error "No ${APP} Installation Found!"
     exit
   fi
+  if grep -q -- '--rc-web-gui' /etc/systemd/system/rclone-web.service; then
+    sed -i 's/rcd --rc-web-gui --rc-web-gui-no-open-browser --rc-addr/gui --no-open-browser --api-addr :5572 --addr/' /etc/systemd/system/rclone-web.service
+    systemctl daemon-reload
+    systemctl reset-failed rclone-web
+  fi
   if check_for_gh_release "rclone" "rclone/rclone"; then
     msg_info "Stopping Service"
     systemctl stop rclone-web
@@ -49,6 +54,7 @@ update_deb_based() {
     msg_ok "Started Service"
     msg_ok "Updated successfully!"
   fi
+  systemctl is-active -q rclone-web || systemctl start rclone-web
 }
 
 update_alpine() {
@@ -62,6 +68,10 @@ update_alpine() {
   if check_for_gh_release "rclone" "rclone/rclone"; then
     fetch_and_deploy_gh_release "rclone" "rclone/rclone" "prebuild" "latest" "/opt/rclone" "rclone*linux-$(arch_resolve).zip"
     msg_ok "Updated successfully!"
+  fi
+  if grep -q -- '--rc-web-gui' /etc/init.d/rclone; then
+    sed -i 's/rcd --rc-web-gui --rc-web-gui-no-open-browser --rc-addr/gui --no-open-browser --api-addr :5572 --addr/' /etc/init.d/rclone
+    $STD rc-service rclone restart
   fi
 }
 
@@ -79,4 +89,4 @@ description
 msg_ok "Completed successfully!\n"
 echo -e "${CREATING}${GN}${APP} setup has been successfully initialized!${CL}"
 echo -e "${INFO}${YW}Access it using the following URL:${CL}"
-echo -e "${GATEWAY}${BGN}http://${IP}:3000${CL}"
+echo -e "${GATEWAY}${BGN}http://${IP}:3000/login?url=http://${IP}:5572/${CL}"
