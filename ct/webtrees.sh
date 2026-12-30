@@ -45,6 +45,12 @@ function update_script() {
     fi
   fi
 
+  if ! mariadb -u root webtrees -Nse "SELECT 1 FROM wt_default_resn WHERE gedcom_id = -1" 2>/dev/null | grep -q 1; then
+    msg_info "Adding missing webtrees default records"
+    $STD runuser -u www-data -- php -r 'require "/opt/webtrees/vendor/autoload.php"; Fisharebest\Webtrees\Webtrees::new()->bootstrap(); (new Fisharebest\Webtrees\Cli\Console())->bootstrap(); (new Fisharebest\Webtrees\Services\MigrationService())->seedDatabase();'
+    msg_ok "Added missing webtrees default records"
+  fi
+
   if check_for_gh_release "webtrees" "fisharebest/webtrees"; then
     msg_info "Stopping Service"
     PHP_VER=$(php -r 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;')
