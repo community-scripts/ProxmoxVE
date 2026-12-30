@@ -27,12 +27,19 @@ setup_deb_based() {
   prompt="${var_wireguard_wgdashboard:-}"
   [[ -n "$prompt" ]] || read -r -p "${TAB3}Would you like to add WGDashboard? <y/N> " prompt || true
   if [[ "${prompt,,}" =~ ^(y|yes)$ ]]; then
-    git clone -q https://github.com/WGDashboard/WGDashboard.git /etc/wgdashboard
+    NODE_VERSION="24" setup_nodejs
 
     msg_info "Installing WGDashboard"
+    # wgd needs the .git folder for updates
+    $STD git clone https://github.com/WGDashboard/WGDashboard.git /etc/wgdashboard
     cd /etc/wgdashboard/src
     chmod u+x wgd.sh
     $STD ./wgd.sh install
+    if [[ ! -x venv/bin/gunicorn ]]; then
+      $STD tail -n 40 log/install.txt
+      msg_error "WGDashboard was not installed, see /etc/wgdashboard/src/log/install.txt"
+      exit 1
+    fi
     . /etc/os-release
     if [ "$VERSION_CODENAME" = "trixie" ]; then
       echo "net.ipv4.ip_forward=1" >>/etc/sysctl.d/sysctl.conf
