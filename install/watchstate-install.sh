@@ -45,7 +45,7 @@ WS_DATA_PATH=/opt/watchstate_data
 EOF
 $STD php /opt/watchstate/bin/console db:migrate --execute
 $STD php /opt/watchstate/bin/console system:apikey
-chown -R www-data:www-data /opt/watchstate_data
+chown -R www-data:www-data /opt/watchstate_data /opt/watchstate/.env
 msg_ok "Configured WatchState"
 
 msg_info "Configuring Nginx"

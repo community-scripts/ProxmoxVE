@@ -57,7 +57,7 @@ function update_script() {
     msg_info "Migrating WatchState Database"
     $STD php /opt/watchstate/bin/console db:migrate --execute
     $STD php /opt/watchstate/bin/console db:index
-    chown -R www-data:www-data /opt/watchstate_data
+    chown -R www-data:www-data /opt/watchstate_data /opt/watchstate/.env
     msg_ok "Migrated WatchState Database"
 
     msg_info "Starting WatchState"
