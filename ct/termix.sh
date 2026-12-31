@@ -279,6 +279,8 @@ EOF
         exit 1
       fi
       msg_ok "Migrated the database with Termix 2.9.2"
+      # This step is done, the next one starts from 2.9.2
+      rm -f ~/.termix.pending
       update_script
     fi
     msg_ok "Updated successfully!"
