@@ -15,25 +15,21 @@ update_os
 
 msg_info "Installing Dependencies"
 $STD apt install -y \
-  build-essential \
   ca-certificates \
   chromium \
-  graphicsmagick \
-  ghostscript \
-  python3-pip \
-  ffmpeg
+  ffmpeg \
+  fonts-urw-base35 \
+  poppler-data \
+  poppler-utils \
+  python3-pip
 msg_ok "Installed Dependencies"
 
 fetch_and_deploy_gh_release "monolith" "Y2Z/monolith" "singlefile" "latest" "/usr/bin" "monolith-cli-linux-$(arch_resolve "x86_64" "aarch64")"
-fetch_and_deploy_gh_release "yt-dlp" "yt-dlp/yt-dlp-nightly-builds" "singlefile" "latest" "/usr/bin" "yt-dlp_linux"
+fetch_and_deploy_gh_release "yt-dlp" "yt-dlp/yt-dlp-nightly-builds" "singlefile" "latest" "/usr/bin" "$(arch_resolve "yt-dlp_linux" "yt-dlp_linux_aarch64")"
 fetch_and_deploy_gh_release "deno" "denoland/deno" "prebuild" "latest" "/usr/local/bin" "deno-$(uname -m)-unknown-linux-gnu.zip"
 setup_meilisearch
 
-fetch_and_deploy_gh_release "karakeep" "karakeep-app/karakeep" "tarball"
-cd /opt/karakeep
-# Node 24.19.x crashes better-sqlite3 on cleanup (karakeep-app/karakeep#2989); stay on 22 LTS until upstream reverts.
-MODULE_VERSION="$(jq -r '.packageManager | split("@")[1]' /opt/karakeep/package.json)"
-NODE_VERSION="26" NODE_MODULE="pnpm@${MODULE_VERSION}" setup_nodejs
+NODE_VERSION="26" setup_nodejs
 
 msg_info "Installing external JavaScript Extension for yt-dlp"
 $STD pip install -U yt-dlp-ejs --break-system-packages
@@ -45,20 +41,12 @@ EOF
 msg_ok "Installed external JavaScript Extension for yt-dlp"
 
 msg_info "Installing karakeep"
-export PUPPETEER_SKIP_DOWNLOAD="true"
-export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD="true"
-export NEXT_TELEMETRY_DISABLED=1
-export CI="true"
-cd /opt/karakeep/apps/web
-$STD pnpm install --frozen-lockfile
-$STD pnpm build
-cd /opt/karakeep/apps/workers
-$STD pnpm install --frozen-lockfile
-$STD pnpm build
-cd /opt/karakeep/apps/cli
-$STD pnpm install --frozen-lockfile
-$STD pnpm build
-$STD pnpm store prune
+RELEASE="${var_appversion:-$(npm view @karakeep/web version)}"
+RELEASE="${RELEASE#v}"
+$STD npm install --prefix /opt/karakeep --ignore-scripts --no-audit --no-fund \
+  "@karakeep/web@${RELEASE}" "@karakeep/workers@${RELEASE}" @karakeep/cli
+ln -s node_modules/@karakeep /opt/karakeep/apps
+echo "$RELEASE" >~/.karakeep
 cat <<'EOF' >/usr/bin/karakeep
 #!/usr/bin/env node
 import('/opt/karakeep/apps/cli/dist/index.mjs')
@@ -69,7 +57,7 @@ export DATA_DIR=/opt/karakeep_data
 karakeep_SECRET=$(random_password 24)
 mkdir -p /etc/karakeep
 cat <<EOF >/etc/karakeep/karakeep.env
-SERVER_VERSION="$(sed 's/^v//' ~/.karakeep)"
+SERVER_VERSION=${RELEASE}
 NEXTAUTH_SECRET="$karakeep_SECRET"
 NEXTAUTH_URL="http://localhost:3000"
 DATA_DIR=${DATA_DIR}
@@ -108,8 +96,8 @@ msg_ok "Installed karakeep"
 
 msg_info "Running Database Migration"
 mkdir -p ${DATA_DIR}
-cd /opt/karakeep/packages/db
-$STD pnpm migrate
+cd /opt/karakeep/apps/web
+$STD node migrate.cjs
 msg_ok "Database Migration Completed"
 
 msg_info "Creating Services"
@@ -120,7 +108,7 @@ Wants=network.target karakeep-workers.service
 After=network.target karakeep-workers.service
 
 [Service]
-ExecStart=pnpm start
+ExecStart=/usr/bin/node server.js
 WorkingDirectory=/opt/karakeep/apps/web
 EnvironmentFile=/etc/karakeep/karakeep.env
 Restart=always
