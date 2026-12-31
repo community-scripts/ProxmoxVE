@@ -31,6 +31,11 @@ function update_script() {
   fi
 
   if check_for_gh_release "karakeep" "karakeep-app/karakeep"; then
+    # arm64 installs got the x86 binary before
+    if ! yt-dlp --version &>/dev/null; then
+      rm -f ~/.yt-dlp
+      fetch_and_deploy_gh_release "yt-dlp" "yt-dlp/yt-dlp-nightly-builds" "singlefile" "latest" "/usr/bin" "$(arch_resolve "yt-dlp_linux" "yt-dlp_linux_aarch64")"
+    fi
     msg_info "Updating yt-dlp"
     $STD yt-dlp --update-to nightly
     msg_ok "Updated yt-dlp"
