@@ -609,6 +609,59 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
 </details>
 
+## 2026-12-30
+
+### 🆕 New Scripts
+
+  - tinyMediaManager [@Borja-Garduno](https://github.com/Borja-Garduno) ([#19668](https://github.com/community-scripts/ProxmoxVE/pull/19668))
+
+### 🚀 Updated Scripts
+
+  - Tianji: raise default RAM to 8192 MB [@MickLesk](https://github.com/MickLesk) ([#19689](https://github.com/community-scripts/ProxmoxVE/pull/19689))
+
+  - #### 🐞 Bug Fixes
+
+    - Mealie: report the version with its leading v [@MickLesk](https://github.com/MickLesk) ([#19716](https://github.com/community-scripts/ProxmoxVE/pull/19716))
+    - Pelican Panel: do not reinstall MariaDB on SQLite installs [@dagleaves](https://github.com/dagleaves) ([#19714](https://github.com/community-scripts/ProxmoxVE/pull/19714))
+    - WeeWX: fix script header; block PRs that fail the header check [@CrazyWolf13](https://github.com/CrazyWolf13) ([#19713](https://github.com/community-scripts/ProxmoxVE/pull/19713))
+    - Webtrees: add the missing default records [@ryansgao](https://github.com/ryansgao) ([#19709](https://github.com/community-scripts/ProxmoxVE/pull/19709))
+    - Homelable: fix the MCP service after an update [@ryansgao](https://github.com/ryansgao) ([#19708](https://github.com/community-scripts/ProxmoxVE/pull/19708))
+    - Matomo: run the database upgrade and keep added plugins on update [@ryansgao](https://github.com/ryansgao) ([#19662](https://github.com/community-scripts/ProxmoxVE/pull/19662))
+    - Immich: skip the Intel runtime update without Intel hardware [@irishpadres](https://github.com/irishpadres) ([#19706](https://github.com/community-scripts/ProxmoxVE/pull/19706))
+    - Grocy: write installed version after update [@nara1111](https://github.com/nara1111) ([#19705](https://github.com/community-scripts/ProxmoxVE/pull/19705))
+    - Sonobarr: keep the database and settings on update [@ryansgao](https://github.com/ryansgao) ([#19693](https://github.com/community-scripts/ProxmoxVE/pull/19693))
+    - Pangolin: build within 4 GB and pass arguments to pangctl [@MickLesk](https://github.com/MickLesk) ([#19692](https://github.com/community-scripts/ProxmoxVE/pull/19692))
+    - ProjectSend, SolidTime: keep uploaded images on update [@ryansgao](https://github.com/ryansgao) ([#19691](https://github.com/community-scripts/ProxmoxVE/pull/19691))
+    - Tdarr - Restart Services After Update [@Jkenney94](https://github.com/Jkenney94) ([#19673](https://github.com/community-scripts/ProxmoxVE/pull/19673))
+    - ExcaliDash: raise default RAM to 4096 MB [@MickLesk](https://github.com/MickLesk) ([#19678](https://github.com/community-scripts/ProxmoxVE/pull/19678))
+    - Umbraco: use .NET 11, report publish errors, raise RAM [@MickLesk](https://github.com/MickLesk) ([#19679](https://github.com/community-scripts/ProxmoxVE/pull/19679))
+    - OpenObserve: raise default RAM to 1024 MB [@MickLesk](https://github.com/MickLesk) ([#19686](https://github.com/community-scripts/ProxmoxVE/pull/19686))
+    - Neo4j: raise default RAM to 2048 MB [@MickLesk](https://github.com/MickLesk) ([#19682](https://github.com/community-scripts/ProxmoxVE/pull/19682))
+    - Grist: raise default RAM to 4096 MB [@MickLesk](https://github.com/MickLesk) ([#19688](https://github.com/community-scripts/ProxmoxVE/pull/19688))
+
+  - #### ✨ New Features
+
+    - InvoiceNinja: use Debian's Chromium for PDFs [@MickLesk](https://github.com/MickLesk) ([#19677](https://github.com/community-scripts/ProxmoxVE/pull/19677))
+    - Rclone: use the built-in web GUI [@MickLesk](https://github.com/MickLesk) ([#19687](https://github.com/community-scripts/ProxmoxVE/pull/19687))
+
+  - #### 🔧 Refactor
+
+    - NetBox: keep a leftover backup from blocking updates [@MickLesk](https://github.com/MickLesk) ([#19717](https://github.com/community-scripts/ProxmoxVE/pull/19717))
+    - WGDashboard: install Node.js first and check the result [@MickLesk](https://github.com/MickLesk) ([#19655](https://github.com/community-scripts/ProxmoxVE/pull/19655))
+    - OpenZiti Controller: pass the bootstrap answers as environment [@MickLesk](https://github.com/MickLesk) ([#19681](https://github.com/community-scripts/ProxmoxVE/pull/19681))
+    - WatchState: make the .env readable for the service [@MickLesk](https://github.com/MickLesk) ([#19685](https://github.com/community-scripts/ProxmoxVE/pull/19685))
+    - NodeBB: replace the expect dialog that hangs [@MickLesk](https://github.com/MickLesk) ([#19684](https://github.com/community-scripts/ProxmoxVE/pull/19684))
+
+### 🧰 Tools
+
+  - #### ✨ New Features
+
+    - host-backup: pick a destination and a sensible selection from menus [@MickLesk](https://github.com/MickLesk) ([#19699](https://github.com/community-scripts/ProxmoxVE/pull/19699))
+
+  - #### 🔧 Refactor
+
+    - Rework update-apps: summary on every run, one dialog for all options [@MickLesk](https://github.com/MickLesk) ([#19701](https://github.com/community-scripts/ProxmoxVE/pull/19701))
+
 ## 2026-12-29
 
 ### 🚀 Updated Scripts
