@@ -18,7 +18,7 @@ $STD apt install -y git
 msg_ok "Installed Dependencies"
 
 setup_uv
-fetch_and_deploy_gh_release "ownfoil" "a1ex4/ownfoil" "tarball" "2.3.0"
+fetch_and_deploy_gh_release "ownfoil" "a1ex4/ownfoil" "tarball"
 
 msg_info "Setting up Ownfoil"
 cd /opt/ownfoil
@@ -37,7 +37,7 @@ After=network.target
 Type=simple
 User=root
 WorkingDirectory=/opt/ownfoil
-ExecStart=/opt/ownfoil/.venv/bin/python /opt/ownfoil/app/app.py
+ExecStart=/opt/ownfoil/.venv/bin/python /opt/ownfoil/app/run.py
 Restart=on-failure
 RestartSec=5
 
