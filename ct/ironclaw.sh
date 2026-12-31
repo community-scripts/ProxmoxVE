@@ -39,7 +39,7 @@ update_deb_based() {
     exit
   fi
 
-  if [[ ! -d /root/.ironclaw/reborn ]]; then
+  if ! grep -qs "serve --host" /etc/systemd/system/ironclaw.service; then
     msg_warn "IronClaw 1.x is a rewrite and cannot read the data of 0.29: chats, settings and channels start empty"
     msg_warn "Kept are the access token, LLM settings from .env and your memory files, exported to /root/ironclaw-0.29/memory"
     if ! prompt_confirm "${TAB3}Move this install to IronClaw 1.x now?" "n"; then
@@ -47,18 +47,19 @@ update_deb_based() {
       exit
     fi
 
-    msg_info "Exporting Memory"
-    mkdir -p /root/ironclaw-0.29/memory
-    chmod 700 /root/ironclaw-0.29
-    while IFS= read -r doc; do
-      [[ -n "$doc" && "$doc" != *..* ]] || continue
-      mkdir -p "/root/ironclaw-0.29/memory/$(dirname "$doc")"
-      RUST_LOG=off /usr/local/bin/ironclaw --no-onboard memory read "$doc" </dev/null >"/root/ironclaw-0.29/memory/$doc" 2>/dev/null || msg_warn "Could not export ${doc}"
-    done < <(cd /tmp && sudo -u postgres sh -c "psql -d ironclaw -Atc 'SELECT DISTINCT path FROM memory_documents'")
-    msg_ok "Exported Memory"
-
+    if [[ ! -f /root/ironclaw-0.29/ironclaw ]]; then
+      msg_info "Exporting Memory"
+      mkdir -p /root/ironclaw-0.29/memory
+      chmod 700 /root/ironclaw-0.29
+      while IFS= read -r doc; do
+        [[ -n "$doc" && "$doc" != *..* ]] || continue
+        mkdir -p "/root/ironclaw-0.29/memory/$(dirname "$doc")"
+        RUST_LOG=off /usr/local/bin/ironclaw --no-onboard memory read "$doc" </dev/null >"/root/ironclaw-0.29/memory/$doc" 2>/dev/null || msg_warn "Could not export ${doc}"
+      done < <(cd /tmp && sudo -u postgres sh -c "psql -d ironclaw -Atc 'SELECT DISTINCT path FROM memory_documents'")
+      cp -a /usr/local/bin/ironclaw /root/ironclaw-0.29/ironclaw
+      msg_ok "Exported Memory"
+    fi
     systemctl stop ironclaw
-    cp -a /usr/local/bin/ironclaw /root/ironclaw-0.29/ironclaw
 
     fetch_and_deploy_gh_release "ironclaw-bin" "nearai/ironclaw" "prebuild" "latest" "/usr/local/bin" \
       "ironclaw-$(uname -m)-unknown-linux-gnu.tar.gz"
@@ -119,7 +120,7 @@ update_alpine() {
     exit
   fi
 
-  if [[ ! -d /root/.ironclaw/reborn ]]; then
+  if ! grep -qs "serve --host" /etc/init.d/ironclaw; then
     msg_warn "IronClaw 1.x is a rewrite and cannot read the data of 0.29: chats, settings and channels start empty"
     msg_warn "Kept are the access token, LLM settings from .env and your memory files, exported to /root/ironclaw-0.29/memory"
     if ! prompt_confirm "${TAB3}Move this install to IronClaw 1.x now?" "n"; then
@@ -127,18 +128,19 @@ update_alpine() {
       exit
     fi
 
-    msg_info "Exporting Memory"
-    mkdir -p /root/ironclaw-0.29/memory
-    chmod 700 /root/ironclaw-0.29
-    while IFS= read -r doc; do
-      [[ -n "$doc" && "$doc" != *..* ]] || continue
-      mkdir -p "/root/ironclaw-0.29/memory/$(dirname "$doc")"
-      RUST_LOG=off /usr/local/bin/ironclaw --no-onboard memory read "$doc" </dev/null >"/root/ironclaw-0.29/memory/$doc" 2>/dev/null || msg_warn "Could not export ${doc}"
-    done < <(cd /tmp && su -s /bin/sh postgres -c "psql -d ironclaw -Atc 'SELECT DISTINCT path FROM memory_documents'")
-    msg_ok "Exported Memory"
-
+    if [[ ! -f /root/ironclaw-0.29/ironclaw ]]; then
+      msg_info "Exporting Memory"
+      mkdir -p /root/ironclaw-0.29/memory
+      chmod 700 /root/ironclaw-0.29
+      while IFS= read -r doc; do
+        [[ -n "$doc" && "$doc" != *..* ]] || continue
+        mkdir -p "/root/ironclaw-0.29/memory/$(dirname "$doc")"
+        RUST_LOG=off /usr/local/bin/ironclaw --no-onboard memory read "$doc" </dev/null >"/root/ironclaw-0.29/memory/$doc" 2>/dev/null || msg_warn "Could not export ${doc}"
+      done < <(cd /tmp && su -s /bin/sh postgres -c "psql -d ironclaw -Atc 'SELECT DISTINCT path FROM memory_documents'")
+      cp -a /usr/local/bin/ironclaw /root/ironclaw-0.29/ironclaw
+      msg_ok "Exported Memory"
+    fi
     rc-service ironclaw stop 2>/dev/null || true
-    cp -a /usr/local/bin/ironclaw /root/ironclaw-0.29/ironclaw
 
     fetch_and_deploy_gh_release "ironclaw-bin" "nearai/ironclaw" "prebuild" "latest" "/usr/local/bin" \
       "ironclaw-$(uname -m)-unknown-linux-musl.tar.gz"
