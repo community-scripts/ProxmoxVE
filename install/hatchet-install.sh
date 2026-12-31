@@ -15,7 +15,7 @@ update_os
 
 var_admin_email="${var_admin_email:-admin@example.com}"
 var_admin_pass="${var_admin_pass:-}"
-until [[ ${#var_admin_pass} -ge 8 && ${#var_admin_pass} -le 64 && "$var_admin_pass" =~ [A-Z] && "$var_admin_pass" =~ [a-z] && "$var_admin_pass" =~ [0-9] ]]; do
+until [[ ${#var_admin_pass} -ge 8 && ${#var_admin_pass} -le 64 && "$var_admin_pass" =~ [A-Z] && "$var_admin_pass" =~ [a-z] && "$var_admin_pass" =~ [0-9] && "$var_admin_pass" != *\'* ]]; do
   var_admin_pass=$(random_password)
 done
 
@@ -62,8 +62,8 @@ LITE_STATIC_ASSET_DIR=/opt/hatchet/frontend/app/dist
 LITE_FRONTEND_BASE_PATH=/
 LITE_FRONTEND_PORT=8081
 LITE_RUNTIME_PORT=8888
-ADMIN_EMAIL=${var_admin_email}
-ADMIN_PASSWORD=${var_admin_pass}
+ADMIN_EMAIL='${var_admin_email}'
+ADMIN_PASSWORD='${var_admin_pass}'
 EOF
 chmod 600 /opt/hatchet_data/.env
 cd /opt/hatchet_data
