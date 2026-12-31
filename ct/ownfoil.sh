@@ -30,19 +30,24 @@ function update_script() {
     msg_error "No ${APP} Installation Found!"
     exit
   fi
-  RELEASE="2.3.0"
-  if check_for_gh_release "ownfoil" "a1ex4/ownfoil"  "${RELEASE}" "pinned until 2.4.0 (coming soon) is tested, possible Breaking Changes."; then
+  if check_for_gh_release "ownfoil" "a1ex4/ownfoil"; then
     msg_info "Stopping Service"
     systemctl stop ownfoil
     msg_ok "Stopped Service"
 
-    CLEAN_INSTALL=1 CLEAN_INSTALL_KEEP="app/config" fetch_and_deploy_gh_release "ownfoil" "a1ex4/ownfoil" "tarball" "${RELEASE}"
+    CLEAN_INSTALL=1 CLEAN_INSTALL_KEEP="app/config app/data" fetch_and_deploy_gh_release "ownfoil" "a1ex4/ownfoil" "tarball"
 
     msg_info "Installing Dependencies"
     cd /opt/ownfoil
+    $STD uv venv --clear .venv
     $STD source .venv/bin/activate
     $STD uv pip install -r requirements.txt
     msg_ok "Installed Dependencies"
+
+    if ! grep -q 'app/run.py' /etc/systemd/system/ownfoil.service; then
+      sed -i 's|app/app\.py|app/run.py|' /etc/systemd/system/ownfoil.service
+      systemctl daemon-reload
+    fi
 
     msg_info "Starting Service"
     systemctl start ownfoil
