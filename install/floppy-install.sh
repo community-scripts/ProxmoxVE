@@ -28,6 +28,7 @@ $STD uv sync --locked --no-default-groups
 msg_ok "Installed Python Dependencies"
 
 var_admin_user="${var_admin_user:-admin}"
+var_admin_user="${var_admin_user//[^[:alnum:]@.+_-]/_}"
 var_admin_pass="${var_admin_pass:-$(random_password 16)}"
 
 msg_info "Configuring Floppy"
@@ -45,8 +46,8 @@ BACKUP_DIR=/opt/floppy_data/backups
 LOG_DIR=/opt/floppy_data/logs
 REDIS_URL=redis://127.0.0.1:6379
 VERSION=v$(cat ~/.floppy)
-DJANGO_SUPERUSER_USERNAME=${var_admin_user}
-DJANGO_SUPERUSER_PASSWORD=${var_admin_pass}
+DJANGO_SUPERUSER_USERNAME=${var_admin_user@Q}
+DJANGO_SUPERUSER_PASSWORD=${var_admin_pass@Q}
 EOF
 chmod 600 /opt/floppy_data/.env
 msg_ok "Configured Floppy"
@@ -58,7 +59,7 @@ set +a
 cd /opt/floppy/src
 $STD /opt/floppy/.venv/bin/python manage.py migrate --noinput
 $STD /opt/floppy/.venv/bin/python manage.py collectstatic --noinput
-$STD /opt/floppy/.venv/bin/python manage.py createsuperuser --noinput --email "${var_admin_user}@localhost"
+$STD /opt/floppy/.venv/bin/python manage.py createsuperuser --noinput --email "admin@localhost"
 msg_ok "Set up Floppy Database"
 
 msg_info "Configuring Nginx"
