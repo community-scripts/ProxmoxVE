@@ -40,7 +40,7 @@ function update_script() {
     msg_ok "Removed affine-worker Service"
   fi
 
-  RELEASE="v0.27.4"
+  RELEASE="v0.27.5"
   if check_for_gh_release "affine_app" "toeverything/AFFiNE" "${RELEASE}" "each release is tested individually before the version is updated. Please do not open issues for this"; then
     NODE_VERSION="22" setup_nodejs
 
