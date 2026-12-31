@@ -111,7 +111,7 @@ EOF
     TERMIX_RELEASE="latest"
     if [[ "$CS_PREVIOUS_VERSION" =~ ^(release-)?([0-9]+)\.([0-9]+)\. ]] && ((BASH_REMATCH[2] * 100 + BASH_REMATCH[3] < 209)); then
       TERMIX_RELEASE="release-2.9.2-tag"
-      msg_warn "Termix ${CS_PREVIOUS_VERSION} has to run 2.9.2 once before newer releases accept its database"
+      msg_warn "Termix ${CS_PREVIOUS_VERSION} has to run 2.9.2 once before newer releases accept its database, this takes two builds"
     fi
 
     msg_info "Stopping Termix"
@@ -279,8 +279,9 @@ EOF
         exit 1
       fi
       msg_ok "Migrated the database with Termix 2.9.2"
-      msg_warn "Run update again to continue to the current Termix release"
-      exit
+      # This step is done, the next one starts from 2.9.2
+      rm -f ~/.termix.pending
+      update_script
     fi
     msg_ok "Updated successfully!"
   fi
