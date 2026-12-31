@@ -85,14 +85,14 @@ function update_script() {
       msg_ok "Staying on Tududi 1.15.1, run update again to move later"
       exit
     fi
+    rm -rf /opt/tududi-new ~/.tududi-new
     if (($(df -Pm /opt | awk 'NR==2 {print $4}') < 2500)); then
-      msg_error "The move needs 2.5 GB of free disk space"
+      msg_error "The move needs 2.5 GB of free disk space. Grow the container disk by 2 GB and run update again"
       exit 214
     fi
 
     PG_VERSION="17" setup_postgresql
     # Leftovers of an earlier attempt that did not finish
-    rm -rf /opt/tududi-new ~/.tududi-new
     $STD sudo -u postgres psql -c "DROP DATABASE IF EXISTS tududi;" -c "DROP ROLE IF EXISTS tududi;"
     PG_DB_NAME="tududi" PG_DB_USER="tududi" setup_postgresql_db
     CLEAN_INSTALL=1 fetch_and_deploy_gh_release "tududi-new" "chrisvel/tududi" "tarball" "latest" "/opt/tududi-new"
