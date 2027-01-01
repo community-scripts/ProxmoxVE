@@ -31,10 +31,6 @@ function update_script() {
     exit
   fi
 
-  msg_info "Backing up Configuration"
-  cp -a /usr/local/nagios/etc /opt/nagios-etc-backup
-  msg_ok "Backed up Configuration"
-
   if check_for_gh_release "nagios" "NagiosEnterprises/nagioscore"; then
     msg_info "Stopping Nagios"
     systemctl stop nagios
@@ -74,12 +70,6 @@ function update_script() {
     $STD make install
     msg_ok "Built Nagios Plugins"
   fi
-
-  msg_info "Restoring Configuration"
-  rm -rf /usr/local/nagios/etc
-  cp -a /opt/nagios-etc-backup /usr/local/nagios/etc
-  rm -rf /opt/nagios-etc-backup
-  msg_ok "Restored Configuration"
   msg_ok "Updated successfully!"
   exit
 }
