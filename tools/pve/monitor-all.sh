@@ -159,7 +159,7 @@ EOF
   cat <<EOF >/etc/systemd/system/ping-instances.service
 [Unit]
 Description=Ping instances every 5 minutes and restart if necessary
-After=pve-cluster.service
+After=pve-cluster.service pve-guests.service
 Wants=pve-cluster.service
 
 [Service]
