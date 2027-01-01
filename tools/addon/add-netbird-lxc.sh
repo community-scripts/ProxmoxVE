@@ -110,7 +110,7 @@ setup_deb822_repo \
   "stable" \
   "main"
 
-apt-get install -y netbird-ui &>/dev/null
+apt-get install -y netbird &>/dev/null
 if systemctl list-unit-files docker.service &>/dev/null; then
   mkdir -p /etc/systemd/system/netbird.service.d
   cat <<OVERRIDE >/etc/systemd/system/netbird.service.d/after-docker.conf
