@@ -609,6 +609,37 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
 </details>
 
+## 2026-12-31
+
+### 🚀 Updated Scripts
+
+  - #### 🐞 Bug Fixes
+
+    - Hatchet: quote the admin credentials [@MickLesk](https://github.com/MickLesk) ([#19731](https://github.com/community-scripts/ProxmoxVE/pull/19731))
+    - Floppy: quote the admin credentials [@MickLesk](https://github.com/MickLesk) ([#19730](https://github.com/community-scripts/ProxmoxVE/pull/19730))
+    - Termix: finish the 2.9.2 step before continuing  [@MickLesk](https://github.com/MickLesk) ([#19729](https://github.com/community-scripts/ProxmoxVE/pull/19729))
+    - Frigate: bump to v0.18.4 [@generalmat82](https://github.com/generalmat82) ([#19722](https://github.com/community-scripts/ProxmoxVE/pull/19722))
+
+  - #### ✨ New Features
+
+    - Tududi: offer the move from SQLite to PostgreSQL and 2.x [@MickLesk](https://github.com/MickLesk) ([#19725](https://github.com/community-scripts/ProxmoxVE/pull/19725))
+    - AFFiNE: bump to v0.27.5 [@MickLesk](https://github.com/MickLesk) ([#19728](https://github.com/community-scripts/ProxmoxVE/pull/19728))
+    - IronClaw: drop the 0.29.1 pin, install 1.x and offer the move [@MickLesk](https://github.com/MickLesk) ([#19726](https://github.com/community-scripts/ProxmoxVE/pull/19726))
+    - Ownfoil: drop the 2.3.0 pin, start 2.4+ through run.py [@MickLesk](https://github.com/MickLesk) ([#19727](https://github.com/community-scripts/ProxmoxVE/pull/19727))
+    - Karakeep: install the published npm packages instead of building [@MickLesk](https://github.com/MickLesk) ([#19700](https://github.com/community-scripts/ProxmoxVE/pull/19700))
+
+### 💾 Core
+
+  - Wait between attempts when a release lookup gets no connection [@MickLesk](https://github.com/MickLesk) ([core#380](https://github.com/community-scripts/core/pull/380))
+  - Tools: name ourselves in Codeberg requests [@MickLesk](https://github.com/MickLesk) ([core#376](https://github.com/community-scripts/core/pull/376))
+  - Pve: Say which storage lost a container's disk [@MickLesk](https://github.com/MickLesk) ([core#373](https://github.com/community-scripts/core/pull/373))
+  - Tools: install a 7z that exists on PVE 8 [@MickLesk](https://github.com/MickLesk) ([core#374](https://github.com/community-scripts/core/pull/374))
+  - Core: Wait for another package manager instead of failing at once [@MickLesk](https://github.com/MickLesk) ([core#375](https://github.com/community-scripts/core/pull/375))
+
+### 🛰️ Services
+
+  - Tell environment and input failures from script failures  [@MickLesk](https://github.com/MickLesk) ([services#24](https://github.com/community-scripts/services/pull/24))
+
 ## 2026-12-30
 
 ### 🆕 New Scripts
