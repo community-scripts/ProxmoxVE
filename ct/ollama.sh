@@ -44,6 +44,14 @@ function update_script() {
       exit 250
     fi
 
+    if [[ -f "$HOME/.ollama-rocm-com" ]]; then
+      if ! FORCE_UPDATE=1 fetch_and_deploy_gh_release "ollama-rocm-com" "ollama/ollama" "prebuild" "latest" "$OLLAMA_STAGING_DIR/lib" "ollama-linux-amd64-rocm.tar.zst"; then
+        rm -rf "$OLLAMA_STAGING_DIR"
+        msg_error "Download or deployment of Ollama ROCm support failed – check network connectivity and GitHub API availability (installed Ollama left unchanged)"
+        exit 250
+      fi
+    fi
+
     msg_info "Stopping Services"
     systemctl stop ollama
     msg_ok "Services Stopped"
