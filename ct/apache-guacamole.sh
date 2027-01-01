@@ -30,6 +30,13 @@ function update_script() {
     exit
   fi
 
+  if grep -q '^Requires=mysql.service tomcat.service$' /etc/systemd/system/guacd.service; then
+    msg_info "Updating guacd Service"
+    sed -i 's/^Requires=mysql.service tomcat.service$/Wants=mysql.service tomcat.service/' /etc/systemd/system/guacd.service
+    systemctl daemon-reload
+    msg_ok "Updated guacd Service"
+  fi
+
   # Fetch latest versions
   LATEST_TOMCAT=$(curl -fsSL https://dlcdn.apache.org/tomcat/tomcat-9/ | grep -oP '(?<=href=")v[^"/]+(?=/")' | sed 's/^v//' | sort -V | tail -n1)
   LATEST_SERVER=$(curl -fsSL https://api.github.com/repos/apache/guacamole-server/tags | jq -r '.[].name' | grep -v -- '-RC' | head -n 1)
