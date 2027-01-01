@@ -127,7 +127,7 @@ cat <<EOF >/etc/systemd/system/guacd.service
 [Unit]
 Description=Guacamole Proxy Daemon (guacd)
 After=mysql.service tomcat.service
-Requires=mysql.service tomcat.service
+Wants=mysql.service tomcat.service
 [Service]
 Type=forking
 ExecStart=/etc/init.d/guacd start
