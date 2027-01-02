@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 
-# community-scripts ORG | Immich Power Tools Addon Installer
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
