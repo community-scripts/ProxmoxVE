@@ -609,6 +609,14 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
 </details>
 
+## 2027-01-02
+
+### 🆕 New Scripts
+
+  - Superset [@MickLesk](https://github.com/MickLesk) ([#19759](https://github.com/community-scripts/ProxmoxVE/pull/19759))
+  - Penpot [@MickLesk](https://github.com/MickLesk) ([#19750](https://github.com/community-scripts/ProxmoxVE/pull/19750))
+  - ruTorrent [@MickLesk](https://github.com/MickLesk) ([#19751](https://github.com/community-scripts/ProxmoxVE/pull/19751))
+
 ## 2027-01-01
 
 ### 🆕 New Scripts
