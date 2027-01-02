@@ -17,11 +17,11 @@ setup_deb_based() {
   RELEASE=$(curl -fsSL https://teamspeak.com/en/downloads/#server | grep -oP 'teamspeak3-server_linux_amd64-\K[0-9]+\.[0-9]+\.[0-9]+' | head -1)
 
   msg_info "Setting up Teamspeak Server"
-  curl -fsSL "https://files.teamspeak-services.com/releases/server/${RELEASE}/teamspeak3-server_linux_amd64-${RELEASE}.tar.bz2" -o ts3server.tar.bz2
-  tar -xf ./ts3server.tar.bz2
-  mv teamspeak3-server_linux_amd64/ /opt/teamspeak-server/
-  touch /opt/teamspeak-server/.ts3server_license_accepted
-  rm -f ~/ts3server.tar.bz*
+  curl -fsSL "https://files.teamspeak-services.com/releases/server/${RELEASE}/teamspeak3-server_linux_amd64-${RELEASE}.tar.gz" -o ~/ts3server.tar.gz
+  mkdir -p /opt/teamspeak-server
+  tar -xf ~/ts3server.tar.gz -C /opt/teamspeak-server --strip-components=1
+  touch /opt/teamspeak-server/.tsserver_license_accepted
+  rm -f ~/ts3server.tar.gz
   echo "${RELEASE}" >~/.teamspeak-server
   msg_ok "Setup Teamspeak Server"
 
@@ -57,7 +57,8 @@ setup_alpine() {
     libc6-compat
   msg_ok "Installed dependencies"
 
-  RELEASE=$(curl -fsSL https://teamspeak.com/en/downloads/#server | sed -n 's/.*teamspeak3-server_linux_amd64-\([0-9.]*[0-9]\).*/\1/p' | awk 'NR==1')
+  # 3.15.0 does not start on musl
+  RELEASE="3.13.9"
   msg_info "Installing Teamspeak Server v${RELEASE}"
   mkdir -p /opt/teamspeak-server
   cd /opt/teamspeak-server
