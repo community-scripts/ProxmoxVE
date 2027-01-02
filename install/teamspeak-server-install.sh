@@ -76,8 +76,7 @@ setup_alpine() {
 
 name="TeamSpeak Server"
 description="TeamSpeak 3 Server"
-command="/opt/teamspeak-server/ts3server_startscript.sh"
-command_args="start"
+command="/opt/teamspeak-server/ts3server"
 output_log="/var/log/teamspeak.out.log"
 error_log="/var/log/teamspeak.err.log"
 command_background=true
