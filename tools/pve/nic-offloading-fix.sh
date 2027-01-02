@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 
-# Creates a systemd service to disable NIC offloading features for Intel e1000e and e1000 interfaces
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: rcastley
 # License: MIT | https://github.com/community-scripts/ProxmoxVE/raw/main/LICENSE
@@ -143,6 +142,7 @@ if ! whiptail --backtitle "Intel e1000e/e1000 NIC Offloading Disabler" --title "
   exit 0
 fi
 
+# Creates a systemd service to disable NIC offloading features for Intel e1000e and e1000 interfaces
 # Loop through all selected interfaces and create services for each
 for SELECTED_INTERFACE in "${INTERFACE_ARRAY[@]}"; do
   # Get the driver type for this specific interface

@@ -152,6 +152,8 @@ def check_text(path, text, base_text, is_new, all_mode, profile):
             err(idx["Source"], "`# Source:` must directly follow the License line")
         if in_ct and idx["Copyright"] != start:
             err(idx["Copyright"], f"the header block must start on line {start + 1}, right after the boot lines")
+        elif not in_ct and any(x.strip() for x in L[start:idx["Copyright"]]):
+            err(idx["Copyright"], "only empty lines may come between the shebang and `# Copyright`")
     if idx["Copyright"] is not None:
         line = L[idx["Copyright"]]
         legacy_ok = all_mode
