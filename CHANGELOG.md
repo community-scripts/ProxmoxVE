@@ -609,6 +609,36 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
 </details>
 
+## 2027-01-01
+
+### 🆕 New Scripts
+
+  - VaulTLS [@MickLesk](https://github.com/MickLesk) ([#19749](https://github.com/community-scripts/ProxmoxVE/pull/19749))
+  - Freqtrade [@MickLesk](https://github.com/MickLesk) ([#19748](https://github.com/community-scripts/ProxmoxVE/pull/19748))
+  - osTicket [@MickLesk](https://github.com/MickLesk) ([#19746](https://github.com/community-scripts/ProxmoxVE/pull/19746))
+
+### 🚀 Updated Scripts
+
+  - #### 🐞 Bug Fixes
+
+    - speedtest-tracker: keep .env changes across updates [@HandyS11](https://github.com/HandyS11) ([#19735](https://github.com/community-scripts/ProxmoxVE/pull/19735))
+    - Apache-Guacamole: keep guacd running when MariaDB restarts [@BadFlo](https://github.com/BadFlo) ([#19742](https://github.com/community-scripts/ProxmoxVE/pull/19742))
+    - Nagios: don't restore an old config after a failed update [@ryansgao](https://github.com/ryansgao) ([#19738](https://github.com/community-scripts/ProxmoxVE/pull/19738))
+
+### 💾 Core
+
+  - Keep an install alive when the console closes before the engine is loaded [@MickLesk](https://github.com/MickLesk) ([core#377](https://github.com/community-scripts/core/pull/377))
+  - api: say in the telemetry whose failure it was [@MickLesk](https://github.com/MickLesk) ([core#379](https://github.com/community-scripts/core/pull/379))
+
+### 🧰 Tools
+
+  - Traefik Manager ([#19747](https://github.com/community-scripts/ProxmoxVE/pull/19747))
+
+  - #### 🐞 Bug Fixes
+
+    - add-netbird-lxc: install netbird instead of netbird-ui [@markovian-dynamo](https://github.com/markovian-dynamo) ([#19718](https://github.com/community-scripts/ProxmoxVE/pull/19718))
+    - Monitor-All: wait for Proxmox guest startup before polling [@karl-oscar233](https://github.com/karl-oscar233) ([#19733](https://github.com/community-scripts/ProxmoxVE/pull/19733))
+
 ## 2026-12-31
 
 ### 🚀 Updated Scripts
