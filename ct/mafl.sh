@@ -30,25 +30,39 @@ function update_script() {
     exit
   fi
   if check_for_gh_release "mafl" "hywax/mafl"; then
+    if [[ ! -f /opt/mafl/data/config.yml ]]; then
+      msg_error "Missing /opt/mafl/data/config.yml. Check /opt/mafl/data/data/ for a misplaced copy."
+      exit 1
+    fi
+
+    # A clean install keeps data/ but removes other files a link might depend on.
+    local app_dir path link target
+    app_dir=$(realpath /opt/mafl)
+    for path in /opt/mafl/data /opt/mafl/data/config.yml; do
+      [[ -L "$path" ]] || continue
+      link=$(readlink "$path")
+      [[ "$link" == /* ]] || link="$(realpath "${path%/*}")/$link"
+      for target in "$(realpath -s "$link")" "$(realpath "$path")"; do
+        [[ "$target" != /opt/mafl/* ]] || target="$app_dir/${target#/opt/mafl/}"
+        if [[ "$target/" == "$app_dir/"* && "$target" != "$app_dir/data/"* ]]; then
+          msg_error "$path links to files the update would remove. Move the target outside /opt/mafl first."
+          exit 1
+        fi
+      done
+    done
+
     NODE_VERSION="22" NODE_MODULE="yarn@latest" setup_nodejs
 
     msg_info "Stopping Mafl service"
     systemctl stop mafl
     msg_ok "Service stopped"
 
-    msg_info "Backing up data"
-    mkdir -p /opt/mafl-backup/data
-    mv /opt/mafl/data /opt/mafl-backup/data
-    rm -rf /opt/mafl
-    msg_ok "Backup complete"
-
-    fetch_and_deploy_gh_release "mafl" "hywax/mafl" "tarball"
+    CLEAN_INSTALL=1 CLEAN_INSTALL_KEEP="data" fetch_and_deploy_gh_release "mafl" "hywax/mafl" "tarball"
 
     msg_info "Updating Mafl"
     cd /opt/mafl
     $STD yarn install
     $STD yarn build
-    mv /opt/mafl-backup/data /opt/mafl/data
     msg_ok "Mafl updated"
 
     msg_info "Starting Service"
